@@ -1,5 +1,48 @@
 # Changelog
 
+## Non publié
+
+- **Critère 1 — assonance et allitération en grappes sonores** (`lib/claudel/grappes.rb`,
+  `docs/proposition_grappes_sonores.md`). Le calcul par phones répétés dans
+  tout le poème mesurait surtout l'éventail des sons employés. Une grappe est
+  un son qui revient plus souvent que prévu dans la fenêtre d'un vers (avec
+  la fin du précédent et le début du suivant) : surprise binomiale contre une
+  norme de corpus mixte (`data/normes_sons.json`, nouveau), meilleure grappe
+  de voyelle + meilleure de consonne par fenêtre, moins la surprise du seul
+  hasard pour cette longueur ; +0.5 pour une syllabe accentuée ou un début
+  de mot ; un mot répété dans une grappe vaut ×0.1, sauf un mot grammatical
+  (`function_word_penalty`). Les phones passent à 0 dans `unit_weights` ;
+  nouveaux réglages `grappes:` ; `explain`
+  rend les grappes comme répétitions `:phone` sans paires, avec `grappe`
+  (`Claudel::Grappes::Grappe`) ; `--repetitions` les affiche. Racine et Verlaine
+  donnent leurs grappes, des phrases ordinaires aucune ; le
+  critère 1 ne suit presque plus l'inventaire (R² 0.69 -> 0.14 sur les
+  échantillons). Nouveau `script/normes_sons.rb`, appelé par
+  `rake calibrations` ; calibrations régénérées. Pénalité de mot (`same_or_derived?`) déplacée
+  dans `Claudel::Units`. Prototype retiré de `docs/`.
+- **Correction — syllabes inversées** (critère 1, répétition générale).
+  Chaque syllabe était renversée puis groupée par forme : deux syllabes
+  identiques (« sœur » … « douceur ») comptaient aussi comme inversion
+  (/ʁœs/, valeur 3, plus que la syllabe répétée elle-même à 1.5), tandis
+  qu'une vraie inversion (« mire » … « rime », miʁ/ʁim) n'était jamais
+  comptée. Sur les 104 samples, ces fausses inversions faisaient 8,5 % du
+  brut de répétition générale ; 104 vraies inversions étaient ignorées.
+  Désormais les deux sens d'une syllabe partagent une forme (`miʁ↔ʁim`,
+  `Units::SEPARATEUR_INVERSION`), chaque occurrence porte son sens
+  (`Unit#reading`), et seules comptent les paires consécutives qui
+  changent de sens. Les syllabes palindromes n'ont pas d'inversée.
+- Grappes sonores : une syllabe en schwa qui n'ouvre pas son mot (e caduc
+  compté, « alouet-tes les-tes ») n'est plus une position. Les grappes ne
+  dépendent plus des décisions d'e caduc de scansion : dioptre4 retrouve son
+  /l/ ×7 (« les alouettes lestes mélangent l'œil l'ombre »), que les deux e
+  comptés par la règle 1.2 b avaient fait passer sous le seuil. « le »,
+  « de », « re- » restent des positions. De même, un e caduc ne donne plus
+  ni syllabe répétée ni inversée (dioptre4 : « tə » ×5 ne compte plus).
+- Calibrations de `data/` et normes des sons régénérées après chaque
+  changement de scansion (alignement, e caduc, groupes de sens) ; chiffres
+  du README et de `data/README.md` mis à jour. Une calibration faite avec
+  une version antérieure doit être refaite.
+
 ## 0.1.0 (2026-11-26)
 
 - **Proximité en vers** pour la répétition positionnelle : poids plein

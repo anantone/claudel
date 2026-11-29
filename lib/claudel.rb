@@ -10,6 +10,8 @@
 #   phonemes.rb   Claudel::Phonemes — découpage des syllabes IPA en phones
 #   unites.rb     Claudel::Units — unités de répétition (phone, syllabe,
 #                 syllabe inversée) extraites d'un poème
+#   grappes.rb    Claudel::Grappes — grappes sonores (assonance, allitération)
+#                 du critère 1, et leurs normes de fréquence (data/normes_sons.json)
 #   positions.rb  Claudel::Positions — positions remarquables d'un vers
 #   criteria.rb   Claudel::Criteria — registre des critères (notes §5)
 #   criteria/*.rb les critères : RepetitionGenerale, RepetitionPositionnelle,

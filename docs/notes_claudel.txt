@@ -18,6 +18,8 @@ Par vers : Scansion::Accents.analyze_line / analyze_lines(mode:) -> Analysis
                    dernière syllabe du groupe (accent de phrase ˈ)
   - accents      : indices des fins de groupes rythmiques (ˈ)
   - word_accents : indices des syllabes portant un accent de mot (ˌ)
+  - beats        : indices des syllabes portant un temps (scansion 3.5 ;
+                   pas encore utilisé par claudel)
   - césure       : Accents.caesura_index(n) (alexandrin -> 5, octosyllabe
                    -> 3), surtout en mode :classique
   - Rythme.signature(analysis) : tailles des groupes en syllabes [7,2,1,2]
@@ -28,11 +30,18 @@ Entrée haut niveau côté claudel : Claudel.analyze(lines, mode:).
 1. UNITÉ DE RÉPÉTITION PHONÉTIQUE (défini AVANT les critères 1 et 2)
 ---------------------------------------------------------------------
 Une « unité » est une séquence de phones susceptible de se répéter :
-  a) phone seul        -> allitération / assonance (ex. /ʁ/) ;
+  a) phone seul        -> allitération / assonance (ex. /ʁ/), comptées en
+                          grappes sonores (section 2) ;
   b) syllabe entière   -> ex. « ʃɛʁ » répété ;
   c) séquence inversée -> syllabe renversée, ex. « ʁɛʃ » vs « ʃɛʁ ».
      DÉCISION : toute syllabe de >= 2 phones inversée compte ; la valeur
      croît avec la longueur : 2 phones < 3 phones < 4+ phones.
+     DÉCISION : une inversion relie une syllabe à sa lecture à l'envers
+     (« mire » … « rime »). Les deux sens partagent une forme (« miʁ↔ʁim »)
+     et seules comptent les paires consécutives qui changent de sens. Deux
+     syllabes identiques (« sœur » … « douceur ») sont une répétition de
+     syllabe, pas une inversion ; une syllabe palindrome n'a pas
+     d'inversée.
 DÉCISION phone : 1 phone = 1 phone même sur plusieurs codepoints (voyelle
 nasale « ɑ̃ » = ɑ + tilde combinant U+0303, affriquée « t͡ʃ ») — les marques
 combinantes (catégorie Unicode Mn) sont rattachées au caractère de base.
@@ -40,11 +49,21 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
 
 2. CRITÈRE 1 — RÉPÉTITION PHONÉTIQUE GÉNÉRALE (valeur NON liée à la position)
 -----------------------------------------------------------------------------
+  - DÉCISION — ASSONANCE ET ALLITÉRATION EN GRAPPES SONORES
+    (lib/claudel/grappes.rb, docs/proposition_grappes_sonores.md) : compter
+    chaque phone répété dans tout le poème mesurait l'inventaire des sons.
+    Une grappe : une position par syllabe (voyelle ; 1re consonne
+    d'attaque ; pas les e caducs, schwa hors début de mot), fenêtre = vers
+    + fin du précédent + début du suivant (3 syllabes, au moins 16 au
+    total), surprise binomiale contre une norme de corpus mixte rapprochée
+    de la fréquence du poème (α = 60), meilleure grappe de voyelle + meilleure
+    de consonne par fenêtre moins la loi nulle (+0.5 é.-t.), poids +0.5
+    accent, +0.5 début de mot, ×0.1 mot répété ; mots fonctionnels inclus.
+    Une grappe vaut 4.0 par point de surprise.
+    À considérer plus tard : familles de sons (labiales, dentales…) ;
   - types d'unités : phone, syllabe, séquence inversée — poids par type
-    configurables. DÉCISION : les phones sont classés voyelle (assonance) /
-    consonne (allitération, glides inclus) — point de départ : voyelle 0.8,
-    consonne 0.5, :phone = repli ; syllabe 1.5 ; inversée = longueur en
-    phones (2, 3, 4+) ;
+    configurables : phones 0 (les grappes s'en chargent), syllabe 1.5,
+    inversée = longueur en phones (2, 3, 4+) ;
   - DÉCISION décompte : k occurrences d'une unité = k−1 répétitions
     (« ʁʁʁ » = 2 répétitions) ;
   - DÉCISION proximité : pondération en distance ABSOLUE en phones,
@@ -63,10 +82,13 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     homophones (« mer »/« mère » comptent plein pot, ils se répètent à l'oral
     sans partager de préfixe) ; à affiner (liste d'exceptions ou lemmatisation) ;
   - DÉCISION mots fonctionnels (listes scansion MOTS_FONCTIONNELS + fragments
-    clitiques) : leurs SYLLABES (et inversées) sont ignorées ; leurs PHONES
-    ne comptent que si la paire est INTRA-vers (répétition au niveau du vers),
-    sinon ignorés. Flags : drop_function_word_syllables,
-    function_word_phones_intra_verse_only.
+    clitiques) : leurs SYLLABES (et inversées) sont ignorées
+    (drop_function_word_syllables) ; dans les grappes, ils comptent (les /s/
+    de « ces » et « sur » chez Racine).
+  - DÉCISION e caduc : une syllabe en schwa qui n'ouvre pas son mot
+    (« alouet-tes ») n'est ni une syllabe répétée, ni une inversée, ni une
+    position de grappe : sa présence dépend des décisions d'e caduc de
+    scansion, pas d'un effet sonore. « le », « de », « re- » comptent.
 
 3. CRITÈRE 2 — RÉPÉTITION PHONÉTIQUE POSITIONNELLE
 --------------------------------------------------
@@ -102,9 +124,9 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     totale du poème EN PHONÈMES (pour prendre en compte les lignes très
     variables du contemporain).
   - DÉCISION calibration (optionnelle) : les densités des critères n'ont pas
-    la même échelle (échantillons, 104 poèmes : générale ≈ 0.22 ± 0.037,
-    positionnelle ≈ 0.031 ± 0.024, rythme ≈ 0.065 ± 0.023) — à poids égaux, la
-    générale explique 55 % de la variance du score. Calibration sur corpus :
+    la même échelle (échantillons, 104 poèmes : générale ≈ 0.029 ± 0.033,
+    positionnelle ≈ 0.021 ± 0.017, rythme ≈ 0.068 ± 0.026) — à poids égaux, la
+    générale explique 53 % de la variance du score. Calibration sur corpus :
     z = (densité − moyenne) / écart-type par critère, puis Σ poids·z / Σ poids
     -> chaque critère explique 1/3 de la variance, score en écarts-types.
     Claudel::Calibration, CLI --calibrate / --calibration.
@@ -114,8 +136,8 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     >= 3 lignes vides), Racine (12 pièces, blocs de 20 vers : une pièce
     entière comme unité écraserait l'écart-type). Les z sont relatifs au
     corpus choisi : face au contemporain, un texte rimé classique ressort
-    positif, et c'est voulu (Châtiments entiers : +0.69 ; positionnelle
-    z +1.16, générale z +1.02, rythme z −0.13).
+    positif, et c'est voulu (Châtiments entiers : +0.66 ; positionnelle
+    z +1.45, générale z +0.23, rythme z +0.31).
     LIMITE : ni le mode ni la version de scansion ne sont enregistrés dans
     la calibration ; recalibrer après un changement de scansion.
     À faire : calibration oupoco (sonnets_oupoco.txt).
@@ -156,13 +178,12 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
 -----------------------------------
   - séquences inversées : >= 2 phones (syllabe de 2 phones incluse),
     valeur croissante 2 < 3 < 4+ phones ;
-  - critère 1 : distinction assonance (voyelle, 0.8) / allitération (consonne,
-    0.5) au niveau phone — la littérature (Menninghaus et al.) indique que la
-    rime est perçue le plus tôt, l'allitération plus tardivement et plus
-    coûteusement ; k−1 répétitions, distance absolue en phones (hors vers),
+  - critère 1 : assonance et allitération en grappes sonores (surprise
+    locale contre une norme de corpus) ; syllabes et inversées : k−1
+    répétitions, distance absolue en phones (hors vers),
     proximité(d) = (d/(d+2))·e^(−d/40) au départ, pénalité si trop proche,
-    pénalité forte (×0.1) pour même mot / mot dérivé, mots fonctionnels :
-    syllabes ignorées, phones seulement en paire intra-vers ;
+    pénalité forte (×0.1) pour même mot / mot dérivé, syllabes de mots
+    fonctionnels ignorées ;
   - critère 2 : rime portée par un mot fonctionnel ignorée (même flag) ;
   - normalisation : par poème, longueur totale en phones ;
   - critère 2 : rime = >= 2 phones ou 1 syllabe ; poids 1.0 (fin de vers) /
@@ -176,6 +197,8 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
   - Claudel::Phonemes  : syllabes IPA -> phones (lib/claudel/phonemes.rb) ;
   - Claudel::Units     : unités de répétition + positions absolues en phones
                          (lib/claudel/unites.rb) ;
+  - Claudel::Grappes   : grappes sonores du critère 1, normes des sons
+                         (lib/claudel/grappes.rb, data/normes_sons.json) ;
   - Claudel::Criteria  : registre (lib/claudel/criteria.rb) + critères
                          RepetitionGenerale, RepetitionPositionnelle,
                          PatternsRythmiques (lib/claudel/criteria/*.rb) ;

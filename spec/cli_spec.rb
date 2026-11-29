@@ -58,7 +58,7 @@ RSpec.describe 'CLI' do
 
   it '--weights change le score affiché' do
     Tempfile.create(['poeme', '.txt']) do |f|
-      f.puts 'la substance de mort'
+      f.puts 'Pour qui sont ces serpents qui sifflent sur vos têtes ?' # grappe /s/ : critère 1 > 0
       f.flush
       run = lambda do |argv|
         old = $stdout

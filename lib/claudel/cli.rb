@@ -254,10 +254,23 @@ module Claudel
     end
 
     def general_block(rep)
+      return grappe_block(rep) if rep.grappe
+
       head = format('  [%<label>s %<form>s] valeur %<value>.1f, %<count>d occ., total %<total>.3f',
                     label: unit_label(rep), form: rep.form, value: rep.value,
                     count: rep.occurrences.size, total: rep.total)
       ([head] + rep.pairs.map { |pair| general_pair(pair) }).join("\n")
+    end
+
+    # Grappe sonore : son, nombre d'occurrences sur l'étendue, surprise,
+    # poids, part de l'excédent de sa fenêtre, et les mots.
+    def grappe_block(rep)
+      g = rep.grappe
+      format('  [grappe %<label>s %<form>s] ×%<k>d sur %<span>d syll. (v%<v>d), surprise %<s>.2f, ' \
+             'poids %<w>.2f, total %<total>.3f : %<words>s',
+             label: unit_label(rep), form: rep.form, k: rep.occurrences.size, span: g.span, v: g.window,
+             s: g.surprise, w: g.weight, total: rep.total,
+             words: rep.occurrences.map(&:word).join(' '))
     end
 
     # « voyelle »/« consonne » pour un phone, sinon le type d'unité.

@@ -1,26 +1,38 @@
 {
   "stats": {
     "repetition_generale": {
-      "mean": 0.2507225014144657,
-      "sd": 0.02034983142125785
+      "mean": 0.031279522793964835,
+      "sd": 0.00918281934378553
     },
     "repetition_positionnelle": {
-      "mean": 0.04670950846068493,
-      "sd": 0.029894476479999155
+      "mean": 0.04585324951402116,
+      "sd": 0.02897071504752786
     },
     "patterns_rythmiques": {
-      "mean": 0.0691197131653398,
-      "sd": 0.021382264782412466
+      "mean": 0.08218277745277988,
+      "sd": 0.019976333011796837
     }
   },
   "n": 106,
   "settings": {
     "unit_weights": {
       "phone": 0.0,
-      "voyelle": 0.8,
-      "consonne": 0.5,
+      "voyelle": 0.0,
+      "consonne": 0.0,
       "syllabe": 1.5,
       "inversee": "length"
+    },
+    "grappes": {
+      "value": 4.0,
+      "spill": 3,
+      "window_min": 16,
+      "alpha": 60.0,
+      "t_min": 1.0,
+      "z0": 0.5,
+      "stress_weight": 0.5,
+      "initial_weight": 0.5,
+      "function_word_penalty": false,
+      "norms": null
     },
     "proximity_a": 2.0,
     "proximity_lambda": 40.0,

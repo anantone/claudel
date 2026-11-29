@@ -34,28 +34,55 @@ RSpec.describe Claudel::Criteria::RepetitionGenerale do
     { unit_weights: { phone: 1.0, voyelle: 1.0, consonne: 1.0, syllabe: 1.5, inversee: :length } }
   end
 
-  it 'distingue assonance (voyelle) et allitération (consonne) au niveau phone' do
+  it 'remplace par défaut les phones répétés dans tout le poème par les grappes sonores' do
     weights = described_class::DEFAULTS[:unit_weights]
-    expect(weights[:voyelle]).to be > weights[:consonne] # assonance > allitération
-    # poème ʁɛʃ/ʃɛʁ : voyelle ɛ [1,4] d=3 ; consonnes ʁ [0,5] d=5 et ʃ [2,3] d=1
-    expected = (weights[:voyelle] * prox(3)) + (weights[:consonne] * (prox(5) + prox(1)))
-    expect(described_class.raw_score(poem)).to be_within(1e-9).of(expected)
-    expect(described_class.raw_score(poem, **weights_phones)).to be > described_class.raw_score(poem)
+    expect(weights.values_at(:phone, :voyelle, :consonne)).to all(eq(0.0))
+    # poème ʁɛʃ/ʃɛʁ : 2 syllabes, pas de grappe ; reste l'inversée ʁɛʃ↔ʃɛʁ (3 phones) d=3
+    expect(described_class.raw_score(poem)).to be_within(1e-9).of(3.0 * prox(3))
+    # des poids de phones > 0 rétablissent l'ancien calcul (voyelle ɛ d=3,
+    # consonnes ʁ d=5 et ʃ d=1)
+    expected = prox(3) + prox(5) + prox(1) + (3.0 * prox(3))
+    expect(described_class.raw_score(poem, **weights_phones)).to be_within(1e-9).of(expected)
   end
 
   it 'compte k−1 répétitions pondérées par la distance absolue en phones' do
-    # phones ʁ[0,5] d=5, ɛ[1,4] d=3, ʃ[2,3] d=1 ; syllabes/inversées : 1 occurrence -> 0
+    # phones ʁ[0,5] d=5, ɛ[1,4] d=3, ʃ[2,3] d=1 ; syllabes : 1 occurrence -> 0 ;
+    # inversée ʁɛʃ↔ʃɛʁ (valeur 3) d=3
     expect(described_class.raw_score(poem, **weights_phones))
-      .to be_within(0.001).of(prox(5) + prox(3) + prox(1))
+      .to be_within(0.001).of(prox(5) + prox(3) + prox(1) + (3.0 * prox(3)))
   end
 
   it 'pénalise une répétition venant du même mot (×0.1)' do
     distinct = [fake_analysis(%w[ʁa ʁa], %w[aa bb])]
     same = [fake_analysis(%w[ʁa ʁa], %w[aa aa])]
-    # unités : phone ʁ d=2, phone a d=2, syllabe ʁa (1.5) d=2, inversée aʁ (2.0) d=2
-    expected = (1.0 + 1.0 + 1.5 + 2.0) * prox(2)
+    # unités : phone ʁ d=2, phone a d=2, syllabe ʁa (1.5) d=2 ; pas d'inversée
+    # (deux ʁa lus dans le même sens)
+    expected = (1.0 + 1.0 + 1.5) * prox(2)
     expect(described_class.raw_score(distinct, **weights_phones)).to be_within(0.001).of(expected)
     expect(described_class.raw_score(same, **weights_phones)).to be_within(0.001).of(expected * 0.1)
+  end
+
+  describe 'syllabes inversées' do
+    def non_phone(poem)
+      described_class.explain(poem).reject { |r| r.type == :phone }
+    end
+
+    it 'ne compte pas deux syllabes identiques comme une inversion (sœur … douceur)' do
+      reps = non_phone([fake_analysis(%w[sœʁ ta sœʁ], %w[sœur ta douceur])])
+      expect(reps.map { |r| [r.type, r.form] }).to eq([[:syllabe, 'sœʁ']])
+    end
+
+    it 'compte une syllabe et sa lecture à l’envers (cher … rêche)' do
+      reps = non_phone([fake_analysis(%w[ʃɛʁ ta ʁɛʃ], %w[cher ta rêche])])
+      expect(reps.map { |r| [r.type, r.form, r.value] }).to eq([[:inversee, 'ʁɛʃ↔ʃɛʁ', 3.0]])
+      expect(reps.first.pairs.map { |p| [p[:from].reading, p[:to].reading, p[:distance]] }).to eq([%w[ʃɛʁ ʁɛʃ] + [5]])
+    end
+
+    it 'ne compte que les paires consécutives qui changent de sens' do
+      poem = [fake_analysis(%w[sœʁ sœʁ ʁœs ʁœs sœʁ], %w[a b c e f])]
+      inv = non_phone(poem).find { |r| r.type == :inversee }
+      expect(inv.pairs.map { |p| [p[:from].reading, p[:to].reading] }).to eq([%w[sœʁ ʁœs], %w[ʁœs sœʁ]])
+    end
   end
 
   it 'proximité pénalise le trop proche et décroît au loin' do

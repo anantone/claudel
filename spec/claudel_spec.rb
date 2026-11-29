@@ -10,7 +10,7 @@ RSpec.describe Claudel do
   it 'analyse un poème via scansion' do
     poem = described_class.analyze(['la substance de mort'], mode: :contemporain)
     expect(poem.size).to eq(1)
-    expect(poem.first.syllables).to include('stɑ̃s')
+    expect(poem.first.syllables).to include('stɑ̃', 'sə') # e de « substance » compté (scansion 1.2 b)
   end
 end
 
@@ -49,7 +49,21 @@ RSpec.describe Claudel::Units do
     expect(phones.map(&:form)).to eq(%w[ʁ ɛ ʃ ʃ ɛ ʁ])
     expect(phones.map(&:start)).to eq((0..5).to_a)
     expect(units.select { |u| u.type == :syllabe }.map(&:form)).to eq(%w[ʁɛʃ ʃɛʁ])
-    expect(units.select { |u| u.type == :inversee }.map(&:form)).to eq(%w[ʃɛʁ ʁɛʃ])
+    inversees = units.select { |u| u.type == :inversee }
+    expect(inversees.map(&:form)).to eq(%w[ʁɛʃ↔ʃɛʁ ʁɛʃ↔ʃɛʁ]) # même forme pour les deux sens
+    expect(inversees.map(&:reading)).to eq(%w[ʁɛʃ ʃɛʁ])
+  end
+
+  it 'ne crée ni syllabe ni inversée pour un e caduc (« les-tes »), mais oui pour « le »' do
+    units = described_class.extract([fake_analysis(%w[lə lɛs tə], %w[le lestes lestes])])
+    expect(units.select { |u| u.type == :syllabe }.map(&:form)).to eq(%w[lə lɛs])
+    expect(units.select { |u| u.type == :inversee }.map(&:reading)).to eq(%w[lə lɛs])
+    expect(units.count { |u| u.type == :phone }).to eq(7) # les phones restent
+  end
+
+  it 'ne crée pas d’inversée pour une syllabe palindrome' do
+    units = described_class.extract([fake_analysis(['ʁaʁ'], ['a'])])
+    expect(units.map(&:type)).not_to include(:inversee)
   end
 
   it 'ne crée pas d’inversée pour une syllabe d’un seul phone' do
@@ -61,7 +75,7 @@ RSpec.describe Claudel::Units do
     occ = described_class.occurrences(poem)
     expect(occ[[:phone, 'ʁ']].size).to eq(2)
     expect(occ[[:phone, 'ʁ']].map(&:word)).to eq(%w[a b])
-    expect(occ[[:inversee, 'ʃɛʁ']].size).to eq(1)
+    expect(occ[[:inversee, 'ʁɛʃ↔ʃɛʁ']].size).to eq(2)
   end
 
   it 'numérote les phones en absolu à travers les vers' do

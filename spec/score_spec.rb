@@ -45,11 +45,13 @@ RSpec.describe 'explain (rapport détaillé des répétitions)' do
   let(:poem) { [fake_analysis(%w[ʁɛʃ ʃɛʁ], %w[pa bel])] }
 
   it 'RepetitionGenerale.explain : total == raw_score, trié par total décroissant' do
-    reps = Claudel::Criteria::RepetitionGenerale.explain(poem)
-    expect(reps.sum(&:total)).to be_within(1e-9).of(Claudel::Criteria::RepetitionGenerale.raw_score(poem))
+    phones = { unit_weights: { voyelle: 0.8, consonne: 0.5 } } # ancien calcul par phones
+    reps = Claudel::Criteria::RepetitionGenerale.explain(poem, phones)
+    expect(reps.sum(&:total)).to be_within(1e-9).of(Claudel::Criteria::RepetitionGenerale.raw_score(poem, phones))
     expect(reps.map(&:total)).to eq(reps.map(&:total).sort.reverse)
-    expect(reps.map { |r| [r.type, r.form] }).to contain_exactly([:phone, 'ʁ'], [:phone, 'ɛ'], [:phone, 'ʃ'])
-    expect(reps.sum { |r| r.occurrences.size }).to eq(6) # 3 unités × 2 occurrences
+    expect(reps.map { |r| [r.type, r.form] })
+      .to contain_exactly([:phone, 'ʁ'], [:phone, 'ɛ'], [:phone, 'ʃ'], [:inversee, 'ʁɛʃ↔ʃɛʁ'])
+    expect(reps.sum { |r| r.occurrences.size }).to eq(8) # 4 unités × 2 occurrences
   end
 
   it 'RepetitionGenerale.explain : ex aequo départagés par type puis forme (ordre stable)' do
