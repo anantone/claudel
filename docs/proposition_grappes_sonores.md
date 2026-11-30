@@ -81,14 +81,15 @@ l'inventaire (R² 0.72 sur les *Châtiments*), avec 60, R² ≤ 0.27 sur les
 trois corpus.
 
 **Mots répétés.** Le retour de « qui … qui » chez Racine fait partie du son
-du vers et garde tout son poids (`function_word_penalty: true` rétablit la
+du vers et garde tout son poids (`penalite_mot_fonctionnel: true` rétablit la
 pénalité).
 
 ## 4. Résultats
 
 - Racine, « Pour qui sont ces serpents… » : /s/ ×5 ; Verlaine, « Les
-  sanglots longs… » : /l/ ×4 et /o/ ×3 ; dioptre4 : /l/ ×7 (« les
-  alouettes lestes mélangent l'œil l'ombre le ») ; phrases témoins : rien.
+  sanglots longs… » : /l/ ×4 et /o/ ×3 ; dioptre4 : /l/ ×8 (« les
+  alouettes lestes mélangent l'œil l'ombre le soleil », sur deux fenêtres
+  fondues) ; phrases témoins : rien.
 - Part des écarts du critère 1 entre échantillons retrouvée quand on
   mélange les syllabes de chaque poème : R² 0.14 (contre 0.69 avec les
   phones).
@@ -105,7 +106,7 @@ pénalité).
 - Wikipédia, [Allitération](https://fr.wikipedia.org/wiki/Allit%C3%A9ration) et
   [Assonance](https://fr.wikipedia.org/wiki/Assonance) (Mazaleyrat et Molinié ; De Grève).
 - S. Smolinsky, [« The hidden sound-structures of poetry »](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/papers/p15_2757.pdf), ICPhS 2003.
-- J. Kao et D. Jurafsky, [« A Computational Analysis of Style, Affect, and Imagery in Contemporary Poetry »](https://aclanthology.org/W12-2502.pdf) (2012) ; [version LiLT 2015](https://nlp.stanford.edu/pubs/lilt15.pdf).
+- J. Kao et D. Jurafsky, [« A Computational Analyse of Style, Affect, and Imagery in Contemporary Poetry »](https://aclanthology.org/W12-2502.pdf) (2012) ; [version LiLT 2015](https://nlp.stanford.edu/pubs/lilt15.pdf).
 - [Computational Approaches to the Detection of Lesser-Known Rhetorical Figures](https://arxiv.org/pdf/2406.16674) (état de l'art, 2024).
 - P. Delbouille, *Poésie et sonorités*, Les Belles Lettres, 1961 (non consulté) ; [notice ULiège (éd. 1984)](https://donum.uliege.be/handle/2268.1/12533).
 - M. Grammont, *Le vers français* (1913), [texte sur archive.org](https://www.archive.org/download/leversfranai00gram/leversfranai00gram.pdf) ; A. Chevrier, [« Vers isoverbal et poésie allitérative chez Queneau »](https://shs.cairn.info/article/POETI_163_0309/pdf?lang=fr&download=1&ID_ARTICLE=POETI_163_0309), *Poétique* 163.

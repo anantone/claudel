@@ -43,19 +43,19 @@ choix** (0 = poème moyen du corpus). Détails :
 
 1. **Un fichier par poème** (un vers par ligne, lignes vides ignorées) :
    ```sh
-   claudel --calibrate ma_cal.json corpus/*.txt
+   claudel --calibrer ma_cal.json corpus/*.txt
    ```
    Si le corpus n'est pas déjà découpé ainsi, `script/split_corpus.rb`
    (dans les sources, ou `gem contents claudel | grep split_corpus`) le
-   prépare : `--poems N` coupe un recueil d'un seul tenant aux suites d'au
-   moins N lignes vides, `--blocks N` découpe de longs textes (théâtre…)
-   en blocs de N vers ; `--skip-title`, `--exclude REGEX`. Exemple :
+   prépare : `--poemes N` coupe un recueil d'un seul tenant aux suites d'au
+   moins N lignes vides, `--blocs N` découpe de longs textes (théâtre…)
+   en blocs de N vers ; `--sans-titre`, `--exclure REGEX`. Exemple :
    ```sh
-   ruby script/split_corpus.rb --blocks 20 --skip-title -o /tmp/unites pieces/*.txt
-   claudel --calibrate ma_cal.json /tmp/unites/*.txt
+   ruby script/split_corpus.rb --blocs 20 --sans-titre -o /tmp/unites pieces/*.txt
+   claudel --calibrer ma_cal.json /tmp/unites/*.txt
    ```
-2. **Scorer avec cette calibration** — mêmes réglages (`--set`, `--mode`)
-   qu'au calibrage, sinon le CLI avertit ; les poids (`--weights`) sont
+2. **Scorer avec cette calibration** — mêmes réglages (`--regler`, `--mode`)
+   qu'au calibrage, sinon le CLI avertit ; les poids (`--poids`) sont
    libres :
    ```sh
    claudel --calibration ma_cal.json poeme.txt
@@ -77,46 +77,46 @@ result = Claudel.score(lines, mode: :contemporain)
 
 result.score         # => 0.04159  score global de densité phonétique
 result.total_phones  # => 339      longueur du poème en phones (normalisation)
-result.verses        # => 17
-result.criteria      # => { repetition_generale: { raw: 8.278, density: 0.02442, weight: 1.0 }, ... }
+result.vers        # => 17
+result.criteres      # => { repetition_generale: { brut: 8.278, densite: 0.02442, poids: 1.0 }, ... }
 ```
 
 `Claudel.score` accepte aussi un poème déjà analysé
-(`Array<Scansion::Accents::Analysis>`, voir `Claudel.analyze(lines, mode:)`).
+(`Array<Scansion::Accents::Analyse>`, voir `Claudel.analyser(lines, mode:)`).
 
 ### Pondération configurable
 
-Chaque critère a un poids par défaut, réglable via `config[:weights]` — aucun
+Chaque critère a un poids par défaut, réglable via `config[:poids_criteres]` — aucun
 changement de code nécessaire ; chaque critère accepte aussi ses propres
-réglages (voir `DEFAULTS` dans `lib/claudel/criteria/*.rb`). Récapitulatif des
+réglages (voir `DEFAUTS` dans `lib/claudel/criteres/*.rb`). Récapitulatif des
 réglages et de leur rôle :
 
 | Clé de config | Défaut | Rôle |
 |---|---|---|
-| `weights: { <critère>: w }` | 1.0 chacun | poids relatif de chaque critère dans le score global |
-| `unit_weights: { phone:, voyelle:, consonne:, syllabe:, inversee: }` | `0.0 / 0.0 / 0.0 / 1.5 / :length` | valeur par type d'unité (critère 1) ; `:length` = longueur en phones ; phones à 0 : l'assonance et l'allitération passent par les grappes |
-| `grappes: { value:, spill:, window_min:, alpha:, t_min:, z0:, stress_weight:, initial_weight:, function_word_penalty:, norms: }` | `4.0 / 3 / 16 / 60 / 1.0 / 0.5 / 0.5 / 0.5 / false / nil` | grappes sonores du critère 1 (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `spill` syllabes de chaque voisin, au moins `window_min` ; poids de la norme du corpus (en syllabes) ; surprise minimale d'une grappe ; écarts-types de la loi nulle retranchés ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json`) ; `value: 0` désactive les grappes |
-| `proximity_a`, `proximity_lambda` | 2.0, 40.0 | courbe de proximité `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
-| `word_penalty`, `root_min_length` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4) |
-| `drop_function_word_syllables` | true | ignore syllabes/rimes de mots fonctionnels (critères 1 et 2) |
-| `function_word_phones_intra_verse_only` | true | phones de mots fonctionnels comptés seulement en paire intra-vers (critère 1 ; sans effet tant que les phones sont à 0) |
-| `position_weights: { fin_de_vers:, cesure:, groupe: }` | 1.0 / 0.7 / 0.5 | poids des classes de position (critère 2) |
-| `min_phones` | 2 | unité min en position (rime = ≥ 2 phones ou 1 syllabe) |
-| `rhyme_plateau`, `rhyme_lambda` | 3, 4.0 | critère 2 : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `rhyme_lambda: nil` = pas de décroissance |
-| `verse_bonus`, `recurrence_bonus` | 1.0, 1.0 | poids du score de vers et de la récurrence de signature (critère 3) |
+| `poids_criteres: { <critère>: w }` | 1.0 chacun | poids relatif de chaque critère dans le score global |
+| `poids_unites: { phone:, voyelle:, consonne:, syllabe:, inversee: }` | `0.0 / 0.0 / 0.0 / 1.5 / :longueur` | valeur par type d'unité (critère 1) ; `:longueur` = longueur en phones ; phones à 0 : l'assonance et l'allitération passent par les grappes |
+| `grappes: { valeur:, debord:, fenetre_min:, alpha:, t_min:, z0:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 16 / 60 / 1.0 / 0.5 / 0.5 / 0.5 / false / nil` | grappes sonores du critère 1 (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min` ; poids de la norme du corpus (en syllabes) ; surprise minimale d'une grappe ; écarts-types de la loi nulle retranchés ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json`) ; `valeur: 0` désactive les grappes |
+| `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
+| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4) |
+| `ignorer_syllabes_fonctionnelles` | true | ignore syllabes/rimes de mots fonctionnels (critères 1 et 2) |
+| `phones_fonctionnels_intra_vers` | true | phones de mots fonctionnels comptés seulement en paire intra-vers (critère 1 ; sans effet tant que les phones sont à 0) |
+| `poids_positions: { fin_de_vers:, cesure:, groupe: }` | 1.0 / 0.7 / 0.5 | poids des classes de position (critère 2) |
+| `phones_min` | 2 | unité min en position (rime = ≥ 2 phones ou 1 syllabe) |
+| `plateau_rime`, `lambda_rime` | 3, 4.0 | critère 2 : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `lambda_rime: nil` = pas de décroissance |
+| `bonus_vers`, `bonus_recurrence` | 1.0, 1.0 | poids du score de vers et de la récurrence de signature (critère 3) |
 
-Chaque critère accepte aussi ses propres réglages (voir `DEFAULTS` dans
-`lib/claudel/criteria/*.rb`) :
+Chaque critère accepte aussi ses propres réglages (voir `DEFAUTS` dans
+`lib/claudel/criteres/*.rb`) :
 
 ```ruby
 Claudel.score(lines, mode: :contemporain, config: {
-  weights: { repetition_generale: 2.0, patterns_rythmiques: 0.5 }
+  poids_criteres: { repetition_generale: 2.0, patterns_rythmiques: 0.5 }
 }) # => score 0.0304 sur l'exemple ci-dessus
 
 Claudel.score(lines, mode: :contemporain, config: {
-  proximity_lambda: 60.0,        # décroissance de la proximité (critère 1)
-  word_penalty: 0.05,            # pénalité même mot / mot dérivé (critère 1)
-  position_weights: { fin_de_vers: 1.0, cesure: 0.8, groupe: 0.6 } # critère 2
+  proximite_lambda: 60.0,        # décroissance de la proximité (critère 1)
+  penalite_mot: 0.05,            # pénalité même mot / mot dérivé (critère 1)
+  poids_positions: { fin_de_vers: 1.0, cesure: 0.8, groupe: 0.6 } # critère 2
 })
 ```
 
@@ -137,7 +137,7 @@ le score se lit **en écarts-types** : 0 = poème moyen du corpus, +1 = un
 écart-type plus dense. Sans calibration, rien ne change.
 
 ```sh
-claudel --calibrate cal.json samples/*.txt   # enregistre les statistiques
+claudel --calibrer cal.json samples/*.txt   # enregistre les statistiques
 claudel --calibration cal.json poeme.txt     # score calibré
 ```
 
@@ -150,8 +150,8 @@ score de densité phonétique (calibré, en écarts-types) : +0.067
 ```
 
 ```ruby
-calibration = Claudel::Calibration.fit(corpus.map { |lines| Claudel.score(lines) })
-calibration.save('cal.json') # ... Claudel::Calibration.load('cal.json')
+calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
+calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
 Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.067
 ```
 
@@ -179,7 +179,7 @@ claudel --calibration reference poeme.txt   # = data/calibration.json (fichier l
 Claudel.score(lines, config: { calibration: Claudel::Calibration.reference })
 ```
 
-Les densités dépendent des réglages des critères (`proximity_lambda`…) : la
+Les densités dépendent des réglages des critères (`proximite_lambda`…) : la
 calibration enregistre ceux utilisés, et le CLI avertit si on l'applique avec
 d'autres réglages (les poids, eux, peuvent changer librement). Une
 calibration ne vaut que pour un corpus comparable à celui qui l'a produite.
@@ -191,14 +191,16 @@ vides ignorées) ; le rapport affiche le score global et le détail par critère
 
 ```sh
 claudel --version | --help
-claudel [--mode auto|classique|contemporain] [--repetitions] [--mean]
-        [--weights k=w,k=w] [--set clé=valeur]...
-        [--calibration cal.json|reference | --calibrate cal.json] <fichier...>
+claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
+        [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]...
+        [--calibration cal.json|reference | --calibrer cal.json] <fichier...>
 ```
 
-`--weights repetition_generale=2.0,patterns_rythmiques=0.5` règle les poids des
-critères ; `--set unit_weights.consonne=0.3` (notation pointée) règle n'importe
-quel paramètre imbriqué — voir le tableau des réglages ci-dessous. `--mean`
+`--registre parle` lit un poème contemporain au ton de la conversation : les e
+caducs y tombent davantage (règle 1.2 c de scansion ; `soutenu` par défaut).
+`--poids repetition_generale=2.0,patterns_rythmiques=0.5` règle les poids des
+critères ; `--regler poids_unites.consonne=0.3` (notation pointée) règle n'importe
+quel paramètre imbriqué — voir le tableau des réglages ci-dessous. `--moyenne`
 affiche la moyenne des scores sur tous les fichiers donnés (comparaison de
 corpus) :
 
@@ -222,7 +224,7 @@ score de densité phonétique : 0.04159
 ```
 
 ```
-$ claudel --mean samples/*.txt
+$ claudel --moyenne samples/*.txt
 ...
 == moyenne : 104 fichiers, score 0.03910 (médiane 0.03740, min 0.01221, max 0.13694)
 ```
@@ -230,11 +232,14 @@ $ claudel --mean samples/*.txt
 ```
 $ claudel --repetitions --mode contemporain samples/dioptre4.txt
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.04159
+score de densité phonétique : 0.04395
   ...
--- répétitions générales : 20 unités, brut 8.278 (top 20) --
-  [grappe consonne l] ×7 sur 12 syll. (v1), surprise 3.34, poids 1.10, total 2.098 : les alouettes lestes mélangent l’œil l’ombre le
-  [grappe voyelle ɔ̃] ×3 sur 14 syll. (v1), surprise 1.27, poids 1.17, total 0.854 : ton nom l’ombre
+-- répétitions générales : 21 unités, brut 10.672 (top 21) --
+  [inversee lɛst↔stɛl] valeur 4.0, 3 occ., total 2.396
+    v1@29 "lestes" -> v7@161 "stèle" : d=132 prox=0.036 mot×1.0 contrib=0.145
+    v7@161 "stèle" -> v8@180 "célestes" : d=19 prox=0.563 mot×1.0 contrib=2.251
+  [grappe consonne l] ×8 sur 15 syll. (v1), surprise 3.41, poids 1.04, total 2.113 : les alouettes lestes mélangent l’œil l’ombre le soleil
+  [grappe voyelle ɔ̃] ×3 sur 15 syll. (v1), surprise 1.20, poids 1.18, total 0.838 : ton nom l’ombre
   [inversee ʁɛʃ↔ʃɛʁ] valeur 3.0, 4 occ., total 1.670
     v6@139 "chair" -> v7@142 "rêche" : d=3 prox=0.557 mot×1.0 contrib=1.670
     ...
@@ -249,7 +254,7 @@ score de densité phonétique : 0.04159
 
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
-| Répétition générale | `:repetition_generale` | **assonance et allitération en grappes sonores** (voir ci-dessous) ; syllabes répétées ; syllabes inversées (≥ 2 phones, ex. « mire » … « rime » : miʁ/ʁim — deux syllabes identiques ne comptent pas comme inversion) : k occurrences = k−1 répétitions, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** et e caducs (« alouet-tes ») ignorés | 1.0 |
+| Répétition générale | `:repetition_generale` | **assonance et allitération en grappes sonores** (voir ci-dessous) ; syllabes répétées ; syllabes inversées, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (≥ 2 phones, ex. « mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit — deux syllabes identiques ne comptent pas comme inversion) : k occurrences = k−1 répétitions, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** et e caducs (« alouet-tes ») ignorés | 1.0 |
 | Répétition positionnelle | `:repetition_positionnelle` | rimes (≥ 2 phones ou 1 syllabe) en fin de vers (poids 1.0), césure (0.7 — vers pair : milieu), fins de groupe ˈ/ˌ (0.5) ; rime portée par un mot fonctionnel ignorée ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 |
 | Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers | 1.0 |
 
@@ -290,21 +295,21 @@ Chaque critère produit un score **brut**, normalisé en **densité**
 ```
 lib/claudel.rb                              point d'entrée (require "claudel")
 lib/claudel/phonemes.rb                     Claudel::Phonemes  — syllabes IPA -> phones
-lib/claudel/unites.rb                       Claudel::Units     — unités de répétition (Unit)
+lib/claudel/unites.rb                       Claudel::Unites     — unités de répétition (Unite)
 lib/claudel/grappes.rb, grappes/*.rb        Claudel::Grappes   — grappes sonores du critère 1, normes
-lib/claudel/criteria.rb                     Claudel::Criteria  — registre des critères
-lib/claudel/criteria/repetition_generale.rb     critère 1
-lib/claudel/criteria/repetition_positionnelle.rb critère 2
-lib/claudel/criteria/patterns_rythmiques.rb     critère 3
+lib/claudel/criteres.rb                     Claudel::Criteres  — registre des critères
+lib/claudel/criteres/repetition_generale.rb     critère 1
+lib/claudel/criteres/repetition_positionnelle.rb critère 2
+lib/claudel/criteres/patterns_rythmiques.rb     critère 3
 lib/claudel/calibration.rb                  Claudel::Calibration — densités centrées-réduites
-lib/claudel/score.rb                        Claudel.score -> ScoreResult
-lib/claudel/cli.rb                          Claudel.main (via bin/claudel)
+lib/claudel/score.rb                        Claudel.score -> ResultatScore
+lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel)
 data/*.json                                 calibrations d'exemple (provenance : data/README.md)
-script/split_corpus.rb                      découpe un corpus en unités pour --calibrate
+script/split_corpus.rb                      découpe un corpus en unités pour --calibrer
 ```
 
-Un poème est un `Array<Scansion::Accents::Analysis>` (voir
-`Claudel.analyze`). Les unités de répétition portent leur position **absolue
+Un poème est un `Array<Scansion::Accents::Analyse>` (voir
+`Claudel.analyser`). Les unités de répétition portent leur position **absolue
 en phones** dans le poème et le mot d'origine. Un phone vaut 1 phone même sur
 plusieurs codepoints (voyelles nasales, affriquées : marques combinantes
 rattachées au caractère de base).
@@ -314,7 +319,7 @@ rattachées au caractère de base).
 Voir `docs/notes_claudel.txt` : définitions des unités de répétition, fonction
 de proximité, pondérations des positions et des poids — **à affiner** sur de
 vrais poèmes. La rime « classique » (fin de vers seulement) et d'autres
-critères pourront s'ajouter via le registre `Claudel::Criteria`.
+critères pourront s'ajouter via le registre `Claudel::Criteres`.
 
 ## Licence
 

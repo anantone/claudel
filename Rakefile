@@ -19,8 +19,8 @@ task :calibrations do
   claudel = ['ruby', '-Ilib', 'bin/claudel']
   Rake::FileUtilsExt.verbose_flag = false
   Dir.mktmpdir do |tmp|
-    sh(*split, '--poems', '3', '-o', "#{tmp}/chatiments", File.join(corpus, 'chatiments.txt'))
-    sh(*split, '--blocks', '20', '--skip-title', '--exclude', '-\d\d\.txt\z', '-o', "#{tmp}/racine",
+    sh(*split, '--poemes', '3', '-o', "#{tmp}/chatiments", File.join(corpus, 'chatiments.txt'))
+    sh(*split, '--blocs', '20', '--sans-titre', '--exclure', '-\d\d\.txt\z', '-o', "#{tmp}/racine",
        *Dir[File.join(corpus, 'racine_txt/*.txt')])
     samples = File.join(corpus, 'samples/*.txt')
 
@@ -28,8 +28,8 @@ task :calibrations do
     sh('ruby', '-Ilib', 'script/normes_sons.rb', '-o', 'data/normes_sons.json', '--corpus', samples,
        '--corpus', "#{tmp}/chatiments/*.txt", '--corpus', "#{tmp}/racine/*.txt")
 
-    sh(*claudel, '--calibrate', 'data/calibration.json', *Dir[samples])
-    sh(*claudel, '--calibrate', 'data/calibration_chatiments.json', *Dir["#{tmp}/chatiments/*.txt"])
-    sh(*claudel, '--calibrate', 'data/calibration_racine.json', *Dir["#{tmp}/racine/*.txt"])
+    sh(*claudel, '--calibrer', 'data/calibration.json', *Dir[samples])
+    sh(*claudel, '--calibrer', 'data/calibration_chatiments.json', *Dir["#{tmp}/chatiments/*.txt"])
+    sh(*claudel, '--calibrer', 'data/calibration_racine.json', *Dir["#{tmp}/racine/*.txt"])
   end
 end

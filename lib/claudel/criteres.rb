@@ -1,31 +1,31 @@
 # frozen_string_literal: true
 
 #
-# criteria.rb — registre des critères de densité phonétique (notes §5).
+# criteres.rb — registre des critères de densité phonétique (notes §5).
 #
 # Chaque critère est un module enregistré ici, exposant :
-#   .key                     -> Symbol (clé de configuration ; pas .name,
+#   .cle                     -> Symbol (clé de configuration ; pas .name,
 #                               qui doit rester le nom du module Ruby)
-#   .default_weight          -> poids par défaut
-#   .raw_score(poem, config) -> score BRUT (non normalisé)
-# Le poids effectif se règle via config[:weights][key] : ajouter un critère
+#   .poids_par_defaut          -> poids par défaut
+#   .score_brut(poem, config) -> score BRUT (non normalisé)
+# Le poids effectif se règle via config[:poids_criteres][cle] : ajouter un critère
 # ou modifier les pondérations ne demande AUCUN changement de code (notes §5).
 #
 
 module Claudel
   # Registre des critères (voir en-tête).
-  module Criteria
+  module Criteres
     @registry = {}
 
     class << self
-      # Enregistre un critère (module répondant à .key / .default_weight / .raw_score).
+      # Enregistre un critère (module répondant à .cle / .poids_par_defaut / .score_brut).
       # @param criterion [Module]
-      def register(criterion)
-        @registry[criterion.key] = criterion
+      def enregistrer(criterion)
+        @registry[criterion.cle] = criterion
       end
 
       # @return [Array<Module>] tous les critères enregistrés
-      def all
+      def tous
         @registry.values
       end
 
@@ -36,12 +36,12 @@ module Claudel
       end
 
       # Fusionne +config+ sur les +defaults+ d'un critère, en fusionnant aussi
-      # les sous-hashes (ex. unit_weights, position_weights) : surcharger une
+      # les sous-hashes (ex. poids_unites, poids_positions) : surcharger une
       # seule clé imbriquée conserve les autres valeurs par défaut.
       # @param defaults [Hash]
       # @param config [Hash]
       # @return [Hash]
-      def merge_config(defaults, config)
+      def fusionner_reglages(defaults, config)
         defaults.merge(config) do |_key, default, value|
           default.is_a?(Hash) && value.is_a?(Hash) ? default.merge(value) : value
         end

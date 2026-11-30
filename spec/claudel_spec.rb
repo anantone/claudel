@@ -8,85 +8,97 @@ RSpec.describe Claudel do
   end
 
   it 'analyse un poème via scansion' do
-    poem = described_class.analyze(['la substance de mort'], mode: :contemporain)
+    poem = described_class.analyser(['la substance de mort'], mode: :contemporain)
     expect(poem.size).to eq(1)
-    expect(poem.first.syllables).to include('stɑ̃', 'sə') # e de « substance » compté (scansion 1.2 b)
+    expect(poem.first.syllabes).to include('stɑ̃', 'sə') # e de « substance » compté (scansion 1.2 b)
   end
 end
 
 RSpec.describe Claudel::Phonemes do
   it 'découpe une syllabe simple' do
-    expect(described_class.of_syllable('la')).to eq(%w[l a])
+    expect(described_class.de_syllabe('la')).to eq(%w[l a])
   end
 
   it 'traite une voyelle nasale multi-codepoints comme 1 phone' do
     syl = "stɑ\u0303s" # « stɑ̃s » : ɑ + tilde combinant U+0303
-    expect(described_class.of_syllable(syl)).to eq(%w[s t ɑ̃ s])
+    expect(described_class.de_syllabe(syl)).to eq(%w[s t ɑ̃ s])
   end
 
   it 'attache une barre de liaison (U+0361) au caractère précédent (affriquée t͡ʃ)' do
-    expect(described_class.of_syllable("t\u0361ʃ")).to eq(%w[t͡ ʃ])
+    expect(described_class.de_syllabe("t\u0361ʃ")).to eq(%w[t͡ ʃ])
   end
 
   it 'aplatit une liste de syllabes' do
-    expect(described_class.of_syllables(%w[la bɛl])).to eq(%w[l a b ɛ l])
+    expect(described_class.de_syllabes(%w[la bɛl])).to eq(%w[l a b ɛ l])
   end
 
   it 'classe les phones : voyelle (orale/nasale) vs consonne (glides inclus)' do
-    expect(described_class.vowel?('ɛ')).to be(true)
-    expect(described_class.vowel?("ɑ\u0303")).to be(true) # voyelle nasale
-    expect(described_class.vowel?('ʁ')).to be(false)
-    expect(described_class.vowel?('j')).to be(false) # glide = consonne
+    expect(described_class.voyelle?('ɛ')).to be(true)
+    expect(described_class.voyelle?("ɑ\u0303")).to be(true) # voyelle nasale
+    expect(described_class.voyelle?('ʁ')).to be(false)
+    expect(described_class.voyelle?('j')).to be(false) # glide = consonne
   end
 end
 
-RSpec.describe Claudel::Units do
+RSpec.describe Claudel::Unites do
   let(:poem) { [fake_analysis(%w[ʁɛʃ ʃɛʁ], %w[a b])] }
 
   it 'extrait phones, syllabes et inversées avec positions absolues en phones' do
-    units = described_class.extract(poem)
+    units = described_class.extraire(poem)
     phones = units.select { |u| u.type == :phone }
-    expect(phones.map(&:form)).to eq(%w[ʁ ɛ ʃ ʃ ɛ ʁ])
-    expect(phones.map(&:start)).to eq((0..5).to_a)
-    expect(units.select { |u| u.type == :syllabe }.map(&:form)).to eq(%w[ʁɛʃ ʃɛʁ])
+    expect(phones.map(&:forme)).to eq(%w[ʁ ɛ ʃ ʃ ɛ ʁ])
+    expect(phones.map(&:debut)).to eq((0..5).to_a)
+    expect(units.select { |u| u.type == :syllabe }.map(&:forme)).to eq(%w[ʁɛʃ ʃɛʁ])
     inversees = units.select { |u| u.type == :inversee }
-    expect(inversees.map(&:form)).to eq(%w[ʁɛʃ↔ʃɛʁ ʁɛʃ↔ʃɛʁ]) # même forme pour les deux sens
-    expect(inversees.map(&:reading)).to eq(%w[ʁɛʃ ʃɛʁ])
+    expect(inversees.map(&:forme)).to eq(%w[ʁɛʃ↔ʃɛʁ ʁɛʃ↔ʃɛʁ]) # même forme pour les deux sens
+    expect(inversees.map(&:lecture)).to eq(%w[ʁɛʃ ʃɛʁ])
   end
 
   it 'ne crée ni syllabe ni inversée pour un e caduc (« les-tes »), mais oui pour « le »' do
-    units = described_class.extract([fake_analysis(%w[lə lɛs tə], %w[le lestes lestes])])
-    expect(units.select { |u| u.type == :syllabe }.map(&:form)).to eq(%w[lə lɛs])
-    expect(units.select { |u| u.type == :inversee }.map(&:reading)).to eq(%w[lə lɛs])
+    units = described_class.extraire([analysis_words(%w[lə lɛs tə], [['le', 0, 0], ['lestes', 1, 2]])])
+    expect(units.select { |u| u.type == :syllabe }.map(&:forme)).to eq(%w[lə lɛs])
+    expect(units.select { |u| u.type == :inversee }.map(&:lecture)).to eq(%w[lə lɛs lɛst])
     expect(units.count { |u| u.type == :phone }).to eq(7) # les phones restent
   end
 
+  it 'échange les consonnes autour de la voyelle : « stè-le » … « les-tes » (stɛl ↔ lɛst)' do
+    poem = [analysis_words(%w[stɛ lə], [['stèle', 0, 1]]), analysis_words(%w[lɛs tə], [['lestes', 0, 1]])]
+    inv = described_class.extraire(poem).select { |u| u.type == :inversee && u.forme == 'lɛst↔stɛl' }
+    expect(inv.map { |u| [u.lecture, u.debut, u.fin, u.mot] })
+      .to eq([['stɛl', 0, 3, 'stèle'], ['lɛst', 5, 8, 'lestes']])
+  end
+
+  it 'garde l’ordre de chaque groupe de consonnes (kʁi -> ikʁ, pas iʁk)' do
+    expect(described_class.echange_autour_voyelle(%w[k ʁ i])).to eq(%w[i k ʁ])
+    expect(described_class.echange_autour_voyelle(%w[s t ɛ l])).to eq(%w[l ɛ s t])
+  end
+
   it 'ne crée pas d’inversée pour une syllabe palindrome' do
-    units = described_class.extract([fake_analysis(['ʁaʁ'], ['a'])])
+    units = described_class.extraire([fake_analysis(['ʁaʁ'], ['a'])])
     expect(units.map(&:type)).not_to include(:inversee)
   end
 
   it 'ne crée pas d’inversée pour une syllabe d’un seul phone' do
-    units = described_class.extract([fake_analysis(['a'], ['a'])])
+    units = described_class.extraire([fake_analysis(['a'], ['a'])])
     expect(units.map(&:type)).to eq(%i[phone syllabe])
   end
 
   it 'indexe les occurrences par unité et conserve le mot d’origine' do
     occ = described_class.occurrences(poem)
     expect(occ[[:phone, 'ʁ']].size).to eq(2)
-    expect(occ[[:phone, 'ʁ']].map(&:word)).to eq(%w[a b])
+    expect(occ[[:phone, 'ʁ']].map(&:mot)).to eq(%w[a b])
     expect(occ[[:inversee, 'ʁɛʃ↔ʃɛʁ']].size).to eq(2)
   end
 
   it 'numérote les phones en absolu à travers les vers' do
     poem2 = poem + [fake_analysis(['la'], ['c'])]
-    first_of_verse2 = described_class.extract(poem2).select { |u| u.verse == 1 }.min_by(&:start)
-    expect(first_of_verse2.start).to eq(6)
+    first_of_verse2 = described_class.extraire(poem2).select { |u| u.vers == 1 }.min_by(&:debut)
+    expect(first_of_verse2.debut).to eq(6)
   end
 
   it 'extrait les unités d’un vrai poème scansionné' do
-    units = described_class.extract(Claudel.analyze(['la substance de mort'], mode: :contemporain))
+    units = described_class.extraire(Claudel.analyser(['la substance de mort'], mode: :contemporain))
     expect(units.map(&:type)).to include(:phone, :syllabe, :inversee)
-    expect(units.map(&:word)).to all(be_a(String))
+    expect(units.map(&:mot)).to all(be_a(String))
   end
 end

@@ -11,18 +11,18 @@ module Claudel
       # @param seq [Array<String, nil>] un son par syllabe (nil : aucun)
       # @param prob [#call] son -> probabilité attendue à une position
       # @return [Array<Hash>] { snd:, s:, rel: [rangs dans seq] }
-      def best_by_sound(seq, prob, t_min)
+      def meilleure_par_son(seq, prob, t_min)
         seq.each_index.group_by { |i| seq[i] }.filter_map do |snd, pos|
           next if snd.nil? || pos.size < 3
 
-          score, first, last = best_run(pos, prob.call(snd))
+          score, first, last = meilleure_serie(pos, prob.call(snd))
           { snd: snd, s: score, rel: pos[first..last] } if score >= t_min
         end
       end
 
       # Meilleure suite [surprise, premier, dernier] parmi les rangs +pos+
       # (au moins 3 occurrences dans la suite).
-      def best_run(pos, prob)
+      def meilleure_serie(pos, prob)
         best = [-1.0, 0, 2]
         (0...pos.size).each do |first|
           ((first + 2)...pos.size).each do |last|
@@ -38,14 +38,14 @@ module Claudel
         @surprise ||= {}
         @surprise[[trials, hits, prob]] ||= begin
           tail = (hits..trials).sum do |j|
-            Math.exp(log_choose(trials, j) + (j * Math.log(prob)) + ((trials - j) * Math.log(1 - prob)))
+            Math.exp(log_combinaisons(trials, j) + (j * Math.log(prob)) + ((trials - j) * Math.log(1 - prob)))
           end
           -Math.log10([tail, 1e-300].max)
         end
       end
 
       # log C(total, chosen)
-      def log_choose(total, chosen)
+      def log_combinaisons(total, chosen)
         Math.lgamma(total + 1)[0] - Math.lgamma(chosen + 1)[0] - Math.lgamma(total - chosen + 1)[0]
       end
     end

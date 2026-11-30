@@ -15,7 +15,7 @@
 #     --corpus 'samples/*.txt' --corpus '/tmp/chatiments/*.txt' --corpus '/tmp/racine/*.txt'
 #
 # Chaque fichier d'un corpus est un poème (lignes vides ignorées, régime
-# détecté automatiquement), comme pour `claudel --calibrate`.
+# détecté automatiquement), comme pour `claudel --calibrer`.
 #
 
 require 'json'
@@ -31,15 +31,15 @@ OptionParser.new do |o|
 end.parse!
 abort 'normes_sons.rb : -o et au moins un --corpus requis' if out.nil? || corpora.empty?
 
-t_min = Claudel::Criteria::RepetitionGenerale::DEFAULTS[:grappes][:t_min]
+t_min = Claudel::Criteres::RepetitionGenerale::DEFAUTS[:grappes][:t_min]
 poems = corpora.map do |files|
   files.filter_map do |f|
     lines = File.readlines(f, chomp: true).map(&:strip).reject(&:empty?)
-    Claudel.analyze(lines) unless lines.empty?
+    Claudel.analyser(lines) unless lines.empty?
   end
 end
-norms = Claudel::Grappes::Normes.build(poems, t_min: t_min)
-File.write(out, "#{JSON.pretty_generate(norms)}\n")
+normes = Claudel::Grappes::Normes.construire(poems, t_min: t_min)
+File.write(out, "#{JSON.pretty_generate(normes)}\n")
 puts "== normes des sons : #{poems.map(&:size).join(' + ')} poèmes -> #{out}"
-puts "  voyelles : #{norms[:voyelle].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"
-puts "  consonnes : #{norms[:consonne].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"
+puts "  voyelles : #{normes[:voyelle].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"
+puts "  consonnes : #{normes[:consonne].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"

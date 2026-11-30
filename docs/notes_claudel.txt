@@ -11,21 +11,24 @@ de l'eau.
 
 0. DONNÉES D'ENTRÉE (fournies par scansion)
 -------------------------------------------
-Par vers : Scansion::Accents.analyze_line / analyze_lines(mode:) -> Analysis
-  - syllables    : syllabes IPA (Array<String>), ex. ["la","syb","stɑ̃s",…]
+Par vers : Scansion::Accents.analyser_ligne / analyser_lignes(mode:) -> Analyse
+  - syllabes     : syllabes IPA (Array<String>), ex. ["la","syb","stɑ̃s",…]
   - tokens       : mots avec plage d'indices de syllabes (Token#debut..#fin)
-  - groups       : groupes rythmiques ; Group#accent = indice de la
+  - groupes      : groupes rythmiques ; Groupe#accent = indice de la
                    dernière syllabe du groupe (accent de phrase ˈ)
   - accents      : indices des fins de groupes rythmiques (ˈ)
-  - word_accents : indices des syllabes portant un accent de mot (ˌ)
-  - beats        : indices des syllabes portant un temps (scansion 3.5 ;
+  - accents_mots : indices des syllabes portant un accent de mot (ˌ)
+  - temps        : indices des syllabes portant un temps (scansion 3.5 ;
                    pas encore utilisé par claudel)
-  - césure       : Accents.caesura_index(n) (alexandrin -> 5, octosyllabe
+  - sons         : par syllabe, phones, voyelle, 1re consonne d'attaque,
+                   début de mot, e caduc (scansion sons.rb) — positions des
+                   grappes et des unités de répétition ; e_caducs : indices
+  - césure       : Accents.indice_cesure(n) (alexandrin -> 5, octosyllabe
                    -> 3), surtout en mode :classique
   - Rythme.signature(analysis) : tailles des groupes en syllabes [7,2,1,2]
   - Rythme.score(sig)           : score de régularité de la signature
-Un poème = Array<Analysis> (Accents.analyze_lines(lines, mode:)).
-Entrée haut niveau côté claudel : Claudel.analyze(lines, mode:).
+Un poème = Array<Analyse> (Accents.analyser_lignes(lines, mode:)).
+Entrée haut niveau côté claudel : Claudel.analyser(lines, mode:).
 
 1. UNITÉ DE RÉPÉTITION PHONÉTIQUE (défini AVANT les critères 1 et 2)
 ---------------------------------------------------------------------
@@ -33,7 +36,8 @@ Une « unité » est une séquence de phones susceptible de se répéter :
   a) phone seul        -> allitération / assonance (ex. /ʁ/), comptées en
                           grappes sonores (section 2) ;
   b) syllabe entière   -> ex. « ʃɛʁ » répété ;
-  c) séquence inversée -> syllabe renversée, ex. « ʁɛʃ » vs « ʃɛʁ ».
+  c) séquence inversée -> syllabe aux consonnes échangées autour de la
+                          voyelle, ex. « ʁɛʃ » vs « ʃɛʁ », « stɛl » vs « lɛst ».
      DÉCISION : toute syllabe de >= 2 phones inversée compte ; la valeur
      croît avec la longueur : 2 phones < 3 phones < 4+ phones.
      DÉCISION : une inversion relie une syllabe à sa lecture à l'envers
@@ -42,10 +46,18 @@ Une « unité » est une séquence de phones susceptible de se répéter :
      syllabes identiques (« sœur » … « douceur ») sont une répétition de
      syllabe, pas une inversion ; une syllabe palindrome n'a pas
      d'inversée.
+     DÉCISION (2026-11-29) : l'inversion échange l'attaque et la coda de
+     part et d'autre de la voyelle, chaque groupe de consonnes gardant son
+     ordre (« stèle » … « leste » : st·ɛ·l ↔ l·ɛ·st ; « entre » … « transis »
+     : ɑ̃tʁ ↔ tʁɑ̃) ; une syllabe à une seule consonne de chaque côté reste
+     le miroir d'avant. Une syllabe suivie d'un e caduc donne aussi sa
+     lecture prolongée des consonnes de celui-ci, telle qu'on la dit sans
+     le schwa (« les-tes » : lɛs et lɛst), pour que « stèle » rejoigne
+     « leste ». Effet sur les corpus : moyenne du critère 1 +0,3 % à +0,8 %.
 DÉCISION phone : 1 phone = 1 phone même sur plusieurs codepoints (voyelle
 nasale « ɑ̃ » = ɑ + tilde combinant U+0303, affriquée « t͡ʃ ») — les marques
 combinantes (catégorie Unicode Mn) sont rattachées au caractère de base.
-Source : Analysis#syllables ; extraction : Claudel::Units.
+Source : Analyse#syllabes ; extraction : Claudel::Unites.
 
 2. CRITÈRE 1 — RÉPÉTITION PHONÉTIQUE GÉNÉRALE (valeur NON liée à la position)
 -----------------------------------------------------------------------------
@@ -83,7 +95,7 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     sans partager de préfixe) ; à affiner (liste d'exceptions ou lemmatisation) ;
   - DÉCISION mots fonctionnels (listes scansion MOTS_FONCTIONNELS + fragments
     clitiques) : leurs SYLLABES (et inversées) sont ignorées
-    (drop_function_word_syllables) ; dans les grappes, ils comptent (les /s/
+    (ignorer_syllabes_fonctionnelles) ; dans les grappes, ils comptent (les /s/
     de « ces » et « sur » chez Racine).
   - DÉCISION e caduc : une syllabe en schwa qui n'ouvre pas son mot
     (« alouet-tes ») n'est ni une syllabe répétée, ni une inversée, ni une
@@ -96,7 +108,7 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     1 syllabe (un phone seul ne compte pas en fin de vers) ;
   - DÉCISION mots fonctionnels : une position dont la syllabe est portée par
     un mot fonctionnel est ignorée (une fin de vers en « le »/« de » ne rime
-    pas) — même flag drop_function_word_syllables que le critère 1 ;
+    pas) — même flag ignorer_syllabes_fonctionnelles que le critère 1 ;
   - classes de position, poids (point de départ) :
       fin de vers (rime finale)      1.0
       césure (rime interne)          0.7
@@ -104,7 +116,7 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
   - DÉCISION césure en mode contemporain : vers de longueur PAIRE (en
     syllabes) -> position de césure individuelle au milieu ; sinon ce sont
     les fins de groupes rythmiques qui attrapent cette dimension.
-    (Mode classique : Accents.caesura_index.)
+    (Mode classique : Accents.indice_cesure.)
 
 4. CRITÈRE 3 — PATTERNS RYTHMIQUES (la répétition a une valeur en soi)
 ----------------------------------------------------------------------
@@ -114,9 +126,9 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
 
 5. ARCHITECTURE EXTENSIBLE ET NORMALISATION
 ------------------------------------------
-  - Chaque critère = un objet : .key, .weight (configurable), #raw_score(poem)
+  - Chaque critère = un objet : .key, .poids (configurable), #score_brut(poem)
     -> score brut, normalisé ensuite (ex. en [0,1]) ;
-  - Registre Claudel::Criteria + configuration (hash/YAML) : ajouter un
+  - Registre Claudel::Criteres + configuration (hash/YAML) : ajouter un
     critère ou changer les poids SANS toucher au code ;
   - Score global du poème = combinaison pondérée des critères normalisés ;
   - Niveau intermédiaire : score par vers, agrégé au niveau poème ;
@@ -129,7 +141,7 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
     générale explique 53 % de la variance du score. Calibration sur corpus :
     z = (densité − moyenne) / écart-type par critère, puis Σ poids·z / Σ poids
     -> chaque critère explique 1/3 de la variance, score en écarts-types.
-    Claudel::Calibration, CLI --calibrate / --calibration.
+    Claudel::Calibration, CLI --calibrer / --calibration.
     Calibrations d'exemple livrées (data/, provenance : data/README.md,
     régénération : rake calibrations) : contemporain (104 échantillons,
     = Calibration.reference), Châtiments (106 poèmes, coupe aux suites de
@@ -150,13 +162,13 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
         1995, p. 267, cité par G. Purnelle, « Cocteau expérimentateur de la
         rime ») : « une terminaison de vers n'est jamais séparée de son plus
         proche écho par plus d'un type de terminaison » -> deux vers rimant
-        sont au plus à 3 vers d'écart (abba). Jusqu'à 3 vers (rhyme_plateau),
+        sont au plus à 3 vers d'écart (abba). Jusqu'à 3 vers (plateau_rime),
         poids plein : plates, croisées, embrassées, sonnet abba abba ccd
         eed/ede, ballade ababbcbc, terza rima — testé schéma par schéma ;
       * au-delà, « rime distante » (Purnelle) : « volume et distance doivent
         se cumuler positivement, ou au moins se compenser » — plus la rime
         est épaisse, plus elle est acceptable loin -> e^(−(Δv − 3) / (λ ·
-        phones / min_phones)), λ = rhyme_lambda = 4 vers.
+        phones / phones_min)), λ = lambda_rime = 4 vers.
     Choix de λ sur les échantillons : corrélation (densité positionnelle,
     nb de vers) +0.45 -> +0.21 (λ=12), +0.13 (λ=6), +0.09 (λ=4), +0.06
     (λ=3) ; λ=4 aligne le critère sur la générale (+0.09). Poèmes ≤ 14 vers :
@@ -195,21 +207,21 @@ Source : Analysis#syllables ; extraction : Claudel::Units.
 7. ÉTAT D'IMPLÉMENTATION
 ------------------------
   - Claudel::Phonemes  : syllabes IPA -> phones (lib/claudel/phonemes.rb) ;
-  - Claudel::Units     : unités de répétition + positions absolues en phones
+  - Claudel::Unites     : unités de répétition + positions absolues en phones
                          (lib/claudel/unites.rb) ;
   - Claudel::Grappes   : grappes sonores du critère 1, normes des sons
                          (lib/claudel/grappes.rb, data/normes_sons.json) ;
-  - Claudel::Criteria  : registre (lib/claudel/criteria.rb) + critères
+  - Claudel::Criteres  : registre (lib/claudel/criteres.rb) + critères
                          RepetitionGenerale, RepetitionPositionnelle,
-                         PatternsRythmiques (lib/claudel/criteria/*.rb) ;
+                         PatternsRythmiques (lib/claudel/criteres/*.rb) ;
   - Claudel.score      : score global par poème, densités normalisées par le
                          nombre total de phones, combinaison pondérée
-                         (lib/claudel/score.rb) — poids via config[:weights] ;
+                         (lib/claudel/score.rb) — poids via config[:poids_criteres] ;
   - CLI                : claudel [--mode auto|classique|contemporain] [--repetitions]
                          <fichier...> (un vers par ligne), rapport par critère ;
                          --repetitions détaille chaque répétition (positions,
                          distance, proximité, pénalité de mot, contribution).
-                         Chaque critère de répétition expose aussi .explain(poem).
+                         Chaque critère de répétition expose aussi .expliquer(poem).
   - Claudel::Calibration : moyenne/écart-type des densités sur un corpus,
                          score en écarts-types (lib/claudel/calibration.rb) ;
-                         CLI --calibrate cal.json / --calibration cal.json|reference.
+                         CLI --calibrer cal.json / --calibration cal.json|reference.

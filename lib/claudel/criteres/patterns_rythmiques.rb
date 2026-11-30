@@ -1,38 +1,38 @@
 # frozen_string_literal: true
 
-require_relative '../criteria'
+require_relative '../criteres'
 
 module Claudel
-  module Criteria
+  module Criteres
     # Critère 3 — patterns rythmiques (notes §4) : la répétition a une valeur
     # en soi. Par vers : Rythme.signature + Rythme.score (régularité interne).
     # Par poème : récurrence des signatures entre vers (la signature dominante
     # répétée rapporte +1 par vers au-delà du premier).
     module PatternsRythmiques
-      NAME = :patterns_rythmiques
+      NOM = :patterns_rythmiques
 
       # Points de départ — surchargeables via config.
-      DEFAULTS = {
-        verse_bonus: 1.0, # poids du score de régularité de chaque vers
-        recurrence_bonus: 1.0 # poids de chaque répétition de la signature dominante
+      DEFAUTS = {
+        bonus_vers: 1.0, # poids du score de régularité de chaque vers
+        bonus_recurrence: 1.0 # poids de chaque répétition de la signature dominante
       }.freeze
 
       class << self
-        def key = NAME
+        def cle = NOM
 
-        def default_weight = 1.0
+        def poids_par_defaut = 1.0
 
-        # @param poem [Array<Scansion::Accents::Analysis>]
-        # @param config [Hash] surcharges de DEFAULTS
+        # @param poem [Array<Scansion::Accents::Analyse>]
+        # @param config [Hash] surcharges de DEFAUTS
         # @return [Float] score brut
-        def raw_score(poem, config = {})
-          cfg = Criteria.merge_config(DEFAULTS, config)
+        def score_brut(poem, config = {})
+          cfg = Criteres.fusionner_reglages(DEFAUTS, config)
           signatures = poem.map { |analysis| Scansion::Rythme.signature(analysis) }
-          (cfg[:verse_bonus] * verse_scores(signatures)) + (cfg[:recurrence_bonus] * recurrence(signatures))
+          (cfg[:bonus_vers] * scores_vers(signatures)) + (cfg[:bonus_recurrence] * recurrence(signatures))
         end
 
         # Somme des scores de régularité (Rythme.score) de chaque vers.
-        def verse_scores(signatures)
+        def scores_vers(signatures)
           signatures.sum { |sig| Scansion::Rythme.score(sig) }
         end
 
@@ -43,6 +43,6 @@ module Claudel
       end
     end
 
-    register(PatternsRythmiques)
+    enregistrer(PatternsRythmiques)
   end
 end

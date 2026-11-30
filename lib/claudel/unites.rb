@@ -5,7 +5,7 @@ require_relative 'phonemes'
 #
 # unites.rb — unités de répétition phonétique (notes §1) extraites d'un poème.
 #
-# Un poème = Array<Scansion::Accents::Analysis> (voir Claudel.analyze).
+# Un poème = Array<Scansion::Accents::Analyse> (voir Claudel.analyser).
 # Chaque occurrence d'unité porte sa position ABSOLUE en phones dans le
 # poème — indépendamment des frontières de vers (notes §2) — et le mot
 # (surface du token scansion) dont elle provient, pour la pénalité de
@@ -14,124 +14,159 @@ require_relative 'phonemes'
 # Types d'unité :
 #   :phone    — un phone (allitération / assonance) ;
 #   :syllabe  — une syllabe entière ;
-#   :inversee — une syllabe lue dans l'un ou l'autre sens (>= 2 phones, non
-#               palindrome) : « ʃɛʁ » et « ʁɛʃ » partagent la forme
-#               « ʁɛʃ↔ʃɛʁ » (clé commune aux deux sens, ordre canonique) ;
-#               +reading+ dit dans quel sens se lit l'occurrence. Une
+#   :inversee — une syllabe dont on échange les consonnes de part et
+#               d'autre de la voyelle, chaque groupe gardant son ordre :
+#               « ʃɛʁ » ↔ « ʁɛʃ » (chair … rêche), « stɛl » ↔ « lɛst »
+#               (stèle … leste). Les deux lectures partagent la forme
+#               « ʁɛʃ↔ʃɛʁ » (clé commune, ordre canonique) ; +lecture+ dit
+#               dans quel sens se lit l'occurrence. Une syllabe suivie d'un
+#               e caduc donne aussi la lecture où elle garde les consonnes
+#               de celui-ci, telle qu'on la dit sans lui (« les-tes » : lɛs
+#               et lɛst ; « stè-le » : stɛ et stɛl). Une
 #               inversion n'est comptée qu'entre occurrences de sens
 #               DIFFÉRENTS (côté critère) : deux « sœʁ » identiques sont une
 #               répétition de syllabe, pas une inversion. La valeur croît
 #               avec la longueur (pondération côté critère — notes §1c).
-# Un e caduc (syllabe en schwa qui n'ouvre pas son mot : « alouet-tes »)
-# ne donne ni :syllabe ni :inversee — sa présence dépend des décisions d'e
+# Un e caduc (Scansion::Accents::Son#e_caduc : « alouet-tes ») ne donne ni
+# :syllabe ni :inversee — sa présence dépend des décisions d'e
 # caduc de scansion, pas d'un effet sonore ; « le », « de », « re- » oui.
 #
 
 module Claudel
   # Occurrence d'une unité de répétition dans un poème.
   # - +type+  : :phone | :syllabe | :inversee
-  # - +form+  : forme comparée (le phone, la syllabe, ou la syllabe renversée)
-  # - +verse+ : index du vers dans le poème
-  # - +start+, +stop+ : indices ABSOLUS (en phones) du premier/dernier phone
-  # - +word+  : surface du token (mot) contenant l'occurrence (nil si ponctuation)
-  # - +reading+ : pour :inversee, la syllabe telle qu'elle se lit à cet
-  #   endroit (l'un des deux sens de +form+) ; nil pour les autres types
-  Unit = Struct.new(:type, :form, :verse, :start, :stop, :word, :reading, keyword_init: true)
+  # - +forme+ : forme comparée (le phone, la syllabe, ou la syllabe renversée)
+  # - +vers+  : index du vers dans le poème
+  # - +debut+, +fin+ : indices ABSOLUS (en phones) du premier/dernier phone
+  # - +mot+   : surface du token (mot) contenant l'occurrence (nil si ponctuation)
+  # - +lecture+ : pour :inversee, la syllabe telle qu'elle se lit à cet
+  #   endroit (l'un des deux sens de +forme+) ; nil pour les autres types
+  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, keyword_init: true)
 
   # Extraction des unités de répétition d'un poème (voir en-tête).
-  module Units
+  module Unites
     module_function
 
     # Sépare les deux sens d'une forme :inversee (« ʁɛʃ↔ʃɛʁ »).
     SEPARATEUR_INVERSION = '↔'
 
     # Extrait toutes les occurrences d'unités d'un poème.
-    # @param poem [Array<Scansion::Accents::Analysis>]
-    # @return [Array<Unit>]
-    def extract(poem)
+    # @param poem [Array<Scansion::Accents::Analyse>]
+    # @return [Array<Unite>]
+    def extraire(poem)
       units = []
       offset = 0 # index absolu (en phones) du début du vers courant
-      poem.each_with_index do |analysis, verse_idx|
-        units.concat(extract_verse(analysis, verse_idx, offset))
-        offset += Phonemes.of_syllables(analysis.syllables).size
+      poem.each_with_index do |analysis, indice_vers|
+        units.concat(extraire_vers(analysis, indice_vers, offset))
+        offset += Phonemes.de_syllabes(analysis.syllabes).size
       end
       units
     end
 
-    # Index des occurrences par unité : { [type, forme] => [Unit, ...] }.
+    # Index des occurrences par unité : { [type, forme] => [Unite, ...] }.
     # C'est la matière du critère 1 (répétitions) et du critère 2 (positions).
-    # @param poem [Array<Scansion::Accents::Analysis>]
-    # @return [Hash{Array => Array<Unit>}]
+    # @param poem [Array<Scansion::Accents::Analyse>]
+    # @return [Hash{Array => Array<Unite>}]
     def occurrences(poem)
-      extract(poem).group_by { |u| [u.type, u.form] }
+      extraire(poem).group_by { |u| [u.type, u.forme] }
     end
 
     # Extrait les unités d'un seul vers.
-    # @param analysis [Scansion::Accents::Analysis]
-    # @param verse_idx [Integer] index du vers dans le poème
+    # @param analysis [Scansion::Accents::Analyse]
+    # @param indice_vers [Integer] index du vers dans le poème
     # @param offset [Integer] index absolu (en phones) du début du vers
-    # @return [Array<Unit>]
-    def extract_verse(analysis, verse_idx, offset)
-      word_of = word_map(analysis)
-      units = []
+    # @return [Array<Unite>]
+    def extraire_vers(analysis, indice_vers, offset)
+      word_of = table_mots(analysis)
+      sons = analysis.sons
       pos = offset
-      analysis.syllables.each_with_index do |syl, syl_idx|
-        phones = Phonemes.of_syllable(syl)
-        found = syllable_units(syl, phones, verse_idx, pos, word_of[syl_idx])
-        units.concat(e_caduc?(phones, word_of, syl_idx) ? found.select { |u| u.type == :phone } : found)
-        pos += phones.size
+      sons.each_with_index.flat_map do |son, syl_idx|
+        found = unites_du_son(son, sons[syl_idx + 1], indice_vers, pos, word_of[syl_idx])
+        pos += son.phones.size
+        found
       end
-      units
     end
 
     # Unités portées par une syllabe : chacun de ses phones, la syllabe
     # elle-même, et son inversée (seulement si >= 2 phones et non
     # palindrome — notes §1c).
-    # @return [Array<Unit>]
-    def syllable_units(syl, phones, verse_idx, start, word)
+    # @return [Array<Unite>]
+    def unites_syllabes(syl, phones, indice_vers, start, word)
       stop = start + phones.size - 1
       units = phones.each_with_index.map do |phone, k|
-        Unit.new(type: :phone, form: phone, verse: verse_idx, start: start + k, stop: start + k, word: word)
+        Unite.new(type: :phone, forme: phone, vers: indice_vers, debut: start + k, fin: start + k, mot: word)
       end
-      units << Unit.new(type: :syllabe, form: syl, verse: verse_idx, start: start, stop: stop, word: word)
-      inversion = inversion_unit(phones, verse_idx, start, word)
+      units << Unite.new(type: :syllabe, forme: syl, vers: indice_vers, debut: start, fin: stop, mot: word)
+      inversion = unite_inversion(phones, indice_vers, start, word)
       units << inversion if inversion
       units
     end
 
-    # Syllabe en schwa qui n'ouvre pas son mot (« alouet-tes », « les-tes »).
-    def e_caduc?(phones, word_of, syl_idx)
-      phones.include?('ə') && syl_idx.positive? && word_of[syl_idx] == word_of[syl_idx - 1]
+    # Unités d'une syllabe ; un e caduc ne garde que ses phones. +suivant+
+    # (Son de la syllabe suivante) sert à l'inversée prolongée.
+    def unites_du_son(son, suivant, indice_vers, start, word)
+      found = unites_syllabes(son.phones.join, son.phones, indice_vers, start, word)
+      return found.select { |u| u.type == :phone } if son.e_caduc
+
+      found + inversion_prolongee(son, suivant, indice_vers, start, word)
     end
 
-    # Unité :inversee d'une syllabe, ou nil si elle a moins de 2 phones ou
-    # se lit pareil dans les deux sens (palindrome).
-    # @return [Unit, nil]
-    def inversion_unit(phones, verse_idx, start, word)
-      return nil if phones.size < 2 || phones.reverse == phones
+    # Inversée de la syllabe prolongée des consonnes d'un e caduc qui la
+    # suit (« lɛs » + « tə » -> lɛst), telle qu'on la dit sans le schwa ;
+    # rien si la syllabe suivante n'est pas un e caduc ou n'a pas d'attaque.
+    # @return [Array<Unite>]
+    def inversion_prolongee(son, suivant, indice_vers, start, word)
+      return [] unless suivant&.e_caduc
 
-      Unit.new(type: :inversee, form: inversion_form(phones), verse: verse_idx, start: start,
-               stop: start + phones.size - 1, word: word, reading: phones.join)
+      attaque = suivant.phones.take_while { |ph| !Phonemes.voyelle?(ph) }
+      return [] if attaque.empty?
+
+      [unite_inversion(son.phones + attaque, indice_vers, start, word)].compact
     end
 
-    # Forme commune aux deux sens d'une syllabe : « ʃɛʁ » et « ʁɛʃ » ->
+    # Unité :inversee d'une syllabe, ou nil si l'échange de ses consonnes
+    # autour de la voyelle ne change rien (palindrome, syllabe d'un phone,
+    # attaque égale à la coda) ou si elle n'a pas de voyelle.
+    # @return [Unite, nil]
+    def unite_inversion(phones, indice_vers, start, word)
+      inverse = echange_autour_voyelle(phones)
+      return nil if inverse.nil? || inverse == phones
+
+      Unite.new(type: :inversee, forme: forme_inversion(phones), vers: indice_vers, debut: start,
+                fin: start + phones.size - 1, mot: word, lecture: phones.join)
+    end
+
+    # Lecture inversée : attaque et coda échangées de part et d'autre du
+    # noyau, chaque groupe de consonnes gardant son ordre (« stɛl » ->
+    # « lɛst », « ʃɛʁ » -> « ʁɛʃ ») ; nil sans voyelle.
+    # @param phones [Array<String>]
+    # @return [Array<String>, nil]
+    def echange_autour_voyelle(phones)
+      premiere = phones.index { |ph| Phonemes.voyelle?(ph) }
+      return nil if premiere.nil?
+
+      derniere = phones.rindex { |ph| Phonemes.voyelle?(ph) }
+      phones[(derniere + 1)..] + phones[premiere..derniere] + phones[0...premiere]
+    end
+
+    # Forme commune aux deux lectures d'une syllabe : « ʃɛʁ » et « ʁɛʃ » ->
     # « ʁɛʃ↔ʃɛʁ » (les deux lectures triées, jointes par SEPARATEUR_INVERSION).
     # @param phones [Array<String>]
     # @return [String]
-    def inversion_form(phones)
-      [phones.join, phones.reverse.join].sort.join(SEPARATEUR_INVERSION)
+    def forme_inversion(phones)
+      [phones.join, echange_autour_voyelle(phones).join].sort.join(SEPARATEUR_INVERSION)
     end
 
     # Les deux sens d'une forme :inversee.
     # @return [Array<String>]
-    def inversion_readings(form)
+    def lectures_inversion(form)
       form.split(SEPARATEUR_INVERSION)
     end
 
     # Correspondance indice de syllabe -> surface du mot (token scansion).
-    # @param analysis [Scansion::Accents::Analysis]
+    # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => String}]
-    def word_map(analysis)
+    def table_mots(analysis)
       map = {}
       analysis.tokens.each do |t|
         next unless t.debut && t.fin
@@ -144,21 +179,21 @@ module Claudel
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
     # normalisation : casse et diacritiques ignorées, « aimer »/« aimés »)
     # — pénalité de mot du critère 1 (répétitions et grappes).
-    def same_or_derived?(word1, word2, root_min)
+    def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
 
-      norm1 = normalize_word(word1)
-      norm2 = normalize_word(word2)
-      norm1 == norm2 || common_prefix_length(norm1, norm2) >= root_min
+      norm1 = normaliser_mot(word1)
+      norm2 = normaliser_mot(word2)
+      norm1 == norm2 || longueur_prefixe_commun(norm1, norm2) >= root_min
     end
 
     # Normalise une surface de mot pour la comparaison (minuscules, sans accents).
-    def normalize_word(word)
+    def normaliser_mot(word)
       word.unicode_normalize(:nfd).gsub(/\p{Mn}/, '').downcase
     end
 
     # Longueur du préfixe commun de deux chaînes.
-    def common_prefix_length(first, second)
+    def longueur_prefixe_commun(first, second)
       n = [first.size, second.size].min
       i = 0
       i += 1 while i < n && first[i] == second[i]
@@ -172,7 +207,7 @@ module Claudel
     # @return [Boolean] mot fonctionnel : toutes ses parties sont dans
     # Scansion::Accents::MOTS_FONCTIONNELS ou un fragment clitique
     # (« n'est » oui, « l'ombre » non, « qu'amer » non).
-    def function_word?(word)
+    def mot_fonctionnel?(word)
       return false if word.nil?
 
       parts = word.downcase.split(/['’-]/).reject(&:empty?)

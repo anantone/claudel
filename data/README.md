@@ -1,6 +1,6 @@
 # Calibrations d'exemple et normes des sons
 
-Trois calibrations (`claudel --calibrate`, voir la section « Calibration »
+Trois calibrations (`claudel --calibrer`, voir la section « Calibration »
 du README) faites sur trois corpus de nature différente. Une calibration ne
 vaut que pour le corpus qui l'a produite : les z-scores se lisent par
 rapport à la norme de ce corpus. Choisissez celle qui ressemble aux poèmes
@@ -8,9 +8,9 @@ que vous comparez, ou faites la vôtre.
 
 | Fichier | Corpus | Unités | générale (moy. ± é.-t.) | positionnelle | rythme |
 |---|---|---|---|---|---|
-| `calibration.json` | poèmes contemporains, vers libre en majorité | 104 poèmes | 0.0287 ± 0.0325 | 0.0205 ± 0.0167 | 0.0681 ± 0.0258 |
-| `calibration_chatiments.json` | Hugo, *Les Châtiments* (1853) | 106 poèmes | 0.0313 ± 0.0092 | 0.0459 ± 0.0290 | 0.0822 ± 0.0200 |
-| `calibration_racine.json` | Racine, théâtre complet (12 pièces) | 989 blocs de 20 vers | 0.0238 ± 0.0093 | 0.0329 ± 0.0113 | 0.0647 ± 0.0146 |
+| `calibration.json` | poèmes contemporains, vers libre en majorité | 104 poèmes | 0.0289 ± 0.0325 | 0.0205 ± 0.0167 | 0.0681 ± 0.0254 |
+| `calibration_chatiments.json` | Hugo, *Les Châtiments* (1853) | 106 poèmes | 0.0324 ± 0.0097 | 0.0459 ± 0.0290 | 0.0824 ± 0.0200 |
+| `calibration_racine.json` | Racine, théâtre complet (12 pièces) | 989 blocs de 20 vers | 0.0246 ± 0.0097 | 0.0329 ± 0.0113 | 0.0646 ± 0.0146 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
@@ -46,7 +46,7 @@ puis, pour chaque corpus :
 
 - **contemporain** — `samples/*.txt`, un fichier par poème, pris tels quels :
   ```sh
-  claudel --calibrate data/calibration.json samples/*.txt
+  claudel --calibrer data/calibration.json samples/*.txt
   ```
 - **Châtiments** — `chatiments.txt` est le recueil d'un seul tenant, sans
   titres. Les poèmes y sont séparés par 3 lignes vides ou plus (les vers
@@ -55,8 +55,8 @@ puis, pour chaque corpus :
   débuts de poèmes (« L'enfant avait reçu deux balles dans la tête »,
   « Ô soldats de l'an deux ! »…). Les 6 849 vers sont tous retenus.
   ```sh
-  ruby script/split_corpus.rb --poems 3 -o /tmp/chatiments chatiments.txt
-  claudel --calibrate data/calibration_chatiments.json /tmp/chatiments/*.txt
+  ruby script/split_corpus.rb --poemes 3 -o /tmp/chatiments chatiments.txt
+  claudel --calibrer data/calibration_chatiments.json /tmp/chatiments/*.txt
   ```
 - **Racine** — `racine_txt/`, une pièce par fichier, titre en première
   ligne. Les versions de première édition (`-64`, `-66`, `-68`, `-69`,
@@ -67,9 +67,9 @@ puis, pour chaque corpus :
   taille proche d'un poème), le dernier bloc incomplet est écarté — 989
   blocs, 19 780 vers.
   ```sh
-  ruby script/split_corpus.rb --blocks 20 --skip-title --exclude '-\d\d\.txt\z' \
+  ruby script/split_corpus.rb --blocs 20 --sans-titre --exclure '-\d\d\.txt\z' \
     -o /tmp/racine racine_txt/*.txt
-  claudel --calibrate data/calibration_racine.json /tmp/racine/*.txt
+  claudel --calibrer data/calibration_racine.json /tmp/racine/*.txt
   ```
 
 Toutes en mode `auto` (défaut), avec les réglages par défaut des critères,

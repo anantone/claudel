@@ -1,7 +1,16 @@
-# Changelog
+# Journal des modifications
 
 ## Non publié
 
+- `Claudel.analyser(..., transcriptions:)` : lectures corrigées à la main par vers (voir scansion, lecture imposée).
+- **registre** : `Claudel.analyser(lines, mode:, registre:)`, `Claudel.score(..., registre:)` et option CLI `--registre soutenu|parle` (scansion, 1.2 c ; `:soutenu` par défaut).
+- **Grappes : fusion d'une fenêtre à la voisine.** Deux suites d'un même son qui se chevauchent dans deux fenêtres voisines se fondent si la réunion est au moins aussi surprenante, au lieu que la seconde soit écartée (nouveau `lib/claudel/grappes/selection.rb`) ; la loi nulle prend alors la longueur de la grappe fondue. dioptre4 : le /l/ de « soleil » rejoint la grappe « les alouettes … l'ombre le soleil » (×8 sur 15 syllabes, surprise 3.41). Moyenne du critère 1 : contemporain 0.0288 -> 0.0289, Châtiments 0.0315 -> 0.0324, Racine 0.0241 -> 0.0246 ; calibrations régénérées (avec aussi la diérèse du « ou » et le e interne après voyelle de scansion).
+- **Inversions : consonnes échangées autour de la voyelle.** Une inversion n'est plus seulement une syllabe lue à l'envers : l'attaque et la coda s'échangent de part et d'autre de la voyelle, chaque groupe de consonnes gardant son ordre (« stèle » … « leste » : stɛl ↔ lɛst ; « entre » … « transis » : ɑ̃tʁ ↔ tʁɑ̃). Une syllabe suivie d'un e caduc donne aussi sa lecture prolongée des consonnes de celui-ci (« les-tes » : lɛs et lɛst). Nouvelle `Unites.echange_autour_voyelle`. dioptre4 gagne lɛst↔stɛl (total 2.40) ; moyenne du critère 1 sur les corpus +0,3 % à +0,8 % ; calibrations régénérées.
+- **Noms en français** : constantes, classes, méthodes, membres, réglages et options passent en français, comme les commentaires, pour les relecteurs et utilisateurs francophones. Les scores ne changent pas (calibrations régénérées à l'identique, seules leurs clés changent). Principaux renommages :
+  - `Claudel.analyze` -> `analyser`, `main` -> `lancer` ; `Claudel::Criteria` -> `Criteres` (`lib/claudel/criteres/`), `.all` -> `.tous`, `.key` -> `.cle`, `raw_score` -> `score_brut`, `explain` -> `expliquer`, `DEFAULTS` -> `DEFAUTS` ; `Units` / `Unit` -> `Unites` / `Unite` (`forme`, `vers`, `debut`, `fin`, `mot`, `lecture`).
+  - `ScoreResult` -> `ResultatScore` (`vers`, `criteres`, `calibre` ; détail par critère `brut`, `densite`, `poids`, `centre_reduit`) ; `Calibration.fit` / `load` / `#save` / `#settings` -> `ajuster` / `charger` / `#sauvegarder` / `#reglages`, statistiques `moyenne` / `ecart_type`.
+  - Réglages : `poids_criteres` (ex-`weights`), `poids_unites`, `poids_positions`, `proximite_a`, `proximite_lambda`, `penalite_mot`, `longueur_racine_min`, `ignorer_syllabes_fonctionnelles`, `phones_fonctionnels_intra_vers`, `phones_min`, `plateau_rime`, `lambda_rime`, `bonus_vers`, `bonus_recurrence`, `grappes: { valeur, debord, fenetre_min, poids_accent, poids_initiale, penalite_mot_fonctionnel, normes }`, `inversee: :longueur`.
+  - CLI : `--moyenne`, `--poids`, `--regler`, `--calibrer` (ex-`--mean`, `--weights`, `--set`, `--calibrate`) ; `script/split_corpus.rb` : `--poemes`, `--blocs`, `--sans-titre`, `--exclure`, `--sortie`.
 - **Critère 1 — assonance et allitération en grappes sonores** (`lib/claudel/grappes.rb`,
   `docs/proposition_grappes_sonores.md`). Le calcul par phones répétés dans
   tout le poème mesurait surtout l'éventail des sons employés. Une grappe est
@@ -11,8 +20,8 @@
   de voyelle + meilleure de consonne par fenêtre, moins la surprise du seul
   hasard pour cette longueur ; +0.5 pour une syllabe accentuée ou un début
   de mot ; un mot répété dans une grappe vaut ×0.1, sauf un mot grammatical
-  (`function_word_penalty`). Les phones passent à 0 dans `unit_weights` ;
-  nouveaux réglages `grappes:` ; `explain`
+  (`penalite_mot_fonctionnel`). Les phones passent à 0 dans `poids_unites` ;
+  nouveaux réglages `grappes:` ; `expliquer`
   rend les grappes comme répétitions `:phone` sans paires, avec `grappe`
   (`Claudel::Grappes::Grappe`) ; `--repetitions` les affiche. Racine et Verlaine
   donnent leurs grappes, des phrases ordinaires aucune ; le
@@ -38,6 +47,12 @@
   comptés par la règle 1.2 b avaient fait passer sous le seuil. « le »,
   « de », « re- » restent des positions. De même, un e caduc ne donne plus
   ni syllabe répétée ni inversée (dioptre4 : « tə » ×5 ne compte plus).
+- Les positions sonores (voyelle, attaque, début de mot, e caduc) et le
+  découpage en phones viennent de scansion (`Analysis#sons`,
+  `Scansion.phones_of`) au lieu d'être recalculés ici ; `Claudel::Phonemes`
+  délègue. Le début de mot vient des tokens de scansion : un mot répété
+  (« marchent marchent », « Lazare ! Lazare ! ») ouvre bien un nouveau mot
+  (4 textes sur 264 changent un peu).
 - Calibrations de `data/` et normes des sons régénérées après chaque
   changement de scansion (alignement, e caduc, groupes de sens) ; chiffres
   du README et de `data/README.md` mis à jour. Une calibration faite avec

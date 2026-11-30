@@ -14,13 +14,13 @@ require_relative 'unites'
 # Une grappe est un son qui revient plus souvent que prévu dans un espace
 # court :
 #
-# 1. POSITIONS, une par syllabe : la voyelle noyau (assonance) et la première
-#    consonne de l'attaque (allitération : /bl/ compte comme /b/). Une
-#    syllabe en schwa qui n'ouvre pas son mot (e caduc compté : « alouet-tes
-#    les-tes ») n'est pas une position : les grappes ne dépendent pas des
-#    décisions d'e caduc. « le », « de », « re- » restent des positions.
+# 1. POSITIONS, une par syllabe, lues dans scansion (Analyse#sons) : la
+#    voyelle noyau (assonance) et la première consonne de l'attaque
+#    (allitération : /bl/ compte comme /b/). Un e caduc (Son#e_caduc :
+#    « alouet-tes les-tes ») n'est pas une position : les grappes ne
+#    dépendent pas des décisions d'e caduc. « le », « de », « re- » oui.
 # 2. FENÊTRE : chaque vers, avec la fin du précédent et le début du suivant
-#    (+spill+ syllabes de chaque côté), élargie à +window_min+ syllabes pour
+#    (+debord+ syllabes de chaque côté), élargie à +fenetre_min+ syllabes pour
 #    les vers courts.
 # 3. SURPRISE d'une suite de k occurrences d'un son sur une étendue de n
 #    syllabes : −log10 P(X >= k), X ~ Binomiale(n, p), où p est la fréquence
@@ -28,7 +28,10 @@ require_relative 'unites'
 #    sa fréquence dans le poème : p = (compte + α·p_norme) / (syllabes + α).
 #    Dans chaque fenêtre, pour chaque son présent 3 fois au moins, la
 #    meilleure suite (au moins +t_min+) ; un même son ne compte qu'une fois
-#    (les grappes retenues ne se chevauchent pas).
+#    (les grappes retenues ne se chevauchent pas) : deux suites d'un même son
+#    qui se chevauchent d'une fenêtre à la voisine se fondent si la réunion
+#    est au moins aussi surprenante (Grappes::Selection), et la loi nulle
+#    prend alors la longueur de la grappe fondue.
 # 4. COMBINAISON : par fenêtre, la meilleure grappe de voyelle PLUS la
 #    meilleure grappe de consonne — l'effet de « Les sanglots longs / Des
 #    violons » tient aux deux ensemble. Le hasard seul produit déjà une
@@ -36,11 +39,11 @@ require_relative 'unites'
 #    retranche la moyenne de cette surprise sur des fenêtres tirées au hasard
 #    selon la norme, plus +z0+ écarts-types (loi nulle, voir Normes).
 #    L'excédent est réparti entre les deux grappes au prorata de leur poids.
-# 5. POIDS : une occurrence vaut 1 + +stress_weight+ si sa syllabe porte un
-#    accent (ˈ ou ˌ), + +initial_weight+ si elle ouvre un mot ; une
+# 5. POIDS : une occurrence vaut 1 + +poids_accent+ si sa syllabe porte un
+#    accent (ˈ ou ˌ), + +poids_initiale+ si elle ouvre un mot ; une
 #    occurrence dont le mot répète (ou dérive d') un mot déjà dans la grappe
-#    vaut ×+word_penalty+, sauf un mot grammatical (« qui … qui » garde
-#    tout son poids ; +function_word_penalty+ rétablit la pénalité). Le poids d'une grappe est la moyenne de ses
+#    vaut ×+penalite_mot+, sauf un mot grammatical (« qui … qui » garde
+#    tout son poids ; +penalite_mot_fonctionnel+ rétablit la pénalité). Le poids d'une grappe est la moyenne de ses
 #    occurrences, rapportée au poids moyen d'une syllabe du poème.
 # Les mots fonctionnels comptent (les /s/ de « ces » et « sur » portent
 # l'allitération de Racine). Familles de sons (labiales, dentales…) : pas
@@ -53,68 +56,63 @@ require_relative 'unites'
 module Claudel
   # Grappes sonores d'un poème (voir l'en-tête).
   module Grappes
-    # Une grappe : son (+form+) à une position (+slot+ = :voyelle ou
-    # :consonne), ses occurrences (Claudel::Unit, type :phone), +span+ en
-    # syllabes, +surprise+ (−log10 p), +weight+ (poids relatif des
-    # occurrences), +window+ (indice du vers de la fenêtre), +total+ (part
+    # Une grappe : son (+forme+) à une position (+emplacement+ = :voyelle ou
+    # :consonne), ses occurrences (Claudel::Unite, type :phone), +etendue+ en
+    # syllabes, +surprise+ (−log10 p), +poids+ (poids relatif des
+    # occurrences), +fenetre+ (indice du vers de la fenêtre), +total+ (part
     # de l'excédent de la fenêtre).
-    Grappe = Struct.new(:slot, :form, :occurrences, :span, :surprise, :weight, :window, :total,
+    Grappe = Struct.new(:emplacement, :forme, :occurrences, :etendue, :surprise, :poids, :fenetre, :total,
                         keyword_init: true)
 
     # Position d'une syllabe : son de la voyelle (+v+) et de l'attaque (+c+),
     # leur indice absolu en phones, accent, début de mot, mot.
-    Slot = Struct.new(:verse, :v, :c, :v_start, :c_start, :stress, :initial, :word, keyword_init: true)
+    Emplacement = Struct.new(:vers, :v, :c, :debut_v, :debut_c, :accent, :initiale, :mot, keyword_init: true)
 
-    # Position -> champ de Slot portant le son.
-    SLOTS = { voyelle: :v, consonne: :c }.freeze
+    # Position -> champ de Emplacement portant le son.
+    EMPLACEMENTS = { voyelle: :v, consonne: :c }.freeze
 
     class << self
       # Grappes retenues (total > 0), par total décroissant.
-      # @param poem [Array<Scansion::Accents::Analysis>]
-      # @param cfg [Hash] réglages (voir RepetitionGenerale::DEFAULTS[:grappes])
-      # @param word_factor [#call] (mot1, mot2) -> 1.0 ou pénalité de mot
+      # @param poem [Array<Scansion::Accents::Analyse>]
+      # @param cfg [Hash] réglages (voir RepetitionGenerale::DEFAUTS[:grappes])
+      # @param facteur_mot [#call] (mot1, mot2) -> 1.0 ou pénalité de mot
       # @return [Array<Grappe>]
-      def of(poem, cfg, word_factor)
-        Analyse.new(slots(poem), cfg, word_factor).grappes
+      def du_poeme(poem, cfg, facteur_mot)
+        Analyse.new(emplacements(poem), cfg, facteur_mot).grappes
       end
 
-      # Une position par syllabe (voir Slot), sauf les e caducs (schwa hors
-      # début de mot).
-      # @return [Array<Slot>]
-      def slots(poem)
+      # Une position par syllabe (voir Emplacement), sauf les e caducs.
+      # @return [Array<Emplacement>]
+      def emplacements(poem)
         offset = 0
         poem.each_with_index.flat_map do |analysis, verse|
-          verse_slots(analysis, verse, offset).tap { offset += Phonemes.of_syllables(analysis.syllables).size }
-                                              .reject { |s| e_caduc?(s) }
+          emplacements_vers(analysis, verse, offset).tap { offset += Phonemes.de_syllabes(analysis.syllabes).size }
         end
       end
 
       # Normes du corpus (voir Normes.load).
-      def norms(cfg) = Normes.load(cfg)
+      def normes(cfg) = Normes.charger(cfg)
 
       private
 
-      def verse_slots(analysis, verse, offset)
-        accented = stressed(analysis)
-        words = Units.word_map(analysis)
-        analysis.syllables.each_with_index.map do |syl, i|
-          phones = Phonemes.of_syllable(syl)
-          attrs = { verse: verse, stress: accented.include?(i), initial: word_start?(words, i), word: words[i] }
-          slot_of(phones, offset, **attrs).tap { offset += phones.size }
+      def emplacements_vers(analysis, verse, offset)
+        accented = syllabes_accentuees(analysis)
+        words = Unites.table_mots(analysis)
+        analysis.sons.each_with_index.filter_map do |son, i|
+          start = offset
+          offset += son.phones.size
+          next if son.e_caduc
+
+          emplacement_de(son, start, vers: verse, accent: accented.include?(i), initiale: son.initiale, mot: words[i])
         end
       end
 
-      def word_start?(words, idx) = idx.zero? || words[idx] != words[idx - 1]
-
-      def e_caduc?(slot) = slot.v == 'ə' && !slot.initial
-
       # Syllabes accentuées (accent de groupe ˈ ou de mot ˌ).
-      def stressed(analysis) = analysis.accents | analysis.word_accents.to_a
+      def syllabes_accentuees(analysis) = analysis.accents | analysis.accents_mots.to_a
 
-      def slot_of(phones, offset, **attrs)
-        nucleus = phones.index { |ph| Phonemes.vowel?(ph) }
-        Slot.new(v: nucleus && phones[nucleus], v_start: nucleus && (offset + nucleus),
-                 c: nucleus&.positive? ? phones[0] : nil, c_start: offset, **attrs)
+      def emplacement_de(son, offset, **attrs)
+        Emplacement.new(v: son.voyelle, debut_v: son.voyelle && (offset + son.phones.index(son.voyelle)),
+                        c: son.attaque, debut_c: offset, **attrs)
       end
     end
   end
@@ -122,4 +120,5 @@ end
 
 require_relative 'grappes/statistiques'
 require_relative 'grappes/normes'
+require_relative 'grappes/selection'
 require_relative 'grappes/analyse'

@@ -70,5 +70,5 @@ Cahiers du CEM n°6 (quantités discrètes en métrique).
   plus le segment devra être épais » ; deux mots en -a ou -é « ne peuvent
   raisonnablement rimer que s'ils sont très proches » ; distance maximale
   tolérée par l'auteur dans un long poème : 34 vers.
-  → fonde `rhyme_plateau: 3` (poids plein) et la décroissance au-delà, dont
-  l'échelle croît avec l'épaisseur de la rime (`rhyme_lambda`).
+  → fonde `plateau_rime: 3` (poids plein) et la décroissance au-delà, dont
+  l'échelle croît avec l'épaisseur de la rime (`lambda_rime`).

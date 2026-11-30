@@ -1,54 +1,54 @@
 {
   "stats": {
     "repetition_generale": {
-      "mean": 0.023845769262132017,
-      "sd": 0.009349349351889072
+      "moyenne": 0.024595852323219914,
+      "ecart_type": 0.009743033138799114
     },
     "repetition_positionnelle": {
-      "mean": 0.032896816836967685,
-      "sd": 0.011256175535450838
+      "moyenne": 0.03290262086515328,
+      "ecart_type": 0.01125057644875613
     },
     "patterns_rythmiques": {
-      "mean": 0.06466181325072307,
-      "sd": 0.014559847238533834
+      "moyenne": 0.06462836950217199,
+      "ecart_type": 0.014575167026809435
     }
   },
   "n": 989,
-  "settings": {
-    "unit_weights": {
+  "reglages": {
+    "poids_unites": {
       "phone": 0.0,
       "voyelle": 0.0,
       "consonne": 0.0,
       "syllabe": 1.5,
-      "inversee": "length"
+      "inversee": "longueur"
     },
     "grappes": {
-      "value": 4.0,
-      "spill": 3,
-      "window_min": 16,
+      "valeur": 4.0,
+      "debord": 3,
+      "fenetre_min": 16,
       "alpha": 60.0,
       "t_min": 1.0,
       "z0": 0.5,
-      "stress_weight": 0.5,
-      "initial_weight": 0.5,
-      "function_word_penalty": false,
-      "norms": null
+      "poids_accent": 0.5,
+      "poids_initiale": 0.5,
+      "penalite_mot_fonctionnel": false,
+      "normes": null
     },
-    "proximity_a": 2.0,
-    "proximity_lambda": 40.0,
-    "word_penalty": 0.1,
-    "root_min_length": 4,
-    "drop_function_word_syllables": true,
-    "function_word_phones_intra_verse_only": true,
-    "position_weights": {
+    "proximite_a": 2.0,
+    "proximite_lambda": 40.0,
+    "penalite_mot": 0.1,
+    "longueur_racine_min": 4,
+    "ignorer_syllabes_fonctionnelles": true,
+    "phones_fonctionnels_intra_vers": true,
+    "poids_positions": {
       "fin_de_vers": 1.0,
       "cesure": 0.7,
       "groupe": 0.5
     },
-    "min_phones": 2,
-    "rhyme_plateau": 3,
-    "rhyme_lambda": 4.0,
-    "verse_bonus": 1.0,
-    "recurrence_bonus": 1.0
+    "phones_min": 2,
+    "plateau_rime": 3,
+    "lambda_rime": 4.0,
+    "bonus_vers": 1.0,
+    "bonus_recurrence": 1.0
   }
 }

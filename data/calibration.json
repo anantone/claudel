@@ -1,54 +1,54 @@
 {
   "stats": {
     "repetition_generale": {
-      "mean": 0.028699023377803605,
-      "sd": 0.032480665205719336
+      "moyenne": 0.028882769040088282,
+      "ecart_type": 0.0324728412649251
     },
     "repetition_positionnelle": {
-      "mean": 0.020543135460000923,
-      "sd": 0.01668342211986213
+      "moyenne": 0.020518189423184858,
+      "ecart_type": 0.01666908431667235
     },
     "patterns_rythmiques": {
-      "mean": 0.06806883711482536,
-      "sd": 0.02581204864354915
+      "moyenne": 0.06808970346223867,
+      "ecart_type": 0.025391078712381568
     }
   },
   "n": 104,
-  "settings": {
-    "unit_weights": {
+  "reglages": {
+    "poids_unites": {
       "phone": 0.0,
       "voyelle": 0.0,
       "consonne": 0.0,
       "syllabe": 1.5,
-      "inversee": "length"
+      "inversee": "longueur"
     },
     "grappes": {
-      "value": 4.0,
-      "spill": 3,
-      "window_min": 16,
+      "valeur": 4.0,
+      "debord": 3,
+      "fenetre_min": 16,
       "alpha": 60.0,
       "t_min": 1.0,
       "z0": 0.5,
-      "stress_weight": 0.5,
-      "initial_weight": 0.5,
-      "function_word_penalty": false,
-      "norms": null
+      "poids_accent": 0.5,
+      "poids_initiale": 0.5,
+      "penalite_mot_fonctionnel": false,
+      "normes": null
     },
-    "proximity_a": 2.0,
-    "proximity_lambda": 40.0,
-    "word_penalty": 0.1,
-    "root_min_length": 4,
-    "drop_function_word_syllables": true,
-    "function_word_phones_intra_verse_only": true,
-    "position_weights": {
+    "proximite_a": 2.0,
+    "proximite_lambda": 40.0,
+    "penalite_mot": 0.1,
+    "longueur_racine_min": 4,
+    "ignorer_syllabes_fonctionnelles": true,
+    "phones_fonctionnels_intra_vers": true,
+    "poids_positions": {
       "fin_de_vers": 1.0,
       "cesure": 0.7,
       "groupe": 0.5
     },
-    "min_phones": 2,
-    "rhyme_plateau": 3,
-    "rhyme_lambda": 4.0,
-    "verse_bonus": 1.0,
-    "recurrence_bonus": 1.0
+    "phones_min": 2,
+    "plateau_rime": 3,
+    "lambda_rime": 4.0,
+    "bonus_vers": 1.0,
+    "bonus_recurrence": 1.0
   }
 }

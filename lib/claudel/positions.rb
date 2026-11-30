@@ -13,29 +13,29 @@ module Claudel
 
     # Classe de chaque position remarquable d'un vers :
     # fin de vers (toujours), césure (vers de longueur paire -> milieu,
-    # comme caesura_index en 8/12), fins de groupes ˈ et ˌ.
+    # comme indice_cesure en 8/12), fins de groupes ˈ et ˌ.
     # Priorité : fin de vers > césure > groupe.
-    # @param analysis [Scansion::Accents::Analysis]
+    # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => Symbol}] indice de syllabe -> classe
     def classes(analysis)
-      n = analysis.syllables.size
+      n = analysis.syllabes.size
       return {} if n.zero? # vers sans syllabes (ex. « _13/11/2008_ » mal phonétisé)
 
       classes = { n - 1 => :fin_de_vers }
-      add_caesura(classes, n)
-      add_group_ends(classes, analysis)
+      ajouter_cesure(classes, n)
+      ajouter_fins_de_groupe(classes, analysis)
       classes
     end
 
-    def add_caesura(classes, size)
+    def ajouter_cesure(classes, size)
       return unless size.even? && size >= 2
 
       caesura = (size / 2) - 1
       classes[caesura] = :cesure if caesura != size - 1
     end
 
-    def add_group_ends(classes, analysis)
-      (analysis.accents + analysis.word_accents).uniq.each { |i| classes[i] ||= :groupe }
+    def ajouter_fins_de_groupe(classes, analysis)
+      (analysis.accents + analysis.accents_mots).uniq.each { |i| classes[i] ||= :groupe }
     end
   end
 end
