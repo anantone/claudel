@@ -15,13 +15,13 @@ RSpec.describe Claudel::Calibration do
   let(:calibration) { described_class.ajuster(results) }
 
   it 'retient moyenne et écart-type (population) de la densité de chaque critère' do
-    densities = results.map { |r| r.criteres[:repetition_positionnelle][:densite] }
+    densities = results.map { |r| r.criteres[:rimes][:densite] }
     mean = densities.sum / densities.size
     sd = Math.sqrt(densities.sum { |d| (d - mean)**2 } / densities.size)
     expect(calibration.n).to eq(3)
     expect(calibration.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
-    expect(calibration.stats[:repetition_positionnelle][:moyenne]).to be_within(1e-12).of(mean)
-    expect(calibration.stats[:repetition_positionnelle][:ecart_type]).to be_within(1e-12).of(sd)
+    expect(calibration.stats[:rimes][:moyenne]).to be_within(1e-12).of(mean)
+    expect(calibration.stats[:rimes][:ecart_type]).to be_within(1e-12).of(sd)
   end
 
   it 'ignore les poèmes sans phones, refuse un corpus vide' do
@@ -63,7 +63,7 @@ RSpec.describe Claudel::Calibration do
 
   it 'la calibration de référence livrée correspond aux réglages par défaut' do
     reference = described_class.reference
-    expect(reference.n).to eq(104)
+    expect(reference.n).to eq(4428)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(reference.correspond?({})).to be(true) # sinon : régénérer data/calibration.json
   end
@@ -79,18 +79,21 @@ RSpec.describe Claudel::Calibration do
   end
 
   describe 'Claudel.score avec config[:calibration]' do
-    it 'combine les densités standardisées (poids égaux -> moyenne des z)' do
+    it 'combine les densités standardisées (moyenne des z pondérée par les poids)' do
       result = Claudel.score(corpus.first, config: { calibration: calibration })
       z = result.criteres.values.map { |c| c[:centre_reduit] }
       expect(result.calibre).to be(true)
       expect(z).to all(be_a(Float))
-      expect(result.score).to be_within(1e-12).of(z.sum / z.size)
+      poids = result.criteres.values.sum { |c| c[:poids] }
+      expect(result.score).to be_within(1e-12).of(result.criteres.values.sum { |c|
+        c[:poids] * c[:centre_reduit]
+      } / poids)
     end
 
     it 'respecte les poids sur les z' do
-      config = { calibration: calibration, poids_criteres: { repetition_generale: 0.0, patterns_rythmiques: 0.0 } }
+      config = { calibration: calibration, poids_criteres: { echos: 0.0, insistances: 0.0, patterns_rythmiques: 0.0 } }
       result = Claudel.score(corpus.first, config: config)
-      expect(result.score).to be_within(1e-12).of(result.criteres[:repetition_positionnelle][:centre_reduit])
+      expect(result.score).to be_within(1e-12).of(result.criteres[:rimes][:centre_reduit])
     end
 
     it 'centre le corpus de calibration : score moyen ≈ 0' do

@@ -10,18 +10,19 @@
 #   phonemes.rb   Claudel::Phonemes — découpage des syllabes IPA en phones
 #   unites.rb     Claudel::Unites — unités de répétition (phone, syllabe,
 #                 syllabe inversée) extraites d'un poème
-#   grappes.rb    Claudel::Grappes — grappes sonores (assonance, allitération)
-#                 du critère 1, et leurs normes de fréquence (data/normes_sons.json)
+#   insistance.rb Claudel::Insistance — insistances (assonance, allitération)
+#                 du critère :insistances, et leurs normes de fréquence (data/normes_sons.json)
 #   positions.rb  Claudel::Positions — positions remarquables d'un vers
 #   criteres.rb   Claudel::Criteres — registre des critères (notes §5)
-#   criteres/*.rb les critères : RepetitionGenerale, RepetitionPositionnelle,
-#                 PatternsRythmiques
+#   rime.rb       Claudel::Rime — forme d'une rime ou d'un écho (voyelle et ce qui suit)
+#   criteres/*.rb les critères : Rimes, Echos, Insistances, PatternsRythmiques
 #   calibration.rb Claudel::Calibration — standardisation des densités sur un corpus
 #   score.rb      Claudel.score — score global de densité phonétique par poème
 #   cli.rb        Claudel.lancer — ligne de commande (via bin/claudel)
 #
 # `require "claudel"` charge scansion + tout ceci sans effet de bord.
-# Feuille de route : docs/notes_claudel.txt.
+# Les renvois « notes §n » du code visent les notes de conception, hors du
+# gem (poems/ruby/lab/notes_claudel.txt).
 #
 
 require 'scansion'
@@ -31,14 +32,15 @@ require_relative 'claudel/phonemes'
 require_relative 'claudel/unites'
 require_relative 'claudel/positions'
 require_relative 'claudel/criteres'
-require_relative 'claudel/criteres/repetition_generale'
-require_relative 'claudel/criteres/repetition_positionnelle'
+require_relative 'claudel/criteres/rimes'
+require_relative 'claudel/criteres/echos'
+require_relative 'claudel/criteres/insistances'
 require_relative 'claudel/criteres/patterns_rythmiques'
 require_relative 'claudel/calibration'
 require_relative 'claudel/score'
 require_relative 'claudel/cli'
 
-# Quantification des caractéristiques scansion — voir docs/notes_claudel.txt.
+# Quantification des caractéristiques scansion.
 module Claudel
   class << self
     # Analyse un poème (liste de vers) via scansion.

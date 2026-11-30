@@ -3,19 +3,29 @@
 require_relative '../phonemes'
 require_relative '../unites'
 require_relative '../positions'
+require_relative '../rime'
 require_relative '../criteres'
 
 module Claudel
   module Criteres
-    # Critère 2 — répétition phonétique POSITIONNELLE (notes §3).
-    #
-    # On ne regarde que les positions remarquables : fin de vers (rime),
-    # césure, fins de groupes (accent de phrase ˈ et accent de mot ˌ).
-    # Unité min en position : syllabe de >= 2 phones, ou les 2 derniers
-    # phones (une « rime » = au moins 2 phones ou 1 syllabe — notes §3).
-    # Poids par classe de position (point de départ) : fin de vers 1.0,
-    # césure 0.7, groupe 0.5. Une paire de positions de même forme contribue
-    # valeur(forme) × min(poids des deux positions) × proximité en vers.
+    # Rimes et rimes internes (notes §3) : les échos aux positions
+    # remarquables — fin de vers (rime), césure, fins de groupes (accent de
+    # phrase ˈ et accent de mot ˌ). Les échos hors position sont au critère
+    # :echos, les sons isolés au critère :insistances.
+    # La forme d'une position est sa rime au sens du vers français : la
+    # voyelle de la syllabe et ce qui la suit (« âtre » et « grisâtres » :
+    # /atʁ/ ; « amour » et « toujours » : /uʁ/), l'attaque n'y entre pas.
+    # Elle compte au moins phones_min = 2 phones : une voyelle finale seule
+    # prend la consonne qui la précède (« blés » et « mêlés » : /le/), si bien
+    # qu'une rime pauvre (voyelle seule : « ami »/« fini ») ne compte pas.
+    # Poids par classe de position, selon le régime du vers
+    # (Scansion::Accents::Analyse#regime) : en vers classique, fin de vers
+    # 1.0, césure 0.7, fin de groupe 0.4 ; en vers contemporain, pas de
+    # césure, et la fin de groupe, qui en tient lieu, pèse 0.7. Une paire de positions de même forme contribue
+    # valeur × min(poids des deux positions) × proximité en vers, où la valeur
+    # est le nombre de phones communs à la fin des deux mots, au moins ceux de
+    # la forme : une rime riche (« chanté »/« enchanté » : /ʃɑ̃te/) vaut plus
+    # qu'une rime suffisante (« chanté »/« porté » : /te/).
     #
     # Proximité en vers (notes §3) — règle classique « des deux couleurs »
     # (Cornulier, Art poëtique, 1995, p. 267) : une terminaison n'est jamais
@@ -30,27 +40,32 @@ module Claudel
     # Sans cette décroissance, une forme répétée à 40 vers d'écart comptait
     # comme une rime plate, et la densité positionnelle croissait avec la
     # longueur du poème.
-    module RepetitionPositionnelle
-      NOM = :repetition_positionnelle
+    module Rimes
+      NOM = :rimes
 
       # Points de départ (notes §3/§6) — surchargeables via config.
       DEFAUTS = {
-        poids_positions: { fin_de_vers: 1.0, cesure: 0.7, groupe: 0.5 },
+        poids_positions: { fin_de_vers: 1.0, cesure: 0.7, groupe: 0.4 },
+        poids_positions_contemporain: { fin_de_vers: 1.0, groupe: 0.7 },
         phones_min: 2,
         ignorer_syllabes_fonctionnelles: true, # rime portée par un mot fonctionnel ignorée
         plateau_rime: 3, # écart (en vers) à poids plein : abba (règle des deux couleurs)
         lambda_rime: 4.0 # décroissance au-delà, en vers, pour une rime de phones_min phones ; nil = aucune
       }.freeze
 
-      # Occurrence positionnelle : forme (rime) + classe de position + poids + mot.
-      OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, keyword_init: true)
+      # Occurrence positionnelle : forme (rime) + classe de position + poids + mot ;
+      # +fin_mot+ = phones du mot jusqu'à la fin de la syllabe (richesse de la rime).
+      OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, :fin_mot,
+                                      keyword_init: true)
 
       # Une forme répétée en position : occurrences + paires avec le poids retenu.
       Repetition = Struct.new(:forme, :valeur, :occurrences, :paires, :total, keyword_init: true)
 
       # Données d'un vers calculées une fois pour toutes ses positions.
-      ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage,
-                                keyword_init: true)
+      # +debut_mot+ : pour chaque syllabe, la première syllabe de son mot ;
+      # +contemporain+ : le vers est analysé en régime contemporain.
+      ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage, :debut_mot,
+                                :contemporain, keyword_init: true)
 
       class << self
         def cle = NOM
@@ -82,9 +97,15 @@ module Claudel
           return nil if sorted.size < 2
 
           value = Phonemes.de_syllabe(form).size.to_f
-          pairs = sorted.each_cons(2).map { |a, b| detail_paire(a, b, value, cfg) }
+          pairs = sorted.each_cons(2).map { |a, b| detail_paire(a, b, valeur_paire(a, b, value), cfg) }
           Repetition.new(forme: form, valeur: value, occurrences: sorted,
                          paires: pairs, total: pairs.sum { |p| p[:contribution] })
+        end
+
+        # Valeur d'une paire : les phones communs à la fin des deux mots, au
+        # moins ceux de la forme (rime riche > rime suffisante).
+        def valeur_paire(occ_a, occ_b, value)
+          [value, Rime.suffixe_commun(occ_a.fin_mot, occ_b.fin_mot)].max
         end
 
         # Paire de positions consécutives : pondérée par le PLUS FAIBLE des deux
@@ -141,7 +162,8 @@ module Claudel
           phones_syl = analysis.syllabes.map { |s| Phonemes.de_syllabe(s) }
           ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
                            debuts: debuts_syllabes(phones_syl), phones: phones_syl.flatten,
-                           indice_vers: indice_vers, decalage: offset)
+                           indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),
+                           contemporain: analysis.respond_to?(:regime) && analysis.regime == :contemporain)
         end
 
         # Indices locaux (en phones) de début de chaque syllabe d'un vers.
@@ -158,27 +180,26 @@ module Claudel
         # Occurrence positionnelle à la syllabe +syl_idx+.
         # @param verse [ContexteVers]
         def occurrence_a(verse, syl_idx, klass, word, cfg)
-          OccurrencePosition.new(forme: forme_finale(verse, syl_idx, cfg), classe: klass,
-                                 poids: cfg[:poids_positions][klass], vers: verse.indice_vers,
-                                 debut: verse.decalage + verse.debuts[syl_idx], mot: word)
+          debut = verse.debuts[syl_idx]
+          taille = verse.phones_syl[syl_idx].size
+          OccurrencePosition.new(forme: Rime.forme(verse.phones, debut, taille, cfg[:phones_min]),
+                                 classe: klass, poids: poids_position(verse, klass, cfg), vers: verse.indice_vers,
+                                 debut: verse.decalage + debut, mot: word, fin_mot: fin_mot(verse, syl_idx))
         end
 
-        # Forme (rime) terminant à une position : la syllabe si elle fait
-        # >= phones_min phones, sinon les phones_min derniers phones du vers
-        # jusqu'à cette syllabe incluse.
-        # @param verse [ContexteVers]
-        # @return [String]
-        def forme_finale(verse, syl_idx, cfg)
-          min = cfg[:phones_min]
-          syl_size = verse.phones_syl[syl_idx].size
-          return verse.syllabes[syl_idx] if syl_size >= min
+        # Poids d'une classe de position selon le régime du vers.
+        def poids_position(verse, klass, cfg)
+          (verse.contemporain ? cfg[:poids_positions_contemporain] : cfg[:poids_positions])[klass]
+        end
 
-          stop = verse.debuts[syl_idx] + syl_size - 1
-          verse.phones[[stop - min + 1, 0].max..stop].join
+        # Phones du mot de la syllabe +syl_idx+, de son début à la fin de la syllabe.
+        def fin_mot(verse, syl_idx)
+          premier = verse.debuts[verse.debut_mot.fetch(syl_idx, syl_idx)]
+          verse.phones[premier...(verse.debuts[syl_idx] + verse.phones_syl[syl_idx].size)]
         end
       end
     end
 
-    enregistrer(RepetitionPositionnelle)
+    enregistrer(Rimes)
   end
 end

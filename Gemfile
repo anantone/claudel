@@ -4,7 +4,7 @@ source 'https://rubygems.org'
 
 gemspec
 
-# développement contre la source locale de scansion (3.0.0, en avance sur rubygems)
+# développement contre la source locale de scansion (4.0.0, en avance sur rubygems)
 gem 'scansion', path: '../scansion'
 
 group :development do

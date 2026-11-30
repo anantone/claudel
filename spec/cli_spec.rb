@@ -31,11 +31,11 @@ RSpec.describe 'CLI' do
 
   it '--poids et --regler construisent une config imbriquée' do
     opts = Claudel.analyser_arguments(
-      %w[--poids repetition_generale=2.0,patterns_rythmiques=0.5 --regler poids_unites.consonne=0.3
+      %w[--poids rimes=2.0,patterns_rythmiques=0.5 --regler poids_positions.groupe=0.3
          --regler proximite_lambda=60 --regler penalite_mot=false f.txt]
     )
-    expect(opts[:config]).to eq(poids_criteres: { repetition_generale: 2.0, patterns_rythmiques: 0.5 },
-                                poids_unites: { consonne: 0.3 }, proximite_lambda: 60, penalite_mot: false)
+    expect(opts[:config]).to eq(poids_criteres: { rimes: 2.0, patterns_rythmiques: 0.5 },
+                                poids_positions: { groupe: 0.3 }, proximite_lambda: 60, penalite_mot: false)
     expect(opts[:files]).to eq(['f.txt'])
   end
 
@@ -70,7 +70,7 @@ RSpec.describe 'CLI' do
 
   it '--poids change le score affiché' do
     Tempfile.create(['poeme', '.txt']) do |f|
-      f.puts 'Pour qui sont ces serpents qui sifflent sur vos têtes ?' # grappe /s/ : critère 1 > 0
+      f.puts 'Pour qui sont ces serpents qui sifflent sur vos têtes ?' # insistance /s/ : critère 1 > 0
       f.flush
       run = lambda do |argv|
         old = $stdout
@@ -81,7 +81,7 @@ RSpec.describe 'CLI' do
         $stdout = old
       end
       default = run.call([f.path])
-      weighted = run.call(['--poids', 'repetition_generale=0', f.path])
+      weighted = run.call(['--poids', 'echos=0', f.path])
       expect(weighted.to_f).not_to eq(default.to_f)
     end
   end
@@ -131,7 +131,7 @@ RSpec.describe 'CLI' do
       f.puts 'la mort du substance' # rime approximative en fin de vers
       f.flush
       expect { Claudel.lancer(['--repetitions', f.path]) }
-        .to output(/répétitions générales.*répétitions positionnelles.*signatures rythmiques/m).to_stdout
+        .to output(/rimes et rimes internes.*échos.*insistances.*signatures rythmiques/m).to_stdout
     end
   end
 
@@ -154,7 +154,7 @@ RSpec.describe 'CLI' do
     it '--calibrer enregistre moyenne et écart-type par critère, sans rapport par fichier' do
       code = nil
       expect { code = Claudel.lancer(['--calibrer', cal, *poems]) }
-        .to output(/calibration : 2 poèmes.*repetition_generale\s+moyenne/m).to_stdout
+        .to output(/calibration : 2 poèmes.*rimes\s+moyenne/m).to_stdout
       expect(code).to eq(0)
       expect(Claudel::Calibration.charger(cal).n).to eq(2)
     end

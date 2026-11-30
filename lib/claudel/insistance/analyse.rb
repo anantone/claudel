@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 module Claudel
-  module Grappes
-    # Grappes d'un poème (voir grappes.rb, étapes 2 à 5).
+  module Insistance
+    # Insistances d'un poème (voir insistance.rb, étapes 2 à 5).
     class Analyse
       # @param emplacements [Array<Emplacement>] positions du poème
-      # @param cfg [Hash] réglages (RepetitionGenerale::DEFAUTS[:grappes])
+      # @param cfg [Hash] réglages (Criteres::Insistances::DEFAUTS[:insistances])
       # @param facteur_mot [#call] (mot1, mot2) -> 1.0 ou pénalité de mot
       def initialize(emplacements, cfg, facteur_mot)
         @emplacements = emplacements
@@ -14,23 +14,23 @@ module Claudel
         @normes = Normes.charger(cfg)
       end
 
-      # @return [Array<Grappe>] grappes de total > 0, par total décroissant
-      def grappes
+      # @return [Array<Cas>] insistances de total > 0, par total décroissant
+      def insistances
         return [] if @emplacements.size < 3
 
         kept = EMPLACEMENTS.keys.flat_map { |slot| Selection.glouton(candidats(slot)) }
         peser(kept)
         score_fenetres(kept)
-        kept.select { |c| c[:total].positive? }.sort_by { |c| -c[:total] }.map { |c| en_grappe(c) }
+        kept.select { |c| c[:total].positive? }.sort_by { |c| -c[:total] }.map { |c| en_insistance(c) }
       end
 
       private
 
-      # Poids relatif de chaque grappe (moyenne de ses occurrences / poids
+      # Poids relatif de chaque insistance (moyenne de ses occurrences / poids
       # moyen d'une syllabe du poème).
       def peser(kept)
         mean_w = @emplacements.sum { |s| poids_occurrence(s) } / @emplacements.size
-        kept.each { |c| c[:poids] = poids_grappe(c) / mean_w }
+        kept.each { |c| c[:poids] = poids_insistance(c) / mean_w }
       end
 
       # Indices des positions de chaque fenêtre (une par vers, dans l'ordre).
@@ -47,7 +47,7 @@ module Claudel
         by_verse.fetch(verse - 1, []).last(spill) + own + by_verse.fetch(verse + 1, []).first(spill)
       end
 
-      # Grappes candidates d'une position dans toutes les fenêtres.
+      # Insistances candidates d'une position dans toutes les fenêtres.
       def candidats(slot)
         field = EMPLACEMENTS[slot]
         prob = attendu(slot, field)
@@ -77,8 +77,8 @@ module Claudel
       end
 
       # Poids moyen des occurrences ; une occurrence dont le mot répète un
-      # mot précédent de la grappe est pénalisée.
-      def poids_grappe(cand)
+      # mot précédent de l'insistance est pénalisée.
+      def poids_insistance(cand)
         seen = []
         weights = cand[:idx].map do |i|
           slot = @emplacements[i]
@@ -89,8 +89,8 @@ module Claudel
         weights.sum / weights.size
       end
 
-      # Par fenêtre : meilleure grappe de voyelle + meilleure de consonne,
-      # moins la loi nulle ; l'excédent va aux deux grappes au prorata.
+      # Par fenêtre : meilleure insistance de voyelle + meilleure de consonne,
+      # moins la loi nulle ; l'excédent va aux deux insistances au prorata.
       def score_fenetres(kept)
         kept.each { |c| c[:total] = 0.0 }
         kept.group_by { |c| c[:fenetre] }.each do |wi, cands|
@@ -99,7 +99,7 @@ module Claudel
         end
       end
 
-      # Longueur de la fenêtre pour la loi nulle : plus longue si une grappe
+      # Longueur de la fenêtre pour la loi nulle : plus longue si une insistance
       # fondue (Selection.fusionner) la dépasse.
       def longueur(indice, best) = [fenetres[indice].size, *best.map { |c| c[:etendue] }].max
 
@@ -113,13 +113,13 @@ module Claudel
         best.each { |c| c[:total] = excess * pondere(c) / sum } if excess.positive?
       end
 
-      def en_grappe(cand)
-        Grappe.new(emplacement: cand[:emplacement], forme: cand[:snd], occurrences: unites_de(cand),
-                   etendue: cand[:etendue], surprise: cand[:s], poids: cand[:poids], fenetre: cand[:fenetre],
-                   total: cand[:total])
+      def en_insistance(cand)
+        Cas.new(emplacement: cand[:emplacement], forme: cand[:snd], occurrences: unites_de(cand),
+                etendue: cand[:etendue], surprise: cand[:s], poids: cand[:poids], fenetre: cand[:fenetre],
+                total: cand[:total])
       end
 
-      # Occurrences d'une grappe (Unite :phone, position absolue du phone).
+      # Occurrences d'une insistance (Unite :phone, position absolue du phone).
       def unites_de(cand)
         field = EMPLACEMENTS[cand[:emplacement]]
         start = field == :v ? :debut_v : :debut_c

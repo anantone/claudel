@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 module Claudel
-  module Grappes
+  module Insistance
     # Normes de fréquence des sons par position, et loi nulle des fenêtres
-    # (data/normes_sons.json, régénéré par `rake calibrations` via
-    # script/normes_sons.rb).
+    # (data/normes_sons.json, fait par script/normes_sons.rb).
     module Normes
       CHEMIN = File.expand_path('../../../data/normes_sons.json', __dir__)
       # Longueurs de fenêtre (en syllabes) de la loi nulle.
@@ -33,8 +32,8 @@ module Claudel
           normes.merge(t_min: t_min, null: null)
         end
 
-        # Loi nulle : moyenne et écart-type de (meilleure grappe de voyelle +
-        # meilleure grappe de consonne) sur +draws+ fenêtres de L syllabes
+        # Loi nulle : moyenne et écart-type de (meilleure insistance de voyelle +
+        # meilleure insistance de consonne) sur +draws+ fenêtres de L syllabes
         # tirées selon les normes (tirage reproductible).
         # @return [Hash{Integer => Array(Float, Float)}]
         def table_nulle(normes, t_min, draws: 400)
@@ -56,7 +55,7 @@ module Claudel
           freqs = EMPLACEMENTS.keys.to_h { |slot| [slot, Hash.new(0.0)] }
           corpora.each do |poems|
             ajouter_corpus(freqs, poems.flat_map do |poem|
-              Grappes.emplacements(poem)
+              Insistance.emplacements(poem)
             end, corpora.size)
           end
           freqs.transform_values { |h| h.sort_by { |_, p| -p }.to_h { |snd, p| [snd, p.round(6)] } }

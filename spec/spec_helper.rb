@@ -14,7 +14,7 @@ require 'claudel'
 # @param groupes [Array<Array(Integer, Integer, Integer)>, nil] plages de tokens
 #   [first, last, accent] par groupe ; nil = un seul groupe sur tout le vers
 # @param accents_mots [Array<Integer>] indices de syllabes en ˌ
-def fake_analysis(syllables, words, groupes: nil, accents_mots: [])
+def fake_analysis(syllables, words, groupes: nil, accents_mots: [], regime: nil)
   tokens = words.each_with_index.map do |w, i|
     Scansion::Accents::Token.new(surface: w, nature: :mot, debut: i, fin: i)
   end
@@ -24,7 +24,7 @@ def fake_analysis(syllables, words, groupes: nil, accents_mots: [])
   end
   Scansion::Accents::Analyse.new(texte: words.join(' '), syllabes: syllables,
                                  tokens: tokens, groupes: built,
-                                 accents_mots: accents_mots, avertissements: [])
+                                 accents_mots: accents_mots, avertissements: [], regime: regime)
 end
 
 # Analyse dont les mots couvrent plusieurs syllabes : +mots+ =

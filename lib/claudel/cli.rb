@@ -12,10 +12,10 @@ require_relative '../claudel' unless defined?(Claudel)
 #
 # Chaque fichier = un poème (un vers par ligne, lignes vides ignorées) ;
 # le rapport affiche le score global de densité phonétique et le détail
-# par critère (brut, densité, poids — voir docs/notes_claudel.txt).
+# par critère (brut, densité, poids).
 # --repetitions ajoute le détail de chaque répétition identifiée
 # (position, distance, proximité, pénalité de mot, contribution) ;
-# --poids / --regler règlent la pondération (ex. --poids repetition_generale=2.0
+# --poids / --regler règlent la pondération (ex. --poids rimes=2.0
 # ou --regler poids_unites.consonne=0.3) ; --moyenne affiche la moyenne des scores
 # sur tous les fichiers (comparaison de corpus).
 #
@@ -249,8 +249,9 @@ module Claudel
     # Rapport détaillé des répétitions identifiées (heuristiques, notes §2/§3).
     # Utilise les répétitions déjà calculées par Claudel.score (pas de double calcul).
     def afficher_repetitions(result, poem, top: 40)
-      afficher_general(result.criteres[:repetition_generale][:repetitions], top)
-      afficher_positionnel(result.criteres[:repetition_positionnelle][:repetitions])
+      afficher_positionnel(result.criteres[:rimes][:repetitions])
+      afficher_general('échos', result.criteres[:echos][:repetitions], top)
+      afficher_general('insistances (assonances, allitérations)', result.criteres[:insistances][:repetitions], top)
       puts format('-- signatures rythmiques : %s', signatures(poem))
     end
 
@@ -258,26 +259,26 @@ module Claudel
       poem.map { |analysis| Scansion::Rythme.signature(analysis).inspect }.join(' ')
     end
 
-    def afficher_general(reps, top)
-      puts format('-- répétitions générales : %<n>d unités, brut %<t>.3f (top %<k>d) --',
-                  n: reps.size, t: reps.sum(&:total), k: [top, reps.size].min)
+    def afficher_general(titre, reps, top)
+      puts format('-- %<titre>s : %<n>d unités, brut %<t>.3f (top %<k>d) --',
+                  titre: titre, n: reps.size, t: reps.sum(&:total), k: [top, reps.size].min)
       reps.first(top).each { |rep| puts bloc_general(rep) }
     end
 
     def bloc_general(rep)
-      return bloc_grappe(rep) if rep.grappe
+      return bloc_insistance(rep) if rep.insistance
 
-      head = format('  [%<label>s %<forme>s] valeur %<valeur>.1f, %<count>d occ., total %<total>.3f',
+      head = format('  [%<label>s %<forme>s] valeur %<valeur>.0f, %<count>d occ., total %<total>.3f',
                     label: etiquette_unite(rep), forme: rep.forme, valeur: rep.valeur,
                     count: rep.occurrences.size, total: rep.total)
       ([head] + rep.paires.map { |pair| paire_generale(pair) }).join("\n")
     end
 
-    # Grappe sonore : son, nombre d'occurrences sur l'étendue, surprise,
+    # Insistance : son, nombre d'occurrences sur l'étendue, surprise,
     # poids, part de l'excédent de sa fenêtre, et les mots.
-    def bloc_grappe(rep)
-      g = rep.grappe
-      format('  [grappe %<label>s %<forme>s] ×%<k>d sur %<etendue>d syll. (v%<v>d), surprise %<s>.2f, ' \
+    def bloc_insistance(rep)
+      g = rep.insistance
+      format('  [insistance %<label>s %<forme>s] ×%<k>d sur %<etendue>d syll. (v%<v>d), surprise %<s>.2f, ' \
              'poids %<w>.2f, total %<total>.3f : %<words>s',
              label: etiquette_unite(rep), forme: rep.forme, k: rep.occurrences.size, etendue: g.etendue, v: g.fenetre,
              s: g.surprise, w: g.poids, total: rep.total,
@@ -295,13 +296,13 @@ module Claudel
       from = pair[:premiere]
       to = pair[:seconde]
       format('    v%<v1>d@%<s1>d "%<w1>s" -> v%<v2>d@%<s2>d "%<w2>s" : ' \
-             'd=%<d>d prox=%<p>.3f mot×%<f>.1f contrib=%<c>.3f',
-             v1: from.vers, s1: from.debut, w1: from.mot, v2: to.vers, s2: to.debut, w2: to.mot,
+             'valeur %<val>.0f d=%<d>d prox=%<p>.3f mot×%<f>.1f contrib=%<c>.3f',
+             v1: from.vers, s1: from.debut, w1: from.mot, v2: to.vers, s2: to.debut, w2: to.mot, val: pair[:valeur],
              d: pair[:distance], p: pair[:proximite], f: pair[:facteur_mot], c: pair[:contribution])
     end
 
     def afficher_positionnel(reps)
-      puts format('-- répétitions positionnelles : %<n>d formes, brut %<t>.3f --',
+      puts format('-- rimes et rimes internes : %<n>d formes, brut %<t>.3f --',
                   n: reps.size, t: reps.sum(&:total))
       reps.each { |rep| puts bloc_positionnel(rep) }
     end

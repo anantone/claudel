@@ -176,9 +176,19 @@ module Claudel
       map
     end
 
+    # Première syllabe du mot de chaque syllabe : { indice => indice de début }.
+    # @return [Hash{Integer => Integer}]
+    def debuts_mots(analysis)
+      analysis.tokens.each_with_object({}) do |t, map|
+        next unless t.debut && t.fin
+
+        (t.debut..t.fin).each { |i| map[i] = t.debut }
+      end
+    end
+
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
     # normalisation : casse et diacritiques ignorées, « aimer »/« aimés »)
-    # — pénalité de mot du critère 1 (répétitions et grappes).
+    # — pénalité de mot du critère 1 (répétitions et insistances).
     def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
 

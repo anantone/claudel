@@ -30,9 +30,10 @@ module Claudel
     # Clés de config qui ne changent pas les densités (exclues de +reglages+).
     CLES_NEUTRES = %i[poids_criteres calibration].freeze
 
-    # Calibration de référence livrée avec le gem : 104 poèmes de vers libre
-    # contemporain. Les z se lisent par rapport à cette norme (un poème rimé
-    # classique ressort nettement positif) — voir README.
+    # Calibration de référence livrée avec le gem : poésie contemporaine,
+    # 4 428 poèmes de 1 412 auteurs parus de 2012 à 2026 dans trois revues en
+    # ligne. Les z se lisent par rapport à cette norme (un poème rimé
+    # classique ressort positif) — voir data/README.md.
     CHEMIN_REFERENCE = File.expand_path('../../data/calibration.json', __dir__)
 
     class << self

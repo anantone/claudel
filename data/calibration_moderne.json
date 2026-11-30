@@ -1,0 +1,54 @@
+{
+  "stats": {
+    "rimes": {
+      "moyenne": 0.07204456967692056,
+      "ecart_type": 0.03362283925345026
+    },
+    "echos": {
+      "moyenne": 0.01614874951519915,
+      "ecart_type": 0.007950247133200947
+    },
+    "insistances": {
+      "moyenne": 0.011047868821385433,
+      "ecart_type": 0.012132310411791813
+    },
+    "patterns_rythmiques": {
+      "moyenne": 0.08305650696323491,
+      "ecart_type": 0.027257992430903464
+    }
+  },
+  "n": 304,
+  "reglages": {
+    "poids_positions": {
+      "fin_de_vers": 1.0,
+      "cesure": 0.7,
+      "groupe": 0.4
+    },
+    "poids_positions_contemporain": {
+      "fin_de_vers": 1.0,
+      "groupe": 0.7
+    },
+    "phones_min": 2,
+    "ignorer_syllabes_fonctionnelles": true,
+    "plateau_rime": 3,
+    "lambda_rime": 4.0,
+    "proximite_a": 2.0,
+    "proximite_lambda": 40.0,
+    "penalite_mot": 0.1,
+    "longueur_racine_min": 4,
+    "insistances": {
+      "valeur": 4.0,
+      "debord": 3,
+      "fenetre_min": 16,
+      "alpha": 60.0,
+      "t_min": 1.0,
+      "z0": 0.5,
+      "poids_accent": 0.5,
+      "poids_initiale": 0.5,
+      "penalite_mot_fonctionnel": false,
+      "normes": null
+    },
+    "bonus_vers": 1.0,
+    "bonus_recurrence": 1.0
+  }
+}

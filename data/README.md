@@ -1,101 +1,86 @@
 # Calibrations d'exemple et normes des sons
 
 Trois calibrations (`claudel --calibrer`, voir la section « Calibration »
-du README) faites sur trois corpus de nature différente. Une calibration ne
-vaut que pour le corpus qui l'a produite : les z-scores se lisent par
-rapport à la norme de ce corpus. Choisissez celle qui ressemble aux poèmes
-que vous comparez, ou faites la vôtre.
+du README), une par époque de la poésie française. Une calibration ne vaut que
+pour le corpus qui l'a produite : les z-scores se lisent par rapport à la norme
+de ce corpus. Choisissez celle qui ressemble aux poèmes que vous comparez, ou
+faites la vôtre.
 
-| Fichier | Corpus | Unités | générale (moy. ± é.-t.) | positionnelle | rythme |
-|---|---|---|---|---|---|
-| `calibration.json` | poèmes contemporains, vers libre en majorité | 104 poèmes | 0.0289 ± 0.0325 | 0.0205 ± 0.0167 | 0.0681 ± 0.0254 |
-| `calibration_chatiments.json` | Hugo, *Les Châtiments* (1853) | 106 poèmes | 0.0324 ± 0.0097 | 0.0459 ± 0.0290 | 0.0824 ± 0.0200 |
-| `calibration_racine.json` | Racine, théâtre complet (12 pièces) | 989 blocs de 20 vers | 0.0246 ± 0.0097 | 0.0329 ± 0.0113 | 0.0646 ± 0.0146 |
+| Fichier | Corpus | Unités | rimes (moy. ± é.-t.) | échos | insistances | rythme |
+|---|---|---|---|---|---|---|
+| `calibration.json` | **contemporaine** : trois revues en ligne (2012–2026) | 4 428 poèmes, 1 412 auteurs | 0.0488 ± 0.0383 | 0.0177 ± 0.0117 | 0.0108 ± 0.0182 | 0.0710 ± 0.0276 |
+| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), Wikisource | 304 poèmes, 17 auteurs | 0.0720 ± 0.0336 | 0.0162 ± 0.0080 | 0.0111 ± 0.0121 | 0.0831 ± 0.0273 |
+| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.) | 3 658 poèmes, 136 auteurs | 0.0806 ± 0.0344 | 0.0183 ± 0.0078 | 0.0102 ± 0.0159 | 0.0725 ± 0.0262 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
 
+Les trois se distinguent surtout par les rimes (0.049, 0.072, 0.081 : en vers
+contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
+de rimes de fin de vers) ; le vers libre moderne fait en plus davantage de
+patterns rythmiques (0.083), avec ses lignes courtes et ses retours de
+formules. Échos de syllabes et insistances varient peu d'une époque à l'autre,
+mais beaucoup plus d'un poème à l'autre en contemporain.
+
 `normes_sons.json` n'est pas une calibration : ce sont les **normes de
-fréquence des sons** des grappes sonores (critère 1, voir le README). Pour
-chaque corpus ci-dessus, la part des syllabes dont la voyelle, ou la première
-consonne d'attaque, est chaque son ; les trois corpus sont moyennés à poids
+fréquence des sons** des insistances (voir le README). Pour
+chaque corpus de calibration, la part des syllabes dont la voyelle, ou la
+première consonne d'attaque, est chaque son ; les corpus sont moyennés à poids
 égaux (corpus mixte). Le fichier contient aussi la **loi nulle** : pour une
 fenêtre de 3 à 40 syllabes, la moyenne et l'écart-type de la surprise que
 donne le seul hasard (400 fenêtres tirées selon les normes, tirage
 reproductible), pour le `t_min` par défaut ; avec un autre `t_min`, elle est
 recalculée au chargement.
 
-## Comment elles ont été produites
+Faites le 2026-11-30 avec scansion 4.0.0 et claudel 0.2.0. Elles valent pour
+la version de scansion et les réglages par défaut des critères avec lesquels
+elles ont été faites (le CLI avertit si les réglages diffèrent).
 
-Les corpus ne sont pas dans le dépôt (ils sont dans `poems/ruby/`, deux
-niveaux au-dessus). Une seule commande régénère les quatre fichiers :
+## Les corpus
 
-```sh
-bundle exec rake calibrations                 # corpus dans ../..
-bundle exec rake calibrations CORPUS_DIR=…    # ou ailleurs
-```
+Une calibration ne garde que des statistiques (moyenne et écart-type de chaque
+critère, nombre d'unités, réglages) : les textes ne sont pas livrés. Toutes
+sont en mode `auto`, avec les réglages par défaut des critères.
 
-Elle calcule d'abord les normes des sons sur les trois corpus :
-
-```sh
-ruby -Ilib script/normes_sons.rb -o data/normes_sons.json \
-  --corpus 'samples/*.txt' --corpus '/tmp/chatiments/*.txt' --corpus '/tmp/racine/*.txt'
-```
-
-puis, pour chaque corpus :
-
-- **contemporain** — `samples/*.txt`, un fichier par poème, pris tels quels :
-  ```sh
-  claudel --calibrer data/calibration.json samples/*.txt
-  ```
-- **Châtiments** — `chatiments.txt` est le recueil d'un seul tenant, sans
-  titres. Les poèmes y sont séparés par 3 lignes vides ou plus (les vers
-  par 1 ligne vide, les strophes et parties par 2) : la coupe à 3 lignes
-  vides donne 106 poèmes, ce qui correspond au recueil, et retombe sur des
-  débuts de poèmes (« L'enfant avait reçu deux balles dans la tête »,
-  « Ô soldats de l'an deux ! »…). Les 6 849 vers sont tous retenus.
-  ```sh
-  ruby script/split_corpus.rb --poemes 3 -o /tmp/chatiments chatiments.txt
-  claudel --calibrer data/calibration_chatiments.json /tmp/chatiments/*.txt
-  ```
-- **Racine** — `racine_txt/`, une pièce par fichier, titre en première
-  ligne. Les versions de première édition (`-64`, `-66`, `-68`, `-69`,
-  `-77`) sont exclues : elles doubleraient cinq pièces. Une pièce entière
-  fait ~1 500 vers ; sur 12 pièces, la densité ne varierait presque pas et
-  l'écart-type serait artificiellement minuscule. Chaque pièce est donc
-  découpée en blocs de 20 vers (pair : les rimes plates restent ensemble ;
-  taille proche d'un poème), le dernier bloc incomplet est écarté — 989
-  blocs, 19 780 vers.
-  ```sh
-  ruby script/split_corpus.rb --blocs 20 --sans-titre --exclure '-\d\d\.txt\z' \
-    -o /tmp/racine racine_txt/*.txt
-  claudel --calibrer data/calibration_racine.json /tmp/racine/*.txt
-  ```
-
-Toutes en mode `auto` (défaut), avec les réglages par défaut des critères,
-que chaque fichier enregistre.
-
-## Quand les régénérer
-
-Les densités dépendent des réglages (enregistrés : le CLI avertit s'ils
-diffèrent, et un test vérifie que `calibration.json` correspond aux défauts)
-mais aussi de l'analyse faite par **scansion** et du **mode**, qui ne sont
-pas enregistrés. Après un changement de scansion ou des critères, relancez
-`bundle exec rake calibrations` (normes des sons comprises).
+- **Contemporaine** (`calibration.json`, la référence) : 4 428 poèmes de 1 412
+  auteurs, mis en ligne de 2012 à 2026 dans trois revues qui choisissent leurs
+  textes : [Lichen](https://www.lichen-poesie.com), [Recours au
+  poème](https://www.recoursaupoeme.fr) (rubrique « Poèmes », sans les
+  traductions) et [Ce qui reste](https://www.cequireste.fr). Les textes sont
+  protégés ; ils ont été copiés pour la seule fouille de textes (art. L122-5-3
+  du CPI), sans réserve de la part des sites. Retenus : les poèmes en vers que
+  scansion lit comme contemporains (les poèmes mesurés et rimés sont écartés),
+  de 4 à 200 vers, un poème paru dans deux revues compté une fois, 20 au plus
+  par auteur.
+- **Moderne** (`calibration_moderne.json`) : 304 poèmes de 17 auteurs publiés
+  de 1890 à 1928, vers libre du domaine public transcrit sur
+  [Wikisource](https://fr.wikisource.org) (CC BY-SA 4.0) : Krysinska, Kahn,
+  Laforgue, Dujardin, Merrill, Jammes, Apollinaire, Segalen, Éluard, Picabia…
+  Retenus : les poèmes que scansion lit en vers libre, de 4 à 200 lignes, 30
+  au plus par auteur. C'est surtout du vers libre symboliste (217 poèmes sur 304
+  avant 1914) ; les poèmes de 1914–1928 ont déjà la densité des revues
+  contemporaines.
+- **Classique** (`calibration_classique.json`) : 3 658 poèmes de 136 auteurs,
+  XVIIe–XXe siècles, tirés du corpus [Malherbə](https://git.unicaen.fr/malherbe/corpus)
+  (CRISCO, université de Caen ; CC BY-NC-SA) : tous les poèmes de 4 à 200 vers,
+  30 au plus par auteur, pour que les auteurs très représentés (Hugo : 13 % des
+  vers du corpus) ne fassent pas la norme.
+- **Normes des sons** (`normes_sons.json`) : les trois corpus ci-dessus, à
+  poids égaux. On peut en faire d'autres avec `script/normes_sons.rb` (voir le
+  README, réglage `insistances: { normes: }`).
 
 ## Lecture comparée
 
 Même poème, trois calibrations (score calibré, en écarts-types) :
 
-| | contemporain | Châtiments | Racine |
+| | contemporaine (référence) | moderne | classique |
 |---|---|---|---|
-| `dioptre4.txt` (contemporain) | +0.07 | −0.55 | −0.04 |
-| *Phèdre*, bloc 10 | −0.27 | −1.44 | −0.90 |
-| *Châtiments*, poème 1 | +0.83 | +0.12 | +1.24 |
+| *dioptre4* (poème contemporain) | +0.43 | +0.18 | +0.22 |
+| *Phèdre*, bloc 10 | −0.26 | −0.65 | −0.63 |
+| *Châtiments*, poème 1 | +0.57 | +0.32 | +0.32 |
+| *Les Châtiments* entiers | +0.45 | +0.21 | +0.19 |
 
-Un texte rimé et mesuré ressort positif face au corpus contemporain
-(*Les Châtiments* entiers : +0.66, positionnelle z +1.45) : c'est attendu,
-les rimes font précisément cela. La répétition générale, elle, ne le
-distingue presque pas (z +0.23).
-Pour comparer des poèmes classiques entre eux, prenez une calibration
-classique.
+Face à la poésie contemporaine, *Les Châtiments* ressortent surtout plus denses
+en rimes (z +0.74) et en insistances (z +0.54), moins en échos de syllabes
+(z +0.32) et en rythme (z +0.19). Pour comparer des poèmes classiques entre
+eux, prenez la calibration classique.

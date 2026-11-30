@@ -3,10 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe Claudel::Criteres do
-  it 'enregistre les trois critères' do
-    expect(described_class.tous.map(&:cle)).to contain_exactly(
-      :repetition_generale, :repetition_positionnelle, :patterns_rythmiques
-    )
+  it 'enregistre les quatre critères' do
+    expect(described_class.tous.map(&:cle)).to contain_exactly(:rimes, :echos, :insistances, :patterns_rythmiques)
   end
 
   it 'laisse Module#name intact (la clé du critère est .cle)' do
@@ -21,70 +19,71 @@ RSpec.describe Claudel::Criteres do
   end
 end
 
-RSpec.describe Claudel::Criteres::RepetitionGenerale do
-  let(:poem) { [fake_analysis(%w[ʁɛʃ ʃɛʁ], %w[pa bel])] }
-
+RSpec.describe Claudel::Criteres::Echos do
   # proximité(d) = (d/(d+2)) · e^(−d/40)
   def prox(distance)
     (distance / (distance + 2.0)) * Math.exp(-distance / 40.0)
   end
 
-  # poids explicites avec toutes les classes de phones actives
-  let(:weights_phones) do
-    { poids_unites: { phone: 1.0, voyelle: 1.0, consonne: 1.0, syllabe: 1.5, inversee: :longueur } }
+  # vers de 5 syllabes (impair : pas de césure) ; seule la dernière est en
+  # position, les syllabes 0 à 3 sont libres
+  def vers(syllabes, mots) = fake_analysis(syllabes, mots)
+
+  it 'compte un écho de syllabes hors position : valeur × proximité en phones' do
+    poem = [vers(%w[ʁa ko ʁa mi lu], %w[aa ko bb mi lu])]
+    rep = described_class.expliquer(poem).find { |r| r.forme == 'ʁa' }
+    expect(rep.paires.first[:valeur]).to eq(2.0)
+    expect(rep.total).to be_within(1e-9).of(2.0 * prox(4))
   end
 
-  it 'remplace par défaut les phones répétés dans tout le poème par les grappes sonores' do
-    weights = described_class::DEFAUTS[:poids_unites]
-    expect(weights.values_at(:phone, :voyelle, :consonne)).to all(eq(0.0))
-    # poème ʁɛʃ/ʃɛʁ : 2 syllabes, pas de grappe ; reste l'inversée ʁɛʃ↔ʃɛʁ (3 phones) d=3
-    expect(described_class.score_brut(poem)).to be_within(1e-9).of(3.0 * prox(3))
-    # des poids de phones > 0 rétablissent l'ancien calcul (voyelle ɛ d=3,
-    # consonnes ʁ d=5 et ʃ d=1)
-    expected = prox(3) + prox(5) + prox(1) + (3.0 * prox(3))
-    expect(described_class.score_brut(poem, **weights_phones)).to be_within(1e-9).of(expected)
+  it 'pénalise un écho venant du même mot (×0.1)' do
+    distinct = [vers(%w[ʁa ko ʁa mi lu], %w[aa ko bb mi lu])]
+    same = [vers(%w[ʁa ko ʁa mi lu], %w[aa ko aa mi lu])]
+    total = ->(poem) { described_class.expliquer(poem).find { |r| r.forme == 'ʁa' }.total }
+    expect(total.call(same)).to be_within(1e-9).of(total.call(distinct) * 0.1)
   end
 
-  it 'compte k−1 répétitions pondérées par la distance absolue en phones' do
-    # phones ʁ[0,5] d=5, ɛ[1,4] d=3, ʃ[2,3] d=1 ; syllabes : 1 occurrence -> 0 ;
-    # inversée ʁɛʃ↔ʃɛʁ (valeur 3) d=3
-    expect(described_class.score_brut(poem, **weights_phones))
-      .to be_within(0.001).of(prox(5) + prox(3) + prox(1) + (3.0 * prox(3)))
+  it 'prend la forme de la rime : voyelle et coda, sans l’attaque (« tɑ̃s » … « dɑ̃s »)' do
+    poem = [vers(%w[tɑ̃s ko dɑ̃s mi lu], %w[tance ko dense mi lu])]
+    expect(described_class.expliquer(poem).map(&:forme)).to include('ɑ̃s')
   end
 
-  it 'pénalise une répétition venant du même mot (×0.1)' do
-    distinct = [fake_analysis(%w[ʁa ʁa], %w[aa bb])]
-    same = [fake_analysis(%w[ʁa ʁa], %w[aa aa])]
-    # unités : phone ʁ d=2, phone a d=2, syllabe ʁa (1.5) d=2 ; pas d'inversée
-    # (deux ʁa lus dans le même sens)
-    expected = (1.0 + 1.0 + 1.5) * prox(2)
-    expect(described_class.score_brut(distinct, **weights_phones)).to be_within(0.001).of(expected)
-    expect(described_class.score_brut(same, **weights_phones)).to be_within(0.001).of(expected * 0.1)
+  it 'donne plus à un écho riche, mesuré à la fin des deux mots (« enchanté » … « chanté »)' do
+    riche = analysis_words(%w[ɑ̃ ʃɑ̃ te ki ʃɑ̃ te ki lu mo], [['enchanté', 0, 2], ['ki', 3, 3], ['chanté', 4, 5],
+                                                           ['ki', 6, 6], ['lu', 7, 7], ['mo', 8, 8]])
+    rep = described_class.expliquer([riche]).find { |r| r.forme == 'te' }
+    expect(rep.paires.first[:valeur]).to eq(4.0) # /ʃɑ̃te/
+  end
+
+  it 'laisse aux rimes les paires dont les deux syllabes sont en position' do
+    poem = [vers(%w[ko mi lu pa ʁɛl], %w[ko mi lu pa rel]), vers(%w[to bi su fa ʁɛl], %w[to bi su fa rel])]
+    expect(described_class.expliquer(poem).map(&:forme)).not_to include('ɛl')
   end
 
   describe 'syllabes inversées' do
-    def non_phone(poem)
-      described_class.expliquer(poem).reject { |r| r.type == :phone }
-    end
+    def inversions(poem) = described_class.expliquer(poem).select { |r| r.type == :inversee }
 
     it 'ne compte pas deux syllabes identiques comme une inversion (sœur … douceur)' do
-      reps = non_phone([fake_analysis(%w[sœʁ ta sœʁ], %w[sœur ta douceur])])
-      expect(reps.map { |r| [r.type, r.forme] }).to eq([[:syllabe, 'sœʁ']])
+      expect(inversions([vers(%w[sœʁ ta sœʁ ki lu], %w[sœur ta douceur ki lu])])).to be_empty
     end
 
-    it 'compte une syllabe et sa lecture à l’envers (cher … rêche)' do
-      reps = non_phone([fake_analysis(%w[ʃɛʁ ta ʁɛʃ], %w[cher ta rêche])])
-      expect(reps.map { |r| [r.type, r.forme, r.valeur] }).to eq([[:inversee, 'ʁɛʃ↔ʃɛʁ', 3.0]])
-      expect(reps.first.paires.map do |p|
-        [p[:premiere].lecture, p[:seconde].lecture, p[:distance]]
-      end).to eq([%w[ʃɛʁ ʁɛʃ] + [5]])
+    it 'compte une syllabe et sa lecture renversée, au prix d’un écho de même longueur (cher … rêche)' do
+      reps = inversions([vers(%w[ʃɛʁ ta ʁɛʃ ki lu], %w[cher ta rêche ki lu])])
+      expect(reps.map { |r| [r.forme, r.valeur] }).to eq([['ʁɛʃ↔ʃɛʁ', 3.0]])
+      expect(reps.first.paires.map { |p| [p[:premiere].lecture, p[:seconde].lecture, p[:distance]] })
+        .to eq([%w[ʃɛʁ ʁɛʃ] + [5]])
     end
 
     it 'ne compte que les paires consécutives qui changent de sens' do
-      poem = [fake_analysis(%w[sœʁ sœʁ ʁœs ʁœs sœʁ], %w[a b c e f])]
-      inv = non_phone(poem).find { |r| r.type == :inversee }
+      inv = inversions([fake_analysis(%w[sœʁ sœʁ ʁœs ʁœs sœʁ], %w[a b c e f])]).first
       expect(inv.paires.map { |p| [p[:premiere].lecture, p[:seconde].lecture] }).to eq([%w[sœʁ ʁœs], %w[ʁœs sœʁ]])
     end
+  end
+
+  it 'ignore les syllabes de mots fonctionnels' do
+    poem = [vers(%w[de ko de mi lu], %w[de ko de mi lu])]
+    expect(described_class.expliquer(poem).map(&:forme)).not_to include('de')
+    expect(described_class.expliquer(poem, ignorer_syllabes_fonctionnelles: false).map(&:forme)).to include('de')
   end
 
   it 'proximité pénalise le trop proche et décroît au loin' do
@@ -99,43 +98,27 @@ RSpec.describe Claudel::Criteres::RepetitionGenerale do
     [1, 9, 30, 61].each do |d|
       expect(described_class.proximite(d, ints)).to be_within(1e-12).of(described_class.proximite(d, floats))
     end
-    expect(described_class.proximite(9, ints)).to be > 0.0
+  end
+end
+
+RSpec.describe Claudel::Criteres::Insistances do
+  it 'ne compte pas un son isolé répété : seulement les insistances' do
+    poem = [fake_analysis(%w[ʁa ko], %w[ra ko]), fake_analysis(%w[ʁi pu], %w[ri pu])]
+    expect(described_class.score_brut(poem)).to eq(0.0)
   end
 
-  it 'surcharger un seul poids d’unité conserve les autres poids par défaut' do
-    poem = [fake_analysis(%w[ʁa ʁa], %w[aa bb])]
-    syllabe = described_class::DEFAUTS[:poids_unites][:syllabe]
-    # seule la contribution de la syllabe ʁa change : (2.0 − défaut) × prox(2)
-    expected = described_class.score_brut(poem) + ((2.0 - syllabe) * prox(2))
-    expect(described_class.score_brut(poem, poids_unites: { syllabe: 2.0 })).to be_within(1e-9).of(expected)
+  it 'trouve une allitération serrée (« Pour qui sont ces serpents qui sifflent sur vos têtes »)' do
+    poem = Claudel.analyser(['Pour qui sont ces serpents qui sifflent sur vos têtes ?'])
+    expect(described_class.expliquer(poem).map(&:forme)).to include('s')
   end
+end
 
+RSpec.describe Claudel::Unites do
   it 'détecte même mot et dérivés par préfixe commun' do
     expect(described_class.identique_ou_derive?('aimer', 'aimés', 4)).to be(true)
     expect(described_class.identique_ou_derive?('maison', 'maisons', 4)).to be(true)
     expect(described_class.identique_ou_derive?('chat', 'chien', 4)).to be(false)
     expect(described_class.identique_ou_derive?(nil, 'a', 4)).to be(false)
-  end
-
-  it 'ignore les syllabes/inversées de mots fonctionnels' do
-    poem = [fake_analysis(%w[de ʁɛ], %w[de rɛ]), fake_analysis(%w[de ʁo], %w[de ro])]
-    reps = described_class.expliquer(poem)
-    expect(reps.reject { |r| r.type == :phone }.map(&:forme)).not_to include('de', 'əd')
-    with = described_class.score_brut(poem)
-    without = described_class.score_brut(poem, ignorer_syllabes_fonctionnelles: false)
-    expect(without).to be > with
-  end
-
-  it 'ne compte les phones de mots fonctionnels qu’en paire intra-vers' do
-    phone_of = lambda do |poem, form|
-      described_class.expliquer(poem, **weights_phones).find { |r| r.type == :phone && r.forme == form }
-    end
-    same_verse = [fake_analysis(%w[de de], %w[de de])]
-    cross = [fake_analysis(['de'], ['de']), fake_analysis(['de'], ['de'])]
-    content_cross = [fake_analysis(['ʁa'], ['alpha']), fake_analysis(['ʁa'], ['beta'])]
-    expect(phone_of.call(same_verse, 'd').total).to be > 0 # intra-vers : compté
-    expect(phone_of.call(cross, 'd').total).to eq(0.0) # inter-vers + mot fonctionnel : ignoré
-    expect(phone_of.call(content_cross, 'ʁ').total).to be > 0 # mots pleins : la paire inter-vers compte
   end
 
   it 'détecte les mots fonctionnels (listes scansion + fragments clitiques)' do
@@ -146,26 +129,9 @@ RSpec.describe Claudel::Criteres::RepetitionGenerale do
     expect(described_class.mot_fonctionnel?('miroir')).to be(false)
     expect(described_class.mot_fonctionnel?(nil)).to be(false)
   end
-
-  it 'valorise une inversée selon sa longueur en phones' do
-    weights = { phone: 1.0, voyelle: 1.0, consonne: 1.0, syllabe: 1.5, inversee: :longueur }
-    expect(described_class.valeur_unite(:inversee, 'ʃɛʁ', weights)).to eq(3.0)
-    expect(described_class.valeur_unite(:phone, 'ʁ', weights)).to eq(1.0)
-    expect(described_class.valeur_unite(:syllabe, 'ʃɛʁ', weights)).to eq(1.5)
-  end
-
-  it 'classe un phone en voyelle (assonance) ou consonne (allitération), avec repli :phone' do
-    defaults = described_class::DEFAUTS[:poids_unites]
-    expect(described_class.valeur_unite(:phone, 'ɛ', defaults)).to eq(defaults[:voyelle]) # voyelle
-    expect(described_class.valeur_unite(:phone, 'ʁ', defaults)).to eq(defaults[:consonne]) # consonne
-    repli = { phone: 0.5, syllabe: 1.5, inversee: :longueur } # sans classes -> repli :phone
-    expect(described_class.valeur_unite(:phone, 'ɛ', repli)).to eq(0.5)
-    expect(described_class.classe_phone("ɑ\u0303")).to eq(:voyelle) # nasale = voyelle
-    expect(described_class.classe_phone('j')).to eq(:consonne) # glide = consonne
-  end
 end
 
-RSpec.describe Claudel::Criteres::RepetitionPositionnelle do
+RSpec.describe Claudel::Criteres::Rimes do
   describe 'proximité en vers (règle des deux couleurs, puis rime distante)' do
     # Une rime de 3 phones par lettre du schéma ; vers de 3 syllabes (impair :
     # pas de césure), premières syllabes toutes distinctes -> seules les fins
@@ -207,7 +173,7 @@ RSpec.describe Claudel::Criteres::RepetitionPositionnelle do
     it 'une forme répétée loin compte moins qu’à 3 vers ; lambda_rime: nil désactive' do
       near = scheme_poem.call('ABBA') # A : Δv = 3
       far = scheme_poem.call("A#{'BC' * 5}A") # A : Δv = 11
-      a_total = ->(poem, cfg) { described_class.expliquer(poem, cfg).find { |r| r.forme == 'bɛl' }.total }
+      a_total = ->(poem, cfg) { described_class.expliquer(poem, cfg).find { |r| r.forme == 'ɛl' }.total }
       expect(a_total.call(far, {})).to be < a_total.call(near, {})
       expect(a_total.call(far, lambda_rime: nil)).to eq(a_total.call(near, {}))
     end
@@ -220,12 +186,55 @@ RSpec.describe Claudel::Criteres::RepetitionPositionnelle do
     expect(described_class.score_brut(poem)).to be_within(0.001).of(3.0)
   end
 
-  it 'pondère la césure (0.7) sous la fin de vers et le groupe (0.5) sous la césure' do
+  describe 'rime : de la voyelle à la fin, sans l’attaque' do
+    rime = lambda do |syl1, mots1, syl2, mots2|
+      poem = [analysis_words(syl1, mots1), analysis_words(syl2, mots2)]
+      described_class.expliquer(poem).find { |r| r.occurrences.all? { |o| o.classe == :fin_de_vers } }
+    end
+
+    it 'fait rimer « grisâtres » et « âtre » (attaques z / rien)' do
+      rep = rime.call(%w[ny a ʒə gʁi zatʁ], [['nuages', 0, 2], ['grisâtres', 3, 4]],
+                      %w[ʁə tʁu ve lœʁ atʁ], [['retrouver', 0, 2], ['leur', 3, 3], ['âtre', 4, 4]])
+      expect(rep.forme).to eq('atʁ')
+      expect(rep.paires.first[:contribution]).to be_within(1e-9).of(3.0)
+    end
+
+    it 'fait rimer « amour » et « toujours » (/uʁ/)' do
+      rep = rime.call(%w[mɔ̃ na muʁ], [['mon', 0, 0], ['amour', 1, 2]],
+                      %w[a tu ʒuʁ], [['à', 0, 0], ['toujours', 1, 2]])
+      expect(rep.forme).to eq('uʁ')
+    end
+
+    it 'prend la consonne d’appui d’une voyelle finale : « blés » / « mêlés » (/le/)' do
+      rep = rime.call(%w[de ble], [['des', 0, 0], ['blés', 1, 1]], %w[mɛ le], [['mêlés', 0, 1]])
+      expect(rep.forme).to eq('le')
+    end
+
+    it 'ne compte pas une rime pauvre, voyelle seule après des attaques différentes (« ami » / « fini »)' do
+      expect(rime.call(%w[a mi], [['ami', 0, 1]], %w[fi ni], [['fini', 0, 1]])).to be_nil
+    end
+
+    it 'donne plus à une rime riche : « enchanté » / « chanté » (/ʃɑ̃te/) plutôt que « porté » (/te/)' do
+      riche = rime.call(%w[ɑ̃ ʃɑ̃ te], [['enchanté', 0, 2]], %w[ʃɑ̃ te], [['chanté', 0, 1]])
+      suffisante = rime.call(%w[pɔʁ te], [['porté', 0, 1]], %w[ʃɑ̃ te], [['chanté', 0, 1]])
+      expect(riche.paires.first[:contribution]).to be_within(1e-9).of(4.0)
+      expect(suffisante.paires.first[:contribution]).to be_within(1e-9).of(2.0)
+    end
+  end
+
+  it 'pondère la césure (0.7) sous la fin de vers et le groupe (0.4) sous la césure (vers classique)' do
     # vers de 3 syllabes (impair -> pas de césure), accent de mot ˌ en position 1
     v = -> { fake_analysis(%w[la bɛl ʁo], %w[pa bel ro], accents_mots: [1]) }
     poem = [v.call, v.call]
-    # fin de vers 'ʁo' : 2 phones × min(1.0, 1.0) = 2.0 ; groupe 'bɛl' : 3 × min(0.5, 0.5) = 1.5
-    expect(described_class.score_brut(poem)).to be_within(0.001).of(3.5)
+    # fin de vers 'ʁo' : 2 phones × 1.0 = 2.0 ; groupe 'ɛl' (mot « bel » : 3 phones communs) × 0.4 = 1.2
+    expect(described_class.score_brut(poem)).to be_within(0.001).of(3.2)
+  end
+
+  it 'en vers contemporain : pas de césure, fin de groupe à 0.7' do
+    v = -> { fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi], accents_mots: [1], regime: :contemporain) }
+    expect(Claudel::Positions.classes(v.call)).not_to have_value(:cesure)
+    # fin de vers 'zi' : 2 × 1.0 ; groupe 'ɛl' : 3 × 0.7 = 2.1
+    expect(described_class.score_brut([v.call, v.call])).to be_within(0.001).of(4.1)
   end
 
   it 'exige au moins 2 phones en position (pas de phone seul en fin de vers)' do
@@ -254,7 +263,7 @@ RSpec.describe Claudel::Criteres::RepetitionPositionnelle do
   it 'ignore une position dont la forme reste sous phones_min (syllabe d’un phone en début de vers)' do
     # 2 syllabes -> césure sur 'a' (1 phone, rien avant pour compléter)
     occ = described_class.occurrences_positionnelles([fake_analysis(%w[a bɛl], %w[xa bel])], described_class::DEFAUTS)
-    expect(occ.map { |o| [o.forme, o.classe] }).to eq([['bɛl', :fin_de_vers]])
+    expect(occ.map { |o| [o.forme, o.classe] }).to eq([['ɛl', :fin_de_vers]])
   end
 
   it 'ignore un vers sans syllabes (ex. ligne mal phonétisée)' do

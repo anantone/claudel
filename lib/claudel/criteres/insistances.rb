@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+require_relative '../unites'
+require_relative '../insistance'
+require_relative '../criteres'
+require_relative 'echos'
+
+module Claudel
+  module Criteres
+    # Assonances et allitérations : insistances locales (Claudel::Insistance,
+    # voir insistance.rb) — un son, voyelle ou première consonne d'attaque, qui
+    # revient plus souvent que prévu dans la fenêtre d'un vers. Chaque insistance
+    # compte pour sa part de l'excédent de surprise de sa fenêtre,
+    # × insistances[:valeur]. Un son isolé répété dans le poème ne compte pas.
+    module Insistances
+      NOM = :insistances
+
+      DEFAUTS = {
+        # valeur = poids d'un point de surprise (−log10) ; fenêtre = vers +
+        # debord syllabes de chaque voisin, au moins fenetre_min ; alpha =
+        # poids de la norme du corpus (en syllabes) ; t_min = surprise
+        # minimale d'une insistance ; z0 = écarts-types de la loi nulle
+        # retranchés ; poids d'occurrence 1 + poids_accent (accent) +
+        # poids_initiale (début de mot) ; normes = fichier de normes (défaut
+        # data/normes_sons.json)
+        insistances: { valeur: 4.0, debord: 3, fenetre_min: 16, alpha: 60.0, t_min: 1.0, z0: 0.5,
+                       poids_accent: 0.5, poids_initiale: 0.5, penalite_mot_fonctionnel: false, normes: nil },
+        penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
+        longueur_racine_min: 4
+      }.freeze
+
+      class << self
+        def cle = NOM
+
+        # Un quart des échos, comme les échos libres (voir Echos).
+        def poids_par_defaut = 0.5
+
+        # @return [Float]
+        def score_brut(poem, config = {})
+          expliquer(poem, config).sum(&:total)
+        end
+
+        # Insistances du poème, en Repetition (type :phone, sans paires).
+        # @return [Array<Repetition>]
+        def expliquer(poem, config = {})
+          cfg = Criteres.fusionner_reglages(DEFAUTS, config)
+          valeur = cfg[:insistances][:valeur].to_f
+          return [] unless valeur.positive?
+
+          Insistance.du_poeme(poem, cfg[:insistances], ->(w1, w2) { facteur_mot(w1, w2, cfg) }).map do |g|
+            Repetition.new(type: :phone, forme: g.forme, valeur: g.poids, occurrences: g.occurrences,
+                           paires: [], total: g.total * valeur, insistance: g)
+          end
+        end
+
+        # Pénalité de mot répété dans une insistance : un mot grammatical répété
+        # (« qui… qui », « les… les ») garde tout son poids, sauf si
+        # insistances.penalite_mot_fonctionnel — son retour fait partie du son du vers.
+        def facteur_mot(word1, word2, cfg)
+          return 1.0 if !cfg[:insistances][:penalite_mot_fonctionnel] && Unites.mot_fonctionnel?(word2)
+          return 1.0 unless Unites.identique_ou_derive?(word1, word2, cfg[:longueur_racine_min])
+
+          cfg[:penalite_mot]
+        end
+      end
+    end
+
+    enregistrer(Insistances)
+  end
+end

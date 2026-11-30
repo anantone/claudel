@@ -32,7 +32,7 @@ module Claudel
     # @param input [Array<String>, Array<Scansion::Accents::Analyse>] vers ou analyses
     # @param mode [Symbol] :auto (défaut), :classique ou :contemporain (si vers donnés)
     # @param registre [Symbol] :soutenu (défaut) ou :parle (si vers donnés)
-    # @param config [Hash] ex. { poids_criteres: { repetition_generale: 2.0 }, proximite_lambda: 60 }
+    # @param config [Hash] ex. { poids_criteres: { rimes: 2.0 }, proximite_lambda: 60 }
     # @return [ResultatScore]
     def score(input, mode: :auto, config: {}, registre: :soutenu)
       poem = input.first.is_a?(String) ? analyser(input, mode: mode, registre: registre) : input

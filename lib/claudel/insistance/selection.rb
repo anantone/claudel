@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 module Claudel
-  module Grappes
-    # Choix des grappes candidates (voir grappes.rb, étape 4) : par surprise
+  module Insistance
+    # Choix des insistances candidates (voir insistance.rb, étape 4) : par surprise
     # décroissante, sans chevauchement pour un même son. Une candidate qui
-    # chevauche une grappe déjà prise de ce son (fenêtres voisines) s'y fond
+    # chevauche une insistance déjà prise de ce son (fenêtres voisines) s'y fond
     # si la réunion est au moins aussi surprenante, et sinon tombe : une
-    # grappe ne s'arrête pas au bord d'une fenêtre (dioptre4 : le /l/ de
+    # insistance ne s'arrête pas au bord d'une fenêtre (dioptre4 : le /l/ de
     # « soleil » rejoint celui de « les alouettes … l'ombre »).
     module Selection
       module_function
@@ -18,7 +18,7 @@ module Claudel
         cands.sort_by { |c| [-c[:s], c[:fenetre]] }.select { |c| prendre(taken[c[:snd]], c) }
       end
 
-      # Prend +cand+ s'il ne chevauche aucune grappe déjà prise pour ce son,
+      # Prend +cand+ s'il ne chevauche aucune insistance déjà prise pour ce son,
       # ou le fond dans la seule qu'il chevauche.
       def prendre(taken, cand)
         others = taken.select { |other| other[:idx].intersect?(cand[:idx]) }
@@ -29,7 +29,7 @@ module Claudel
       end
 
       # Réunit +cand+ à +garde+ (en place) si la suite réunie est au moins
-      # aussi surprenante et ne touche aucune des +autres+ grappes de ce son.
+      # aussi surprenante et ne touche aucune des +autres+ insistances de ce son.
       def fusionner(garde, cand, autres)
         idx = (garde[:idx] | cand[:idx]).sort
         return if autres.any? { |other| other[:idx].intersect?(idx) }

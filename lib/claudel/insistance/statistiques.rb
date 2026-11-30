@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Claudel
-  module Grappes
-    # Surprise binomiale d'une suite d'occurrences (voir grappes.rb, 3).
+  module Insistance
+    # Surprise binomiale d'une suite d'occurrences (voir insistance.rb, 3).
     module Statistiques
       module_function
 
