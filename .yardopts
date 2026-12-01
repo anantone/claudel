@@ -1,4 +1,8 @@
 --markup markdown
+--readme README.md
+--title "claudel"
+--charset utf-8
 --no-private
 lib/**/*.rb
-README.md
+-
+CHANGELOG.md

@@ -20,6 +20,13 @@
 # Chaque fichier d'un corpus est un poème (lignes vides ignorées, régime
 # détecté automatiquement), comme pour `claudel --calibrer`.
 #
+# --jobs N : processus de calcul (défaut : un par cœur ; même résultat qu'en
+# série). --analyses DOSSIER : cache des analyses de scansion, partagé avec
+# `claudel --calibrer --analyses` (voir Claudel::CacheAnalyses).
+#
+
+# YJIT (compilateur à la volée de Ruby, ≥ 3.3) : l'analyse va 25 % plus vite.
+RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
 
 require 'json'
 require 'optparse'
@@ -27,23 +34,29 @@ require 'claudel'
 
 out = nil
 corpora = []
+jobs = Claudel::Parallele.coeurs
+cache = nil
 OptionParser.new do |o|
   o.banner = 'Usage : normes_sons.rb -o SORTIE (--corpus GLOB | --liste FICHIER)…'
   o.on('-o', '--output PATH') { |v| out = v }
   o.on('--corpus GLOB') { |v| corpora << Dir[v] }
   o.on('--liste FICHIER') { |v| corpora << File.readlines(v, chomp: true).reject(&:empty?) }
+  o.on('--jobs N', Integer) { |v| jobs = v }
+  o.on('--analyses DOSSIER') { |v| cache = Claudel::CacheAnalyses.new(v) }
 end.parse!
 abort 'normes_sons.rb : -o et au moins un --corpus ou --liste requis' if out.nil? || corpora.empty?
 
 t_min = Claudel::Criteres::Insistances::DEFAUTS[:insistances][:t_min]
-poems = corpora.map do |files|
-  files.filter_map do |f|
+comptes = corpora.map do |files|
+  Claudel::Parallele.map(files, jobs: jobs) do |f|
     lines = File.readlines(f, chomp: true).map(&:strip).reject(&:empty?)
-    Claudel.analyser(lines) unless lines.empty?
-  end
+    next if lines.empty?
+
+    Claudel::Insistance::Normes.comptes(cache ? cache.analyser(lines) : Claudel.analyser(lines))
+  end.compact
 end
-normes = Claudel::Insistance::Normes.construire(poems, t_min: t_min)
+normes = Claudel::Insistance::Normes.construire_depuis_comptes(comptes, t_min: t_min)
 File.write(out, "#{JSON.pretty_generate(normes)}\n")
-puts "== normes des sons : #{poems.map(&:size).join(' + ')} poèmes -> #{out}"
+puts "== normes des sons : #{comptes.map(&:size).join(' + ')} poèmes -> #{out}"
 puts "  voyelles : #{normes[:voyelle].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"
 puts "  consonnes : #{normes[:consonne].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"

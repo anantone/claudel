@@ -4,6 +4,8 @@ require_relative '../phonemes'
 require_relative '../unites'
 require_relative '../positions'
 require_relative '../rime'
+require_relative '../racines'
+require_relative '../chaines'
 require_relative '../criteres'
 
 module Claudel
@@ -32,6 +34,12 @@ module Claudel
     #     valeur × proximité(d) × pénalité_mot
     # avec d = distance ABSOLUE en phones, proximité(d) = (d/(d+a))·e^(−d/λ).
     # Les syllabes de mots fonctionnels et les e caducs sont ignorés.
+    #
+    # Pénalité de mot : même mot, dérivé ou mot préfixé (Racines.meme_racine? :
+    # « armée »/« désarmée ») ; ces échos viennent de la racine, pas du son.
+    # Saturation (Chaines.saturer) : la k-ième paire d'une chaîne proche de
+    # même forme vaut ×k^(−saturation) ; la chaîne se rompt au-delà de
+    # 2·lambda phones : une forme qui revient de loin en loin ne sature pas.
     module Echos
       NOM = :echos
 
@@ -40,7 +48,8 @@ module Claudel
         proximite_a: 2.0, # proximité(d) = (d/(d+a)) · e^(−d/lambda)
         proximite_lambda: 40.0,
         penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
-        longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés
+        longueur_racine_min: 4, # préfixe commun >= 4, ou mot préfixé -> mots dérivés
+        saturation: 0.5, # k-ième paire d'une chaîne de même forme -> ×k^(−saturation) ; 0 = aucune
         ignorer_syllabes_fonctionnelles: true
       }.freeze
 
@@ -104,9 +113,7 @@ module Claudel
 
         # 1.0, ou penalite_mot si même mot ou mot dérivé.
         def facteur_mot(word1, word2, cfg)
-          return 1.0 unless Unites.identique_ou_derive?(word1, word2, cfg[:longueur_racine_min])
-
-          cfg[:penalite_mot]
+          Racines.meme_racine?(word1, word2, cfg[:longueur_racine_min]) ? cfg[:penalite_mot] : 1.0
         end
 
         # Occurrences d'écho de toutes les syllabes du poème (sauf e caducs,
@@ -153,7 +160,7 @@ module Claudel
           return nil if pairs.empty?
 
           value = Phonemes.de_syllabe(form).size.to_f
-          details = pairs.map { |a, b| detail_paire(a, b, valeur_echo(a, b, value), cfg) }
+          details = Chaines.saturer(pairs.map { |a, b| detail_paire(a, b, valeur_echo(a, b, value), cfg) }, cfg)
           repetition(:syllabe, form, value, sorted, details)
         end
 

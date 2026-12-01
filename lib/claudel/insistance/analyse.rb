@@ -35,16 +35,33 @@ module Claudel
 
       # Indices des positions de chaque fenêtre (une par vers, dans l'ordre).
       def fenetres
-        @fenetres ||= begin
-          by_verse = @emplacements.each_index.group_by { |i| @emplacements[i].vers }
-          by_verse.keys.sort.map { |v| fenetre(by_verse, v) }
-        end
+        @fenetres ||= vers_tries.map { |v| fenetre(v) }
       end
 
-      def fenetre(by_verse, verse)
-        own = by_verse[verse]
-        spill = [@cfg[:debord], ((@cfg[:fenetre_min] - own.size) / 2.0).ceil].max
-        by_verse.fetch(verse - 1, []).last(spill) + own + by_verse.fetch(verse + 1, []).first(spill)
+      def par_vers = @par_vers ||= @emplacements.each_index.group_by { |i| @emplacements[i].vers }
+
+      def vers_tries = par_vers.keys.sort
+
+      def fenetre(verse)
+        own = par_vers[verse]
+        spill = debord(own.size)
+        voisin(verse - 1).last(spill) + own + voisin(verse + 1).first(spill)
+      end
+
+      # Syllabes prises à chaque voisin : debord, plus pour atteindre fenetre_min.
+      def debord(taille) = [@cfg[:debord], ((@cfg[:fenetre_min] - taille) / 2.0).ceil].max
+
+      def voisin(verse) = par_vers.fetch(verse, [])
+
+      # Part de la fenêtre +indice+ : min(1, syllabes propres / pas_min). Une
+      # fenêtre par vers : des vers de 2 syllabes ouvraient chacun une fenêtre
+      # élargie à leurs voisins, et le même passage comptait plusieurs fois
+      # (« Que lire ? / Quelle ire ? / Qui leurre ? » : z +14, contre +4 pour
+      # le même texte en un vers). Avec cette part, pas_min syllables pèsent
+      # une fenêtre, quelle que soit leur coupe en vers.
+      def part(indice)
+        min = @cfg.fetch(:pas_min, 0).to_f
+        min.positive? ? [par_vers[vers_tries[indice]].size / min, 1.0].min : 1.0
       end
 
       # Insistances candidates d'une position dans toutes les fenêtres.
@@ -95,7 +112,7 @@ module Claudel
         kept.each { |c| c[:total] = 0.0 }
         kept.group_by { |c| c[:fenetre] }.each do |wi, cands|
           best = EMPLACEMENTS.keys.filter_map { |slot| meilleure_de(cands, slot) }
-          repartir(best, best.sum { |c| pondere(c) }, longueur(wi, best))
+          repartir(best, best.sum { |c| pondere(c) }, longueur(wi, best), part(wi))
         end
       end
 
@@ -107,10 +124,10 @@ module Claudel
 
       def pondere(cand) = cand[:s] * cand[:poids]
 
-      def repartir(best, sum, length)
+      def repartir(best, sum, length, share)
         mean, sd = @normes[:null].fetch(length.clamp(Normes::LONGUEURS.min, Normes::LONGUEURS.max))
         excess = sum - mean - (@cfg[:z0] * sd)
-        best.each { |c| c[:total] = excess * pondere(c) / sum } if excess.positive?
+        best.each { |c| c[:total] = share * excess * pondere(c) / sum } if excess.positive?
       end
 
       def en_insistance(cand)

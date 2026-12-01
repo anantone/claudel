@@ -29,7 +29,7 @@ module Claudel
   class << self
     USAGE = 'usage: claudel [--mode auto|classique|contemporain] [--registre soutenu|parle] ' \
             '[--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]... ' \
-            '[--calibration cal.json|reference | --calibrer cal.json] ' \
+            '[--calibration cal.json|reference | --calibrer cal.json [--jobs N]] [--analyses DOSSIER] ' \
             '<fichier...>'
 
     # Point d'entrée CLI. Une erreur sur un fichier (introuvable, illisible…)
@@ -63,10 +63,11 @@ module Claudel
     end
 
     # --calibrer : score le corpus (sans rapport par fichier) et enregistre
-    # moyenne / écart-type de la densité de chaque critère.
+    # moyenne / écart-type de la densité de chaque critère. Réparti sur
+    # --jobs processus (défaut : un par cœur) ; même résultat qu'en série.
     # @return [Integer] code de sortie
     def calibrer(opts)
-      results = opts[:files].filter_map { |f| score_fichier_protege(f, opts) }
+      results = scorer_corpus(opts)
       return 1 if results.empty?
 
       calibration = Calibration.ajuster(results, config: opts[:config])
@@ -163,8 +164,14 @@ module Claudel
     def definir_options_reglages(parser, opts)
       parser.on('--poids k=w,...') { |v| v.split(',').each { |pair| ajouter_reglage(opts, "poids_criteres.#{pair}") } }
       parser.on('--regler clé=valeur') { |v| ajouter_reglage(opts, v) }
+      definir_options_calibration(parser, opts)
+    end
+
+    def definir_options_calibration(parser, opts)
       parser.on('--calibrer FICHIER') { |v| opts[:calibrer] = v }
       parser.on('--calibration FICHIER') { |v| opts[:calibration] = v }
+      parser.on('--jobs N', Integer) { |v| opts[:jobs] = v }
+      parser.on('--analyses DOSSIER') { |v| opts[:analyses] = v }
     end
 
     # « a.b=1.5 » -> fusion profonde dans opts[:config] ({ a: { b: 1.5 } }).
@@ -198,13 +205,41 @@ module Claudel
       false
     end
 
+    # Densités des poèmes du corpus, réparties sur --jobs processus.
+    # @return [Array<ResultatScore>]
+    def scorer_corpus(opts)
+      Parallele.map(opts[:files], jobs: opts.fetch(:jobs, Parallele.coeurs)) do |f|
+        densites(score_fichier_protege(f, opts))
+      end.compact
+    end
+
     # Comme rapport_fichier, sans affichage (corpus de --calibrer).
     # @return [ResultatScore, false]
     def score_fichier_protege(path, opts)
-      Claudel.score(lire_poeme(path), mode: opts[:mode], config: opts[:config], registre: opts[:registre])
+      Claudel.score(poeme(path, opts), config: opts[:config])
     rescue StandardError => e
       warn "claudel: #{path} : #{e.message}"
       false
+    end
+
+    # Ce que la calibration garde d'un résultat (les densités) : léger à
+    # renvoyer d'un processus de calcul à l'autre. nil si le poème a échoué.
+    # @return [ResultatScore, nil]
+    def densites(result)
+      return nil unless result
+
+      criteres = result.criteres.transform_values { |d| { densite: d[:densite] } }
+      ResultatScore.new(score: result.score, total_phones: result.total_phones, vers: result.vers,
+                        criteres: criteres, calibre: result.calibre)
+    end
+
+    # Analyses d'un fichier, relues dans le cache --analyses s'il y en a un.
+    # @return [Array<Scansion::Accents::Analyse>]
+    def poeme(path, opts)
+      lines = lire_poeme(path)
+      return Claudel.analyser(lines, mode: opts[:mode], registre: opts[:registre]) unless opts[:analyses]
+
+      CacheAnalyses.new(opts[:analyses]).analyser(lines, mode: opts[:mode], registre: opts[:registre])
     end
 
     # @return [Array<String>] vers non vides du fichier
@@ -296,9 +331,16 @@ module Claudel
       from = pair[:premiere]
       to = pair[:seconde]
       format('    v%<v1>d@%<s1>d "%<w1>s" -> v%<v2>d@%<s2>d "%<w2>s" : ' \
-             'valeur %<val>.0f d=%<d>d prox=%<p>.3f mot×%<f>.1f contrib=%<c>.3f',
+             'valeur %<val>.0f d=%<d>d prox=%<p>.3f mot×%<f>.1f%<sat>s contrib=%<c>.3f',
              v1: from.vers, s1: from.debut, w1: from.mot, v2: to.vers, s2: to.debut, w2: to.mot, val: pair[:valeur],
-             d: pair[:distance], p: pair[:proximite], f: pair[:facteur_mot], c: pair[:contribution])
+             d: pair[:distance], p: pair[:proximite], f: pair[:facteur_mot], c: pair[:contribution],
+             sat: marque_saturation(pair))
+    end
+
+    # « sat×0.71 » pour une paire saturée (échos), sinon rien.
+    def marque_saturation(pair)
+      sat = pair[:saturation]
+      sat && sat < 1 ? format(' sat×%.2f', sat) : ''
     end
 
     def afficher_positionnel(reps)
@@ -308,17 +350,20 @@ module Claudel
     end
 
     def bloc_positionnel(rep)
-      head = format('  [rime %<forme>s] valeur %<valeur>d, %<count>d occ., total %<total>.3f',
-                    forme: rep.forme, valeur: rep.valeur, count: rep.occurrences.size, total: rep.total)
+      head = format('  [%<label>s %<forme>s] valeur %<valeur>d, %<count>d occ., total %<total>.3f',
+                    label: rep.pauvre ? 'rime pauvre' : 'rime', forme: rep.forme, valeur: rep.valeur,
+                    count: rep.occurrences.size, total: rep.total)
       ([head] + rep.paires.map { |pair| paire_positionnelle(pair) }).join("\n")
     end
 
     def paire_positionnelle(pair)
       from = pair[:premiere]
       to = pair[:seconde]
-      format('    v%<v1>d %<k1>s -> v%<v2>d %<k2>s : poids min %<w>.1f, Δv=%<dv>d prox=%<p>.3f, contrib=%<c>.3f',
+      format('    v%<v1>d %<k1>s -> v%<v2>d %<k2>s : ' \
+             'poids min %<w>.1f, Δv=%<dv>d prox=%<p>.3f mot×%<f>.1f, contrib=%<c>.3f',
              v1: from.vers, k1: from.classe, v2: to.vers, k2: to.classe,
-             w: pair[:poids], dv: pair[:ecart_vers], p: pair[:proximite], c: pair[:contribution])
+             w: pair[:poids], dv: pair[:ecart_vers], p: pair[:proximite], f: pair.fetch(:facteur_mot, 1.0),
+             c: pair[:contribution])
     end
   end
 end

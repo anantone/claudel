@@ -29,6 +29,15 @@ RSpec.describe Claudel::Criteres::Echos do
   # position, les syllabes 0 à 3 sont libres
   def vers(syllabes, mots) = fake_analysis(syllabes, mots)
 
+  it 'sature une chaîne proche de la même forme (préfixe « dé- » répété)' do
+    poem = [vers(%w[de ka de pu de mi de lo de], %w[dea ka deb pu dec mi ded lo dee])]
+    paires = described_class.expliquer(poem).find { |r| r.forme == 'de' }.paires
+    expect(paires.size).to eq(4) # 5 « de » proches : une seule chaîne
+    expect(paires.map { |p| p[:saturation] }).to eq([1, 2, 3, 4].map { |k| k**-0.5 })
+    sans = described_class.expliquer(poem, saturation: 0).find { |r| r.forme == 'de' }
+    expect(sans.total).to be > paires.sum { |p| p[:contribution] }
+  end
+
   it 'compte un écho de syllabes hors position : valeur × proximité en phones' do
     poem = [vers(%w[ʁa ko ʁa mi lu], %w[aa ko bb mi lu])]
     rep = described_class.expliquer(poem).find { |r| r.forme == 'ʁa' }
@@ -113,6 +122,22 @@ RSpec.describe Claudel::Criteres::Insistances do
   end
 end
 
+RSpec.describe Claudel::Racines do
+  it 'reconnaît un mot préfixé de même racine (jeu de dérivation), pas une rime' do
+    expect(Claudel::Racines.meme_racine?('armée', 'désarmée', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('passé', 'surpassé', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('Livre', 'délivrant', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('rosée', 'Arrosée', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('portée', 'Emportée', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('code', 'décodé', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('aimer', 'aimés', 4)).to be(true)
+    expect(Claudel::Racines.meme_racine?('rose', 'prose', 4)).to be(false) # une lettre : pas un préfixe
+    expect(Claudel::Racines.meme_racine?('séant', 'l’océan', 4)).to be(false)
+    expect(Claudel::Racines.meme_racine?('ancrée', 'encrée', 4)).to be(false) # homophones, pas dérivés
+    expect(Claudel::Racines.meme_racine?(nil, 'a', 4)).to be(false)
+  end
+end
+
 RSpec.describe Claudel::Unites do
   it 'détecte même mot et dérivés par préfixe commun' do
     expect(described_class.identique_ou_derive?('aimer', 'aimés', 4)).to be(true)
@@ -139,7 +164,7 @@ RSpec.describe Claudel::Criteres::Rimes do
     rhymes = { 'A' => 'bɛl', 'B' => 'ʁoz', 'C' => 'mɔʁ', 'D' => 'nɥi', 'E' => 'ʒuʁ' }
     scheme_poem = lambda do |scheme|
       scheme.delete(' ').chars.each_with_index.map do |letter, i|
-        fake_analysis(["k#{i}", "t#{i}", rhymes.fetch(letter)], ["mot#{i}a", "mot#{i}b", "mot#{i}c"])
+        fake_analysis(["k#{i}", "t#{i}", rhymes.fetch(letter)], ["a#{i}", "b#{i}", "c#{i}"])
       end
     end
 
@@ -180,7 +205,7 @@ RSpec.describe Claudel::Criteres::Rimes do
   end
 
   it 'compte la rime de fin de vers (poids 1.0) entre deux vers' do
-    poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo bel])]
+    poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo pel])]
     # fin de vers 'bɛl' dans les deux vers -> 1 paire, valeur 3 phones × min(1.0, 1.0)
     # césures (vers pairs -> milieu) : 'la' vs 'ʁɛ', formes différentes -> 0
     expect(described_class.score_brut(poem)).to be_within(0.001).of(3.0)
@@ -210,8 +235,29 @@ RSpec.describe Claudel::Criteres::Rimes do
       expect(rep.forme).to eq('le')
     end
 
-    it 'ne compte pas une rime pauvre, voyelle seule après des attaques différentes (« ami » / « fini »)' do
-      expect(rime.call(%w[a mi], [['ami', 0, 1]], %w[fi ni], [['fini', 0, 1]])).to be_nil
+    it 'compte une rime pauvre, voyelle seule en fin de vers (« ami » / « fini ») : valeur 1' do
+      rep = rime.call(%w[a mi], [['ami', 0, 1]], %w[fi ni], [['fini', 0, 1]])
+      expect(rep.pauvre).to be(true)
+      expect(rep.forme).to eq('i')
+      expect(rep.paires.first[:contribution]).to be_within(1e-9).of(1.0)
+    end
+
+    it 'rime pauvre : ni sur un schwa, ni avec valeur_rime_pauvre: nil' do
+      schwa = [analysis_words(%w[sɔ̃ bʁə], [['sombre', 0, 1]]), analysis_words(%w[ly mjɛ ʁə], [['lumière', 0, 2]])]
+      expect(described_class.expliquer(schwa).select(&:pauvre)).to be_empty
+      poem = [analysis_words(%w[a mi], [['ami', 0, 1]]), analysis_words(%w[fi ni], [['fini', 0, 1]])]
+      expect(described_class.score_brut(poem, valeur_rime_pauvre: nil)).to eq(0.0)
+    end
+
+    it 'rime pauvre : seulement en fin de vers, et pas en plus d’une rime de même forme' do
+      # « aimé » … « semé » riment en /me/ (2) ; « porté », entre les deux, rime pauvre avec chacun
+      poem = [analysis_words(%w[ɛ me], [['aimé', 0, 1]]), analysis_words(%w[pɔʁ te], [['porté', 0, 1]]),
+              analysis_words(%w[sə me], [['semé', 0, 1]])]
+      reps = described_class.expliquer(poem)
+      pauvre = reps.find(&:pauvre)
+      expect(pauvre.paires.map { |p| [p[:premiere].vers, p[:seconde].vers] }).to eq([[0, 1], [1, 2]])
+      expect(reps.find { |r| r.forme == 'me' }.total).to be_within(1e-9).of(2.0)
+      expect(pauvre.occurrences.map(&:classe)).to all(eq(:fin_de_vers))
     end
 
     it 'donne plus à une rime riche : « enchanté » / « chanté » (/ʃɑ̃te/) plutôt que « porté » (/te/)' do
@@ -224,17 +270,18 @@ RSpec.describe Claudel::Criteres::Rimes do
 
   it 'pondère la césure (0.7) sous la fin de vers et le groupe (0.4) sous la césure (vers classique)' do
     # vers de 3 syllabes (impair -> pas de césure), accent de mot ˌ en position 1
-    v = -> { fake_analysis(%w[la bɛl ʁo], %w[pa bel ro], accents_mots: [1]) }
-    poem = [v.call, v.call]
+    v = ->(mots) { fake_analysis(%w[la bɛl ʁo], mots, accents_mots: [1]) }
+    poem = [v.call(%w[pa bel ro]), v.call(%w[ta pel trop])]
     # fin de vers 'ʁo' : 2 phones × 1.0 = 2.0 ; groupe 'ɛl' (mot « bel » : 3 phones communs) × 0.4 = 1.2
     expect(described_class.score_brut(poem)).to be_within(0.001).of(3.2)
   end
 
   it 'en vers contemporain : pas de césure, fin de groupe à 0.7' do
-    v = -> { fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi], accents_mots: [1], regime: :contemporain) }
-    expect(Claudel::Positions.classes(v.call)).not_to have_value(:cesure)
+    v = ->(mots) { fake_analysis(%w[la bɛl ʁo zi], mots, accents_mots: [1], regime: :contemporain) }
+    expect(Claudel::Positions.classes(v.call(%w[pa bel ro zi]))).not_to have_value(:cesure)
     # fin de vers 'zi' : 2 × 1.0 ; groupe 'ɛl' : 3 × 0.7 = 2.1
-    expect(described_class.score_brut([v.call, v.call])).to be_within(0.001).of(4.1)
+    poem = [v.call(%w[pa bel ro zi]), v.call(%w[ta pel trop assis])]
+    expect(described_class.score_brut(poem)).to be_within(0.001).of(4.1)
   end
 
   it 'exige au moins 2 phones en position (pas de phone seul en fin de vers)' do
@@ -250,12 +297,22 @@ RSpec.describe Claudel::Criteres::Rimes do
     fw = [fake_analysis(%w[la lø], %w[pa le]), fake_analysis(%w[ʁo lø], %w[ʁo le])]
     # césures 'la'/'ʁo' différentes -> seule la rime finale 'lø' pourrait compter
     expect(described_class.score_brut(fw)).to eq(0.0) # 'lø' porté par « le » : ignoré
-    sans = described_class.score_brut(fw, ignorer_syllabes_fonctionnelles: false)
+    sans = described_class.score_brut(fw, ignorer_syllabes_fonctionnelles: false, penalite_mot: 1.0)
     expect(sans).to be_within(0.001).of(2.0) # rime lø : 2 phones × poids min 1.0
   end
 
+  it 'compte à peine un mot qui rime avec lui-même (refrain : « contact »/« contact »)' do
+    vers = ->(syl, mot) { analysis_words(syl, [[mot, 0, 1]]) }
+    same = [vers.call(%w[kɔ̃ takt], 'contact'), vers.call(%w[kɔ̃ takt], 'contact')]
+    other = [vers.call(%w[kɔ̃ takt], 'contact'), vers.call(%w[ɛ̃ takt], 'intact')]
+    pair = ->(poem) { described_class.expliquer(poem).find { |r| r.forme == 'akt' }.paires.first }
+    expect(pair.call(same)[:facteur_mot]).to eq(0.1)
+    expect(pair.call(other)[:facteur_mot]).to eq(1.0)
+    expect(pair.call(same)[:contribution]).to be < pair.call(other)[:contribution]
+  end
+
   it 'surcharger un seul poids de position conserve les autres (pas de crash)' do
-    poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo bel])]
+    poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo pel])]
     # la rime de fin de vers garde son poids par défaut 1.0
     expect(described_class.score_brut(poem, poids_positions: { cesure: 0.9 })).to be_within(0.001).of(3.0)
   end

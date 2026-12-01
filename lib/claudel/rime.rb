@@ -24,6 +24,28 @@ module Claudel
       phones_vers[[fin - min, 0].max...fin].join
     end
 
+    # Indices (en phones) du début de chaque syllabe d'un vers.
+    # @param phones_syl [Array<Array<String>>] phones de chaque syllabe
+    # @return [Array<Integer>]
+    def debuts_syllabes(phones_syl)
+      phones_syl.each_with_object([0]) { |ps, acc| acc << (acc.last + ps.size) }[0...-1]
+    end
+
+    # Voyelle finale d'une syllabe ouverte (qui finit par sa voyelle), pour
+    # les rimes pauvres (« aimé »/« pensé » : /e/) ; nil si la syllabe finit
+    # par une consonne, ou par un schwa (toutes les finales féminines
+    # rimeraient).
+    # @param phones_vers [Array<String>] phones du vers
+    # @param debut [Integer] indice du premier phone de la syllabe
+    # @param taille [Integer] nombre de phones de la syllabe
+    # @return [String, nil]
+    def voyelle_finale(phones_vers, debut, taille)
+      derniere = phones_vers[debut + taille - 1]
+      return nil if taille.zero? || derniere.nil? || derniere == 'ə' || !Phonemes.voyelle?(derniere)
+
+      derniere
+    end
+
     # Phones communs à la fin de deux suites : 4 pour « chanté »/« enchanté »
     # (/ʃɑ̃te/), 2 pour « chanté »/« porté » (/te/).
     # @param une [Array<String>]

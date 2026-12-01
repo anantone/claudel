@@ -159,6 +159,19 @@ RSpec.describe 'CLI' do
       expect(Claudel::Calibration.charger(cal).n).to eq(2)
     end
 
+    it '--calibrer donne la même calibration en série et réparti (--jobs), avec ou sans cache' do
+      serie = File.join(@dir, 'serie.json')
+      reparti = File.join(@dir, 'reparti.json')
+      analyses = File.join(@dir, 'analyses')
+      expect { Claudel.lancer(['--calibrer', serie, '--jobs', '1', *poems]) }.to output.to_stdout
+      2.times do # le second tour relit le cache
+        expect { Claudel.lancer(['--calibrer', reparti, '--jobs', '3', '--analyses', analyses, *poems]) }
+          .to output.to_stdout
+        expect(File.read(reparti)).to eq(File.read(serie))
+      end
+      expect(Dir[File.join(analyses, '*.marshal')].size).to eq(poems.size)
+    end
+
     it '--calibration affiche le score calibré et le z de chaque critère' do
       expect { Claudel.lancer(['--calibrer', cal, *poems]) }.to output.to_stdout
       expect { expect(Claudel.lancer(['--calibration', cal, poems.first])).to eq(0) }

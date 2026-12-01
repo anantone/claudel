@@ -14,7 +14,7 @@ module Claudel
       class << self
         # Normes chargées une fois par (fichier, t_min) ; loi nulle recalculée
         # si le fichier a été calculé pour un autre +t_min+.
-        # @return [Hash] { voyelle: {son => p}, consonne: {…}, null: {L => [moy, sd]} }
+        # @return [Hash] `{ voyelle: { son => p }, consonne: { … }, null: { L => [moy, sd] } }`
         def charger(cfg)
           path = cfg[:normes] || CHEMIN
           @cache ||= {}
@@ -27,9 +27,27 @@ module Claudel
         # @param corpora [Array<Array<Array<Scansion::Accents::Analyse>>>]
         # @return [Hash] prêt pour JSON (avec la loi nulle pour +t_min+)
         def construire(corpora, t_min:)
+          construire_depuis_comptes(corpora.map { |poems| poems.map { |poem| comptes(poem) } }, t_min: t_min)
+        end
+
+        # Comme +construire+, à partir des comptes de chaque poème (+comptes+) :
+        # ce que renvoient les processus de script/normes_sons.rb, plus léger
+        # que les analyses.
+        # @param corpora [Array<Array<Hash>>] par corpus, les comptes de ses poèmes
+        def construire_depuis_comptes(corpora, t_min:)
           normes = frequences(corpora)
           null = table_nulle(normes, t_min).transform_values { |ms| ms.map { |x| x.round(4) } }
           normes.merge(t_min: t_min, null: null)
+        end
+
+        # Comptes des sons d'un poème : { voyelle: { son => n }, consonne: { … },
+        # positions: nombre de positions (syllabes hors e caducs) }.
+        # @param poem [Array<Scansion::Accents::Analyse>]
+        # @return [Hash]
+        def comptes(poem)
+          emplacements = Insistance.emplacements(poem)
+          EMPLACEMENTS.to_h { |slot, field| [slot, emplacements.filter_map(&field).tally] }
+                      .merge(positions: emplacements.size)
         end
 
         # Loi nulle : moyenne et écart-type de (meilleure insistance de voyelle +
@@ -51,22 +69,25 @@ module Claudel
           normes.merge(null: null ? null.to_h { |len, ms| [len.to_i, ms] } : table_nulle(normes, t_min))
         end
 
+        # Fréquences moyennes des corpus à poids égaux ; dans un corpus, la part
+        # des positions de tout le corpus (et non la moyenne des poèmes).
         def frequences(corpora)
           freqs = EMPLACEMENTS.keys.to_h { |slot| [slot, Hash.new(0.0)] }
-          corpora.each do |poems|
-            ajouter_corpus(freqs, poems.flat_map do |poem|
-              Insistance.emplacements(poem)
-            end, corpora.size)
-          end
+          corpora.each { |comptes| ajouter_corpus(freqs, comptes, corpora.size) }
           freqs.transform_values { |h| h.sort_by { |_, p| -p }.to_h { |snd, p| [snd, p.round(6)] } }
         end
 
-        def ajouter_corpus(freqs, emplacements, n_corpora)
-          EMPLACEMENTS.each do |slot, field|
-            emplacements.filter_map(&field).tally.each do |snd, n|
-              freqs[slot][snd] += n.to_f / emplacements.size / n_corpora
-            end
+        def ajouter_corpus(freqs, comptes, n_corpora)
+          positions = comptes.sum { |c| c[:positions] }
+          EMPLACEMENTS.each_key do |slot|
+            somme(comptes, slot).each { |snd, n| freqs[slot][snd] += n.to_f / positions / n_corpora }
           end
+        end
+
+        # Comptes d'une position additionnés sur les poèmes (ordre de première
+        # apparition, comme un tally du corpus entier).
+        def somme(comptes, slot)
+          comptes.each_with_object(Hash.new(0)) { |c, acc| c[slot].each { |snd, n| acc[snd] += n } }
         end
 
         def score_fenetre_aleatoire(normes, len, t_min, rng)

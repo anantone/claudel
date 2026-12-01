@@ -96,13 +96,15 @@ réglages et de leur rôle :
 | Clé de config | Défaut | Rôle |
 |---|---|---|
 | `poids_criteres: { <critère>: w }` | rimes 1.0, echos 0.5, insistances 0.5, patterns_rythmiques 1.0 ; en vers contemporain, rimes 0.5 et echos 1.0 | poids relatif de chaque critère dans le score global : en vers classique, les rimes font la moitié des échos sonores, échos libres et insistances un quart chacun, et le rythme pèse autant que les rimes ; en vers contemporain, où la rime est rare, rimes et échos libres échangent leurs poids (le défaut suit le régime du poème ; un poids donné l'emporte) |
-| `insistances: { valeur:, debord:, fenetre_min:, alpha:, t_min:, z0:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 16 / 60 / 1.0 / 0.5 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min` ; poids de la norme du corpus (en syllabes) ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
+| `insistances: { valeur:, debord:, fenetre_min:, pas_min:, alpha:, t_min:, z0:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 16 / 8 / 60 / 1.0 / 0.5 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min` ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; poids de la norme du corpus (en syllabes) ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
 | `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité des échos `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
-| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4) |
+| `saturation` | 0.5 | échos : la k-ième paire d'une chaîne proche de même forme vaut ×k^(−saturation) (un préfixe répété devient un procédé) ; 0 = aucune |
+| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4 ; aux échos, aussi un mot préfixé : « armée »/« désarmée ») ; vaut aussi pour les rimes : un mot qui rime avec lui-même est une reprise, pas une rime |
 | `ignorer_syllabes_fonctionnelles` | true | ignore les rimes et échos portés par des mots fonctionnels |
 | `poids_positions: { fin_de_vers:, cesure:, groupe: }` | 1.0 / 0.7 / 0.4 | poids des positions en vers classique (rimes) |
 | `poids_positions_contemporain: { fin_de_vers:, groupe: }` | 1.0 / 0.7 | en vers contemporain : pas de césure, la fin de groupe en tient lieu |
 | `phones_min` | 2 | rime et écho = voyelle et ce qui suit, ≥ 2 phones |
+| `valeur_rime_pauvre` | 1.0 | rime pauvre (voyelle seule : « aimé »/« pensé », « ami »/« fini »), en fin de vers seulement, pas sur un e caduc ; `nil` ou 0 : ignorée |
 | `plateau_rime`, `lambda_rime` | 3, 4.0 | rimes : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `lambda_rime: nil` = pas de décroissance |
 | `bonus_vers`, `bonus_recurrence` | 1.0, 1.0 | poids du score de vers et de la récurrence de signature (patterns rythmiques) |
 
@@ -116,7 +118,7 @@ Claudel.score(lines, mode: :contemporain, config: {
 
 Claudel.score(lines, mode: :contemporain, config: {
   proximite_lambda: 60.0,        # décroissance de la proximité (échos)
-  penalite_mot: 0.05,            # pénalité même mot / mot dérivé (échos, insistances)
+  penalite_mot: 0.05,            # pénalité même mot / mot dérivé (rimes, échos, insistances)
   poids_positions: { fin_de_vers: 1.0, cesure: 0.8, groupe: 0.6 } # rimes, vers classique
 })
 ```
@@ -144,17 +146,17 @@ claudel --calibration cal.json poeme.txt     # score calibré
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.426
-  rimes                    poids  1.0  brut    18.189  densité 0.05365  z +0.13
-  echos                    poids  0.5  brut    11.490  densité 0.03389  z +1.38
-  insistances              poids  0.5  brut     2.835  densité 0.00836  z -0.13
+score de densité phonétique (calibré, en écarts-types) : +0.746
+  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.41
+  echos                    poids  1.0  brut    11.490  densité 0.03389  z +1.45
+  insistances              poids  0.5  brut     2.817  densité 0.00831  z +0.12
   patterns_rythmiques      poids  1.0  brut    29.000  densité 0.08555  z +0.53
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.426
+Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.746
 ```
 
 #### Calibrations d'exemple livrées
@@ -171,7 +173,7 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.66) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.77) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
 ```sh
@@ -195,8 +197,16 @@ vides ignorées) ; le rapport affiche le score global et le détail par critère
 claudel --version | --help
 claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
         [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]...
-        [--calibration cal.json|reference | --calibrer cal.json] <fichier...>
+        [--calibration cal.json|reference | --calibrer cal.json [--jobs N]]
+        [--analyses DOSSIER] <fichier...>
 ```
+
+`--calibrer` répartit les poèmes sur tous les cœurs (`--jobs N` pour en
+choisir le nombre, `--jobs 1` en série) ; le résultat est le même qu'en série.
+`--analyses DOSSIER` garde les analyses de scansion dans ce dossier et les y
+relit : utile pour enchaîner `script/normes_sons.rb --analyses DOSSIER` et
+plusieurs `--calibrer` sur les mêmes poèmes. La clé est le texte et la version
+de scansion, pas son code : videz le dossier après un changement de scansion.
 
 `--registre parle` lit un poème contemporain au ton de la conversation : les e
 caducs y tombent davantage (règle 1.2 c de scansion ; `soutenu` par défaut).
@@ -258,7 +268,7 @@ score de densité phonétique : 0.05344
 
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
-| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (rime riche > suffisante) ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
+| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
 | Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou première consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
 | Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers | 1.0 |

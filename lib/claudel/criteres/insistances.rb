@@ -22,8 +22,9 @@ module Claudel
         # minimale d'une insistance ; z0 = écarts-types de la loi nulle
         # retranchés ; poids d'occurrence 1 + poids_accent (accent) +
         # poids_initiale (début de mot) ; normes = fichier de normes (défaut
-        # data/normes_sons.json)
-        insistances: { valeur: 4.0, debord: 3, fenetre_min: 16, alpha: 60.0, t_min: 1.0, z0: 0.5,
+        # data/normes_sons.json) ; pas_min = longueur de vers (en syllabes)
+        # sous laquelle la fenêtre ne compte qu'en partie (syllabes / pas_min)
+        insistances: { valeur: 4.0, debord: 3, fenetre_min: 16, pas_min: 8, alpha: 60.0, t_min: 1.0, z0: 0.5,
                        poids_accent: 0.5, poids_initiale: 0.5, penalite_mot_fonctionnel: false, normes: nil },
         penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
         longueur_racine_min: 4

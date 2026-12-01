@@ -79,7 +79,7 @@ RSpec.describe 'expliquer (rapport détaillé des répétitions)' do
   end
 
   it 'Rimes.expliquer : paires avec classe de position et poids retenu' do
-    rhyme_poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo bel])]
+    rhyme_poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo pel])]
     reps = Claudel::Criteres::Rimes.expliquer(rhyme_poem)
     expect(reps.size).to eq(1)
     expect(reps.first.forme).to eq('ɛl')

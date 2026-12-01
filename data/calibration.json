@@ -1,20 +1,20 @@
 {
   "stats": {
     "rimes": {
-      "moyenne": 0.04878269144773088,
-      "ecart_type": 0.038313598348920466
+      "moyenne": 0.03681686911346905,
+      "ecart_type": 0.023342839291078634
     },
     "echos": {
-      "moyenne": 0.01769400581685882,
-      "ecart_type": 0.011732573395125331
+      "moyenne": 0.015512845134851376,
+      "ecart_type": 0.009259729544414924
     },
     "insistances": {
-      "moyenne": 0.010784947203334954,
-      "ecart_type": 0.018217938378349383
+      "moyenne": 0.007051534337030328,
+      "ecart_type": 0.010843995775812954
     },
     "patterns_rythmiques": {
-      "moyenne": 0.0709904824969051,
-      "ecart_type": 0.027622923698058195
+      "moyenne": 0.0709883572847654,
+      "ecart_type": 0.027562885159958018
     }
   },
   "n": 4428,
@@ -29,17 +29,20 @@
       "groupe": 0.7
     },
     "phones_min": 2,
+    "valeur_rime_pauvre": 1.0,
     "ignorer_syllabes_fonctionnelles": true,
+    "penalite_mot": 0.1,
+    "longueur_racine_min": 4,
     "plateau_rime": 3,
     "lambda_rime": 4.0,
     "proximite_a": 2.0,
     "proximite_lambda": 40.0,
-    "penalite_mot": 0.1,
-    "longueur_racine_min": 4,
+    "saturation": 0.5,
     "insistances": {
       "valeur": 4.0,
       "debord": 3,
       "fenetre_min": 16,
+      "pas_min": 8,
       "alpha": 60.0,
       "t_min": 1.0,
       "z0": 0.5,

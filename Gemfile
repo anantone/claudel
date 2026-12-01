@@ -11,4 +11,5 @@ group :development do
   gem 'rake', '~> 13.0'
   gem 'rspec', '~> 3.13'
   gem 'rubocop', '~> 1.92', require: false
+  gem 'yard', '~> 0.9', require: false
 end

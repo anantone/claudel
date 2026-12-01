@@ -22,7 +22,10 @@ require_relative 'unites'
 #    dépendent pas des décisions d'e caduc. « le », « de », « re- » oui.
 # 2. FENÊTRE : chaque vers, avec la fin du précédent et le début du suivant
 #    (+debord+ syllabes de chaque côté), élargie à +fenetre_min+ syllabes pour
-#    les vers courts.
+#    les vers courts. Ces fenêtres se recouvrent quand les vers sont courts :
+#    l'excédent d'une fenêtre est multiplié par min(1, syllabes du vers /
+#    +pas_min+), si bien que le score suit la longueur du texte, pas sa coupe
+#    en vers.
 # 3. SURPRISE d'une suite de k occurrences d'un son sur une étendue de n
 #    syllabes : −log10 P(X >= k), X ~ Binomiale(n, p), où p est la fréquence
 #    du son à cette position dans la norme du corpus (mixte), rapprochée de
