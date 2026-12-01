@@ -20,7 +20,9 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.1
-- le gem **scansion** (`~> 4.0`), qui phonétise via espeak-ng
+- le gem **scansion** 4.0 ou plus récent en 4.x (`~> 4.0`) : claudel 0.2
+  emploie ses noms français (`analyser_lignes`, `Analyse`…), absents des
+  versions 3 ; scansion phonétise via espeak-ng
   (gem `phonemizer_ffi`) — espeak-ng doit donc être installé sur le système
 
 ```sh
@@ -256,7 +258,7 @@ score de densité phonétique : 0.05344
 
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
-| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (rime riche > suffisante) ; fin de vers 1.0 ; en vers classique, césure 0.7 (vers pair : milieu) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 |
+| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (rime riche > suffisante) ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 |
 | Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** et e caducs (« alouet-tes ») ignorées | 0.5 |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou première consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
 | Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers | 1.0 |

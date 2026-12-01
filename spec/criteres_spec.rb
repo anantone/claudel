@@ -274,11 +274,38 @@ RSpec.describe Claudel::Criteres::Rimes do
     expect(Claudel.score(poem).score).to be >= 0.0
   end
 
-  it 'attribue une césure au milieu d’un vers de longueur paire' do
-    analysis = fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi])
-    expect(Claudel::Positions.classes(analysis)[1]).to eq(:cesure)
-    odd = fake_analysis(%w[la bɛl ʁo], %w[pa bel ro])
-    expect(Claudel::Positions.classes(odd)).not_to have_key(1)
+  describe 'césure (vers classique)' do
+    syl12 = %w[a b c d e f g h i j k l].map { "#{_1}a" }
+    mots12 = %w[a b c d e f g h i j k l].map { "m#{_1}" }
+
+    it 'à la 6e syllabe de l’alexandrin quand un groupe s’y arrête' do
+      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]])
+      expect(Claudel::Positions.classes(v)[5]).to eq(:cesure)
+    end
+
+    it 'pas de césure quand un groupe la traverse (ni dans un mot)' do
+      traversee = fake_analysis(syl12, mots12, groupes: [[0, 3, 3], [4, 11, 11]])
+      expect(Claudel::Positions.classes(traversee)).not_to have_value(:cesure)
+      dans_un_mot = analysis_words(syl12, [['avant', 0, 4], ['lentement', 5, 7], ['apres', 8, 11]])
+      expect(Claudel::Positions.classes(dans_un_mot)).not_to have_value(:cesure)
+    end
+
+    it 'à la 4e syllabe de l’octosyllabe quand un groupe s’y arrête' do
+      v = fake_analysis(syl12.first(8), mots12.first(8), groupes: [[0, 3, 3], [4, 7, 7]])
+      expect(Claudel::Positions.classes(v)[3]).to eq(:cesure)
+    end
+
+    it 'aucune césure hors de l’alexandrin et de l’octosyllabe (ex. 4 ou 10 syllabes)' do
+      quatre = fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
+      expect(Claudel::Positions.classes(quatre)).not_to have_value(:cesure)
+      dix = fake_analysis(syl12.first(10), mots12.first(10), groupes: [[0, 4, 4], [5, 9, 9]])
+      expect(Claudel::Positions.classes(dix)).not_to have_value(:cesure)
+    end
+
+    it 'aucune césure en vers contemporain' do
+      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]], regime: :contemporain)
+      expect(Claudel::Positions.classes(v)).not_to have_value(:cesure)
+    end
   end
 end
 

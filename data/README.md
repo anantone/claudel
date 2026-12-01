@@ -10,7 +10,7 @@ faites la vôtre.
 |---|---|---|---|---|---|---|
 | `calibration.json` | **contemporaine** : trois revues en ligne (2012–2026) | 4 428 poèmes, 1 412 auteurs | 0.0488 ± 0.0383 | 0.0177 ± 0.0117 | 0.0108 ± 0.0182 | 0.0710 ± 0.0276 |
 | `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), Wikisource | 304 poèmes, 17 auteurs | 0.0720 ± 0.0336 | 0.0162 ± 0.0080 | 0.0111 ± 0.0121 | 0.0831 ± 0.0273 |
-| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.) | 3 658 poèmes, 136 auteurs | 0.0806 ± 0.0344 | 0.0183 ± 0.0078 | 0.0102 ± 0.0159 | 0.0725 ± 0.0262 |
+| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.) | 3 658 poèmes, 136 auteurs | 0.0794 ± 0.0339 | 0.0185 ± 0.0079 | 0.0102 ± 0.0159 | 0.0725 ± 0.0262 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).

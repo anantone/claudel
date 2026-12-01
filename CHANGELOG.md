@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.3.0 (2026-12-01)
+
+- **Césure : celle de scansion, et seulement si un groupe s'y arrête.** La position « césure » des rimes (poids 0.7, vers classique) tombait au milieu de tout vers de longueur paire, quels que soient ses mots et ses groupes. Elle suit désormais `Scansion::Accents::CESURES` (après la 6e syllabe de l'alexandrin, la 4e de l'octosyllabe ; aucune ailleurs : décasyllabe, hexasyllabe…) et ne compte que si un groupe rythmique y finit : une césure traversée par un groupe ou tombée au milieu d'un mot n'est pas une position forte (la syllabe reste une fin de groupe si un groupe y finit, sinon rien). Calibrations livrées régénérées.
+
 ## 0.2.0 (2026-11-30)
 
 - **Documentation recentrée sur l'utilisateur.** Les notes de conception (`docs/`), la fabrication des calibrations et la tâche `rake calibrations`, qui ne servaient qu'avec les corpus de développement, ne sont plus dans le gem. `data/README.md` dit seulement quels corpus sont derrière chaque calibration. `script/normes_sons.rb` est désormais livré, avec `script/split_corpus.rb`, pour faire ses propres normes des sons.

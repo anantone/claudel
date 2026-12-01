@@ -12,9 +12,11 @@ module Claudel
     module_function
 
     # Classe de chaque position remarquable d'un vers :
-    # fin de vers (toujours), césure (vers classique de longueur paire ->
-    # milieu, comme indice_cesure en 8/12 ; pas de césure en vers
-    # contemporain), fins de groupes ˈ et ˌ.
+    # fin de vers (toujours), césure (vers classique seulement, à la place que
+    # lui donne scansion : 6//6 de l'alexandrin, 4//4 de l'octosyllabe — et
+    # seulement si un groupe rythmique s'y arrête : une césure traversée par
+    # un groupe ou tombée dans un mot n'est pas une position forte), fins de
+    # groupes ˈ et ˌ.
     # Priorité : fin de vers > césure > groupe.
     # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => Symbol}] indice de syllabe -> classe
@@ -23,16 +25,23 @@ module Claudel
       return {} if n.zero? # vers sans syllabes (ex. « _13/11/2008_ » mal phonétisé)
 
       classes = { n - 1 => :fin_de_vers }
-      ajouter_cesure(classes, n) unless analysis.respond_to?(:regime) && analysis.regime == :contemporain
+      ajouter_cesure(classes, analysis) unless analysis.respond_to?(:regime) && analysis.regime == :contemporain
       ajouter_fins_de_groupe(classes, analysis)
       classes
     end
 
-    def ajouter_cesure(classes, size)
-      return unless size.even? && size >= 2
+    def ajouter_cesure(classes, analysis)
+      size = analysis.syllabes.size
+      caesura = Scansion::Accents::CESURES[size]
+      return if caesura.nil? || caesura == size - 1
+      return unless fin_de_groupe?(analysis, caesura)
 
-      caesura = (size / 2) - 1
-      classes[caesura] = :cesure if caesura != size - 1
+      classes[caesura] = :cesure
+    end
+
+    # Un groupe rythmique finit-il sur la syllabe d'indice +syllabe+ ?
+    def fin_de_groupe?(analysis, syllabe)
+      analysis.groupes.to_a.any? { |g| g.tokens.reverse.find(&:fin)&.fin == syllabe }
     end
 
     def ajouter_fins_de_groupe(classes, analysis)
