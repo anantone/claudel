@@ -6,7 +6,7 @@
 # Chaque critère est un module enregistré ici, exposant :
 #   .cle                     -> Symbol (clé de configuration ; pas .name,
 #                               qui doit rester le nom du module Ruby)
-#   .poids_par_defaut          -> poids par défaut
+#   .poids_par_defaut(regime)  -> poids par défaut (selon le régime du poème)
 #   .score_brut(poem, config) -> score BRUT (non normalisé)
 # Le poids effectif se règle via config[:poids_criteres][cle] : ajouter un critère
 # ou modifier les pondérations ne demande AUCUN changement de code (notes §5).

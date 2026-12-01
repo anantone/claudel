@@ -70,7 +70,10 @@ module Claudel
       class << self
         def cle = NOM
 
-        def poids_par_defaut = 1.0
+        # 1.0 ; 0.5 en vers contemporain, où les échos libres prennent la
+        # place des rimes (poids 1.0)
+        # @param regime [Symbol, nil] :classique, :contemporain (nil : classique)
+        def poids_par_defaut(regime = nil) = regime == :contemporain ? 0.5 : 1.0
 
         # Score brut = somme des contributions de toutes les répétitions.
         # @param poem [Array<Scansion::Accents::Analyse>]

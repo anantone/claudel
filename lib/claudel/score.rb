@@ -55,13 +55,20 @@ module Claudel
     # @return [Hash{Symbol => Hash}]
     def details_criteres(poem, total_phones, config)
       weights = config[:poids_criteres] || {}
+      regime = regime_du_poeme(poem)
       Criteres.tous.to_h do |criterion|
         reps = criterion.respond_to?(:expliquer) ? criterion.expliquer(poem, config) : nil
         raw = reps ? reps.sum(&:total) : criterion.score_brut(poem, config)
-        weight = weights.fetch(criterion.cle, criterion.poids_par_defaut)
+        weight = weights.fetch(criterion.cle, criterion.poids_par_defaut(regime))
         density = total_phones.positive? ? raw / total_phones : 0.0
         [criterion.cle, { brut: raw, densite: density, poids: weight, repetitions: reps, centre_reduit: nil }]
       end
+    end
+
+    # Régime du poème (celui de ses vers, que scansion résout pour tout le
+    # poème) : :contemporain ou :classique ; nil si inconnu.
+    def regime_du_poeme(poem)
+      poem.find { |analysis| analysis.respond_to?(:regime) && analysis.regime }&.regime
     end
 
     # Ajoute à chaque critère sa densité centrée réduite (+centre_reduit+).

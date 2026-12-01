@@ -33,7 +33,7 @@ module Claudel
         def cle = NOM
 
         # Un quart des échos, comme les échos libres (voir Echos).
-        def poids_par_defaut = 0.5
+        def poids_par_defaut(_regime = nil) = 0.5
 
         # @return [Float]
         def score_brut(poem, config = {})

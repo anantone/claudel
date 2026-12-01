@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.4.0 (2026-12-01)
+
+- **Poids par défaut selon le régime.** En vers contemporain, rimes et échos de syllabes échangent leurs poids : `:rimes` 0.5, `:echos` 1.0 (insistances 0.5 et rythme 1.0 inchangés). La rime y est rare ; ce sont les échos libres qui font l'essentiel du son. Le vers classique garde rimes 1.0 et échos 0.5. Le défaut suit le régime du poème (`Analyse#regime`) ; un poids passé dans `config[:poids_criteres]` (ou `--poids`) l'emporte. `poids_par_defaut` d'un critère prend désormais le régime en argument. Les calibrations ne changent pas : les poids ne servent qu'à combiner les critères.
+
 ## 0.3.0 (2026-12-01)
 
 - **Césure : celle de scansion, et seulement si un groupe s'y arrête.** La position « césure » des rimes (poids 0.7, vers classique) tombait au milieu de tout vers de longueur paire, quels que soient ses mots et ses groupes. Elle suit désormais `Scansion::Accents::CESURES` (après la 6e syllabe de l'alexandrin, la 4e de l'octosyllabe ; aucune ailleurs : décasyllabe, hexasyllabe…) et ne compte que si un groupe rythmique y finit : une césure traversée par un groupe ou tombée au milieu d'un mot n'est pas une position forte (la syllabe reste une fin de groupe si un groupe y finit, sinon rien). Calibrations livrées régénérées.

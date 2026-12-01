@@ -16,6 +16,27 @@ RSpec.describe Claudel do
     expect(result.score).to be >= 0.0
   end
 
+  describe 'poids par défaut selon le régime du poème' do
+    def poids(regime, config = {})
+      poeme = Array.new(2) { fake_analysis(%w[la bɛl], %w[pa bel], regime: regime) }
+      described_class.score(poeme, config: config).criteres.transform_values { _1[:poids] }
+    end
+
+    it 'vers classique (ou inconnu) : rimes 1.0, échos 0.5' do
+      attendu = { rimes: 1.0, echos: 0.5, insistances: 0.5, patterns_rythmiques: 1.0 }
+      expect(poids(:classique)).to eq(attendu)
+      expect(poids(nil)).to eq(attendu)
+    end
+
+    it 'vers contemporain : rimes 0.5, échos 1.0 (les autres inchangés)' do
+      expect(poids(:contemporain)).to eq(rimes: 0.5, echos: 1.0, insistances: 0.5, patterns_rythmiques: 1.0)
+    end
+
+    it 'un poids donné en config l’emporte sur le défaut du régime' do
+      expect(poids(:contemporain, poids_criteres: { rimes: 2.0 })[:rimes]).to eq(2.0)
+    end
+  end
+
   it 'respecte les poids passés en config (poids 0 -> critère exclu)' do
     config = { poids_criteres: { rimes: 0.0, echos: 0.0, insistances: 0.0, patterns_rythmiques: 0.0 } }
     expect(described_class.score(poem, config: config).score).to eq(0.0)

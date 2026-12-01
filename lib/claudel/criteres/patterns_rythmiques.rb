@@ -20,7 +20,7 @@ module Claudel
       class << self
         def cle = NOM
 
-        def poids_par_defaut = 1.0
+        def poids_par_defaut(_regime = nil) = 1.0
 
         # @param poem [Array<Scansion::Accents::Analyse>]
         # @param config [Hash] surcharges de DEFAUTS

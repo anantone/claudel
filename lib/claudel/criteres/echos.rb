@@ -72,7 +72,10 @@ module Claudel
 
         # La moitié du poids des rimes (et de celui du rythme) : les rimes
         # font la moitié des échos, échos libres et insistances un quart chacun.
-        def poids_par_defaut = 0.5
+        # En vers contemporain, rimes et échos libres échangent leurs poids : la
+        # rime y est rare, les échos de syllabes font l'essentiel du son.
+        # @param regime [Symbol, nil] :classique, :contemporain (nil : classique)
+        def poids_par_defaut(regime = nil) = regime == :contemporain ? 1.0 : 0.5
 
         # @return [Float]
         def score_brut(poem, config = {})
