@@ -40,8 +40,9 @@ module Claudel
     end
 
     # Un groupe rythmique finit-il sur la syllabe d'indice +syllabe+ ?
+    # (Groupe#fin : coupe d'une lecture imposée comprise, « ˈlɛ |-sə »)
     def fin_de_groupe?(analysis, syllabe)
-      analysis.groupes.to_a.any? { |g| g.tokens.reverse.find(&:fin)&.fin == syllabe }
+      analysis.groupes.to_a.any? { |g| g.fin == syllabe }
     end
 
     def ajouter_fins_de_groupe(classes, analysis)
