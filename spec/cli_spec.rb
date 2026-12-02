@@ -131,7 +131,7 @@ RSpec.describe 'CLI' do
       f.puts 'la mort du substance' # rime approximative en fin de vers
       f.flush
       expect { Claudel.lancer(['--repetitions', f.path]) }
-        .to output(/rimes et rimes internes.*échos.*insistances.*signatures rythmiques/m).to_stdout
+        .to output(/rimes et rimes internes.*échos.*insistances.*patterns rythmiques.*apport par vers/m).to_stdout
     end
   end
 

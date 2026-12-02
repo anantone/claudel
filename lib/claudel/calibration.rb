@@ -14,6 +14,15 @@ require 'json'
 # si bien qu'un poids de 1.0 a le même sens pour tous les critères, et que le
 # score se lit en écarts-types : 0 = poème moyen du corpus, > 0 = plus dense.
 #
+# Pour la LECTURE, une calibration retient aussi les centiles de chaque
+# densité (+centiles+ : 101 valeurs, du minimum au maximum du corpus) et ceux
+# du score combiné aux poids par défaut (+centiles_score+) : certaines
+# densités sont très asymétriques (insistances : écart-type plus grand que la
+# moyenne, beaucoup de poèmes à 0), si bien qu'un z ne dit pas la même chose
+# d'un critère à l'autre ; « plus dense que 85 % du corpus » si. Les centiles
+# ne servent qu'à l'affichage : le score combine toujours des z. Une
+# calibration sans centiles (antérieure à claudel 0.6) reste valable.
+#
 # Les densités dépendent des réglages des critères (proximite_lambda, etc.) :
 # la calibration enregistre ceux utilisés (+reglages+) pour pouvoir signaler
 # une calibration appliquée avec d'autres réglages.
@@ -21,10 +30,13 @@ require 'json'
 
 module Claudel
   # Statistiques de calibration (voir en-tête).
-  # - +stats+    : { critère => { moyenne:, ecart_type: } }
+  # - +stats+    : { critère => { moyenne:, ecart_type:, centiles: } }
+  #                (+centiles+ absent des calibrations d'avant claudel 0.6)
   # - +n+        : nombre de poèmes du corpus
   # - +reglages+ : réglages des critères au moment de la calibration
-  Calibration = Struct.new(:stats, :n, :reglages, keyword_init: true)
+  # - +centiles_score+ : centiles du score calibré des poèmes du corpus, chacun
+  #                aux poids par défaut de son régime (nil si absents)
+  Calibration = Struct.new(:stats, :n, :reglages, :centiles_score, keyword_init: true)
 
   class Calibration
     # Clés de config qui ne changent pas les densités (exclues de +reglages+).
@@ -51,22 +63,61 @@ module Claudel
         results = results.select { |r| r.total_phones.positive? }
         raise ArgumentError, 'calibration : corpus vide' if results.empty?
 
-        new(stats: stats_densite(results), n: results.size, reglages: reglages_de(config))
+        cal = new(stats: stats_densite(results), n: results.size, reglages: reglages_de(config))
+        # avec --poids, les scores du corpus ne sont pas aux poids par défaut
+        cal.centiles_score = centiles(results.map { |r| cal.score_par_defaut(r) }) unless config[:poids_criteres]
+        cal
       end
 
-      # @return [Hash{Symbol => Hash}] { critère => { moyenne:, ecart_type: } }
+      # @return [Hash{Symbol => Hash}] { critère => { moyenne:, ecart_type:, centiles: } }
       def stats_densite(results)
         results.first.criteres.keys.to_h do |key|
           values = results.map { |r| r.criteres[key][:densite] }
-          [key, { moyenne: moyenne(values), ecart_type: ecart_type(values) }]
+          [key, { moyenne: moyenne(values), ecart_type: ecart_type(values), centiles: centiles(values) }]
         end
+      end
+
+      # Centiles 0 à 100 de +values+ (interpolation linéaire entre les rangs),
+      # arrondis à 6 chiffres significatifs.
+      # @return [Array<Float>] 101 valeurs croissantes
+      def centiles(values)
+        sorted = values.sort
+        (0..100).map { |p| arrondi(quantile(sorted, p / 100.0)) }
+      end
+
+      # Quantile +part+ (0 à 1) d'une liste triée, interpolé entre les rangs.
+      def quantile(sorted, part)
+        h = (sorted.size - 1) * part
+        lo = h.floor
+        return sorted[lo] if lo >= sorted.size - 1
+
+        sorted[lo] + ((h - lo) * (sorted[lo + 1] - sorted[lo]))
+      end
+
+      # 6 chiffres significatifs (fichiers lisibles).
+      def arrondi(value) = value.zero? ? 0.0 : value.round(5 - Math.log10(value.abs).floor)
+
+      # Rang centile de +value+ parmi des centiles (voir .centiles) : part du
+      # corpus, en %, sous +value+ ; une valeur partagée par plusieurs centiles
+      # (beaucoup de poèmes à 0) prend le milieu de leur plage.
+      # @return [Float] entre 0 et 100
+      def rang_centile(cents, value)
+        return 0.0 if value < cents.first
+        return 100.0 if value > cents.last
+
+        bas = cents.index { |v| v >= value }
+        haut = cents.rindex { |v| v <= value }
+        return (bas + haut) / 2.0 if bas <= haut
+
+        haut + ((value - cents[haut]) / (cents[bas] - cents[haut]))
       end
 
       # @param path [String] fichier JSON écrit par #save
       # @return [Calibration]
       def charger(path)
         data = JSON.parse(File.read(path), symbolize_names: true)
-        new(stats: data.fetch(:stats), n: data.fetch(:n), reglages: data.fetch(:reglages, {}))
+        new(stats: data.fetch(:stats), n: data.fetch(:n), reglages: data.fetch(:reglages, {}),
+            centiles_score: data[:centiles_score])
       rescue KeyError, JSON::ParserError => e
         raise ArgumentError, "calibration invalide (#{path}) : #{e.message}"
       end
@@ -102,6 +153,33 @@ module Claudel
       stat[:ecart_type].positive? ? (density - stat[:moyenne]) / stat[:ecart_type] : 0.0
     end
 
+    # Écart-type de la densité d'un critère sur le corpus (0.0 si absent).
+    def ecart_type(key) = stats.dig(key, :ecart_type).to_f
+
+    # Rang centile d'une densité dans le corpus (0 à 100) ; nil sans centiles.
+    # @return [Float, nil]
+    def centile(key, density)
+      cents = stats.dig(key, :centiles)
+      cents && Calibration.rang_centile(cents, density)
+    end
+
+    # Rang centile d'un score calibré aux poids par défaut ; nil sans centiles.
+    # @return [Float, nil]
+    def centile_score(score)
+      centiles_score && Calibration.rang_centile(centiles_score, score)
+    end
+
+    # Score calibré d'un résultat NON calibré, aux poids par défaut de son
+    # régime (ceux de +result+ quand le corpus a été scoré sans --poids).
+    # @param result [ResultatScore]
+    # @return [Float]
+    def score_par_defaut(result)
+      total = result.criteres.values.sum { |d| d[:poids] }
+      return 0.0 unless total.positive?
+
+      result.criteres.sum { |key, d| d[:poids] * centrer_reduire(key, d[:densite]) } / total
+    end
+
     # @return [Boolean] +config+ a les mêmes réglages de critères que la calibration
     def correspond?(config)
       Calibration.reglages_de(config) == reglages
@@ -109,7 +187,7 @@ module Claudel
 
     # @param path [String]
     def sauvegarder(path)
-      File.write(path, "#{JSON.pretty_generate(to_h)}\n")
+      File.write(path, "#{JSON.pretty_generate(to_h.compact)}\n")
     end
   end
 end

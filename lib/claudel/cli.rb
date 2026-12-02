@@ -228,7 +228,8 @@ module Claudel
     def densites(result)
       return nil unless result
 
-      criteres = result.criteres.transform_values { |d| { densite: d[:densite] } }
+      # le poids sert aux centiles du score (Calibration#score_par_defaut)
+      criteres = result.criteres.transform_values { |d| { densite: d[:densite], poids: d[:poids] } }
       ResultatScore.new(score: result.score, total_phones: result.total_phones, vers: result.vers,
                         criteres: criteres, calibre: result.calibre)
     end
@@ -272,13 +273,20 @@ module Claudel
     def ligne_score(result)
       return format('score de densité phonétique : %<score>.5f', score: result.score) unless result.calibre
 
-      format('score de densité phonétique (calibré, en écarts-types) : %<score>+.3f', score: result.score)
+      line = format('score de densité phonétique (calibré, en écarts-types) : %<score>+.3f', score: result.score)
+      result.centile ? "#{line}  (#{texte_centile(result.centile)})" : line
     end
 
     def ligne_critere(name, detail)
       line = format('  %<name>-24s poids %<poids>4.1f  brut %<brut>9.3f  densité %<densite>.5f',
                     name: name, poids: detail[:poids], brut: detail[:brut], densite: detail[:densite])
-      detail[:centre_reduit] ? format('%<line>s  z %<z>+.2f', line: line, z: detail[:centre_reduit]) : line
+      line = format('%<line>s  z %<z>+.2f', line: line, z: detail[:centre_reduit]) if detail[:centre_reduit]
+      detail[:centile] ? format('%<line>s  centile %<c>3.0f', line: line, c: detail[:centile]) : line
+    end
+
+    # « plus dense que 85 % du corpus »
+    def texte_centile(centile)
+      format('plus dense que %<c>.0f %% du corpus', c: centile)
     end
 
     # Rapport détaillé des répétitions identifiées (heuristiques, notes §2/§3).
@@ -287,8 +295,40 @@ module Claudel
       afficher_positionnel(result.criteres[:rimes][:repetitions])
       afficher_general('échos', result.criteres[:echos][:repetitions], top)
       afficher_general('insistances (assonances, allitérations)', result.criteres[:insistances][:repetitions], top)
-      puts format('-- signatures rythmiques : %s', signatures(poem))
+      afficher_rythme(result.criteres[:patterns_rythmiques][:repetitions], poem)
+      afficher_par_vers(result, poem)
     end
+
+    # Motifs du critère rythmique : vers réguliers, signature dominante reprise.
+    def afficher_rythme(motifs, poem)
+      puts format('-- patterns rythmiques : brut %<t>.3f ; signatures : %<sigs>s --',
+                  t: motifs.sum(&:total), sigs: signatures(poem))
+      motifs.each { |m| puts bloc_motif(m) }
+    end
+
+    def bloc_motif(motif)
+      sig = motif.signature.join('+')
+      if motif.type == :recurrence
+        format('  [signature dominante %<sig>s] reprise %<k>d fois (v%<vers>s), total %<total>.3f',
+               sig: sig, k: motif.valeur, vers: motif.vers.join(', v'), total: motif.total)
+      else
+        format('  [vers régulier %<sig>s] v%<v>d, régularité %<r>d, total %<total>.3f',
+               sig: sig, v: motif.vers.first, r: motif.valeur, total: motif.total)
+      end
+    end
+
+    # Apport de chaque vers (Claudel.par_vers), avec sa part de chaque critère.
+    def afficher_par_vers(result, poem)
+      unite = result.calibre ? 'σ' : 'densité'
+      puts format('-- apport par vers (%<u>s) --', u: unite)
+      result.par_vers.each_with_index do |pv, i|
+        parts = pv[:criteres].map { |k, b| format('%<k>s %<b>.2f', k: ABREGES.fetch(k, k), b: b) }.join(' ')
+        puts format('  v%<i>-3d %<v>+8.4f  %<parts>s  %<texte>s',
+                    i: i, v: pv[:valeur], parts: parts, texte: poem[i].texte)
+      end
+    end
+
+    ABREGES = { rimes: 'rim', echos: 'éch', insistances: 'ins', patterns_rythmiques: 'ryt' }.freeze
 
     def signatures(poem)
       poem.map { |analysis| Scansion::Rythme.signature(analysis).inspect }.join(' ')

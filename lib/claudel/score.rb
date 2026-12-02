@@ -2,18 +2,26 @@
 
 require_relative 'phonemes'
 require_relative 'criteres'
+require_relative 'par_vers'
 
 module Claudel
   # Résultat du scoring d'un poème (voir Claudel.score).
   # - +score+        : score global de densité phonétique (combinaison pondérée)
   # - +total_phones+ : longueur du poème en phones (normalisation, notes §5)
   # - +vers+         : nombre de vers
-  # - +criteres+     : { nom => { brut:, densite:, poids:, repetitions:, centre_reduit: } }
+  # - +criteres+     : { nom => { brut:, densite:, poids:, poids_defaut:, repetitions:, centre_reduit:,
+  #   centile: } }
   #   (+repetitions+ = détail (.expliquer) du critère, nil s'il n'en a pas — évite
-  #   de le recalculer côté CLI ; +centre_reduit+ = densité centrée réduite,
-  #   nil sans calibration)
+  #   de le recalculer côté CLI ; +poids_defaut+ = true si le poids est celui
+  #   du critère pour ce régime ; +centre_reduit+ = densité centrée réduite,
+  #   nil sans calibration ; +centile+ = rang centile de la densité dans le
+  #   corpus de calibration, 0 à 100, nil sans calibration ou sans centiles)
   # - +calibre+      : true si +score+ combine des densités centrées réduites
-  ResultatScore = Struct.new(:score, :total_phones, :vers, :criteres, :calibre, keyword_init: true)
+  # - +centile+      : rang centile du score dans le corpus de calibration ;
+  #   nil sans calibration, sans centiles ou si un poids n'est pas le défaut
+  # - +par_vers+     : apport de chaque vers (voir Claudel.par_vers)
+  ResultatScore = Struct.new(:score, :total_phones, :vers, :criteres, :calibre, :centile, :par_vers,
+                             keyword_init: true)
 
   class << self
     # Score global de « densité phonétique » d'un poème (notes §5).
@@ -46,8 +54,11 @@ module Claudel
     def construire_resultat(poem, total_phones, details, calibration)
       centrer_reduire(details, calibration) if calibration
       calibrated = !calibration.nil?
-      ResultatScore.new(score: combiner(details, calibre: calibrated), total_phones: total_phones,
-                        vers: poem.size, criteres: details, calibre: calibrated)
+      score = combiner(details, calibre: calibrated)
+      centile = calibration&.centile_score(score) if details.values.all? { |d| d[:poids_defaut] }
+      ResultatScore.new(score: score, total_phones: total_phones, vers: poem.size, criteres: details,
+                        calibre: calibrated, centile: centile,
+                        par_vers: par_vers(details, poem.size, total_phones, calibration))
     end
 
     # Détail par critère : score brut, densité (brut / phones du poème), poids,
@@ -57,12 +68,17 @@ module Claudel
       weights = config[:poids_criteres] || {}
       regime = regime_du_poeme(poem)
       Criteres.tous.to_h do |criterion|
-        reps = criterion.respond_to?(:expliquer) ? criterion.expliquer(poem, config) : nil
-        raw = reps ? reps.sum(&:total) : criterion.score_brut(poem, config)
         weight = weights.fetch(criterion.cle, criterion.poids_par_defaut(regime))
-        density = total_phones.positive? ? raw / total_phones : 0.0
-        [criterion.cle, { brut: raw, densite: density, poids: weight, repetitions: reps, centre_reduit: nil }]
+        detail = detail_critere(criterion, poem, config, total_phones)
+        [criterion.cle, detail.merge(poids: weight, poids_defaut: !weights.key?(criterion.cle))]
       end
+    end
+
+    def detail_critere(criterion, poem, config, total_phones)
+      reps = criterion.respond_to?(:expliquer) ? criterion.expliquer(poem, config) : nil
+      raw = reps ? reps.sum(&:total) : criterion.score_brut(poem, config)
+      density = total_phones.positive? ? raw / total_phones : 0.0
+      { brut: raw, densite: density, repetitions: reps, centre_reduit: nil, centile: nil }
     end
 
     # Régime du poème (celui de ses vers, que scansion résout pour tout le
@@ -71,10 +87,14 @@ module Claudel
       poem.find { |analysis| analysis.respond_to?(:regime) && analysis.regime }&.regime
     end
 
-    # Ajoute à chaque critère sa densité centrée réduite (+centre_reduit+).
+    # Ajoute à chaque critère sa densité centrée réduite (+centre_reduit+) et
+    # son rang centile dans le corpus (+centile+, nil sans centiles).
     # @param calibration [Calibration]
     def centrer_reduire(details, calibration)
-      details.each { |key, detail| detail[:centre_reduit] = calibration.centrer_reduire(key, detail[:densite]) }
+      details.each do |key, detail|
+        detail[:centre_reduit] = calibration.centrer_reduire(key, detail[:densite])
+        detail[:centile] = calibration.centile(key, detail[:densite])
+      end
     end
 
     # Combinaison pondérée : Σ poids·valeur / Σ poids, où valeur = densité,

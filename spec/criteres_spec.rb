@@ -382,3 +382,28 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
     expect(described_class.recurrence(sigs)).to eq(1) # tally max = 2 -> 2-1
   end
 end
+
+RSpec.describe Claudel::Criteres::PatternsRythmiques do
+  let(:poem) do
+    %w[a b c d].map { |w| fake_analysis([w], [w]) }
+  end
+
+  it 'explique son score : vers réguliers et signature dominante reprise, totaux = score brut' do
+    sigs = { 0 => [3, 3], 1 => [2, 4], 2 => [3, 3], 3 => [3, 3] }
+    allow(Scansion::Rythme).to receive(:signature) { |a| sigs[poem.index(a)] }
+    motifs = described_class.expliquer(poem)
+    rec = motifs.find { |m| m.type == :recurrence }
+    expect(rec.signature).to eq([3, 3])
+    expect(rec.vers).to eq([0, 2, 3])
+    expect(rec.total).to eq(2.0)
+    expect(motifs.select { |m| m.type == :vers }.map(&:vers)).to eq([[0], [2], [3]])
+    attendu = described_class.scores_vers(sigs.values) + described_class.recurrence(sigs.values)
+    expect(motifs.sum(&:total)).to eq(attendu)
+  end
+
+  it 'pas de motif de récurrence si aucune signature ne revient' do
+    sigs = { 0 => [1], 1 => [2], 2 => [3], 3 => [4] }
+    allow(Scansion::Rythme).to receive(:signature) { |a| sigs[poem.index(a)] }
+    expect(described_class.expliquer(poem)).to be_empty
+  end
+end

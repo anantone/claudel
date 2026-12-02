@@ -56,7 +56,34 @@ RSpec.describe Claudel do
     result = described_class.score(poem)
     reps = result.criteres[:echos][:repetitions]
     expect(reps.sum(&:total)).to be_within(1e-9).of(result.criteres[:echos][:brut])
-    expect(result.criteres[:patterns_rythmiques][:repetitions]).to be_nil # pas d'expliquer
+    motifs = result.criteres[:patterns_rythmiques][:repetitions]
+    expect(motifs.sum(&:total)).to be_within(1e-9).of(result.criteres[:patterns_rythmiques][:brut])
+  end
+end
+
+RSpec.describe 'Claudel.par_vers (apport de chaque vers)' do
+  let(:poem) do
+    [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo bel]),
+     fake_analysis(%w[mi nu], %w[mi nu])]
+  end
+
+  it 'répartit le brut de chaque critère entre les vers sans en perdre' do
+    result = Claudel.score(poem)
+    expect(result.par_vers.size).to eq(3)
+    result.criteres.each do |key, d|
+      expect(result.par_vers.sum { |pv| pv[:criteres][key] }).to be_within(1e-9).of(d[:brut])
+    end
+  end
+
+  it 'sans calibration, la somme des valeurs des vers redonne le score' do
+    result = Claudel.score(poem)
+    expect(result.par_vers.sum { |pv| pv[:valeur] }).to be_within(1e-12).of(result.score)
+  end
+
+  it 'un vers sans écho ni motif n’apporte rien' do
+    result = Claudel.score(poem, config: { poids_criteres: { insistances: 0, patterns_rythmiques: 0 } })
+    expect(result.par_vers[2][:valeur]).to eq(0.0)
+    expect(result.par_vers[0][:criteres][:rimes]).to be_positive
   end
 end
 

@@ -81,7 +81,18 @@ result.score         # => 0.05344  score global de densité phonétique
 result.total_phones  # => 339      longueur du poème en phones (normalisation)
 result.vers        # => 17
 result.criteres      # => { rimes: { brut: 18.189, densite: 0.05365, poids: 1.0 }, ... }
+result.par_vers      # => [{ criteres: { rimes: 1.0, echos: 0.62, ... }, valeur: 0.0031 }, ...]
 ```
+
+`result.par_vers` dit ce que chaque vers apporte : chaque paire d'un écho ou
+d'une rime compte pour moitié à chacun de ses deux vers ; une insistance, ou
+un motif rythmique, se partage entre ses vers. `criteres` donne la part du
+score brut de chaque critère (la somme sur les vers redonne le brut) ;
+`valeur`, la part du score dans son unité (sans calibration, les valeurs des
+vers font le score). Chaque critère expose aussi le détail de son score
+(`result.criteres[:rimes][:repetitions]`, `.expliquer`) : répétitions pour
+les échos sonores, motifs (`PatternsRythmiques::Motif` : vers réguliers,
+signature dominante reprise) pour le rythme.
 
 `Claudel.score` accepte aussi un poème déjà analysé
 (`Array<Scansion::Accents::Analyse>`, voir `Claudel.analyser(lines, mode:)`).
@@ -182,6 +193,16 @@ claudel --calibration reference poeme.txt   # = data/calibration.json (fichier l
 ```ruby
 Claudel.score(lines, config: { calibration: Claudel::Calibration.reference })
 ```
+
+**Centiles.** Une calibration retient aussi les centiles de chaque densité
+(101 valeurs) et ceux du score aux poids par défaut. Le score se lit alors
+aussi en rang : `result.criteres[:insistances][:centile]` (« plus dense que
+85 % du corpus »), et `result.centile` pour le poème, si aucun poids n'a été
+changé. C'est plus juste que le z pour un critère asymétrique : les
+insistances ont un écart-type plus grand que leur moyenne, et beaucoup de
+poèmes à 0. Les centiles ne servent qu'à la lecture ; le score combine
+toujours des z. Une calibration d'avant claudel 0.6 n'a pas de centiles
+(`centile` vaut alors nil) : refaites-la pour les avoir.
 
 Les densités dépendent des réglages des critères (`proximite_lambda`…) : la
 calibration enregistre ceux utilisés, et le CLI avertit si on l'applique avec

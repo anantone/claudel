@@ -24,6 +24,32 @@ RSpec.describe Claudel::Calibration do
     expect(calibration.stats[:rimes][:ecart_type]).to be_within(1e-12).of(sd)
   end
 
+  it 'retient les centiles de chaque densité et du score aux poids par défaut' do
+    cents = calibration.stats[:rimes][:centiles]
+    densities = results.map { |r| r.criteres[:rimes][:densite] }.sort
+    expect(cents.size).to eq(101)
+    expect(cents.first).to be_within(1e-6).of(densities.first)
+    expect(cents.last).to be_within(1e-6).of(densities.last)
+    expect(cents).to eq(cents.sort)
+    expect(calibration.centiles_score.size).to eq(101)
+    expect(described_class.ajuster(results, config: { poids_criteres: { rimes: 2.0 } }).centiles_score).to be_nil
+  end
+
+  it 'donne le rang centile d’une valeur ; une valeur partagée prend le milieu de sa plage' do
+    cents = (0..100).map { |p| p < 40 ? 0.0 : (p - 40) / 60.0 } # 40 % du corpus à 0
+    expect(described_class.rang_centile(cents, 0.0)).to eq(20.0) # centiles 0 à 40
+    expect(described_class.rang_centile(cents, 0.5)).to eq(70.0)
+    expect(described_class.rang_centile(cents, 0.505)).to be_within(1e-9).of(70.3)
+    expect(described_class.rang_centile(cents, -1)).to eq(0.0)
+    expect(described_class.rang_centile(cents, 2)).to eq(100.0)
+  end
+
+  it 'centile nil pour une calibration sans centiles (avant claudel 0.6)' do
+    old = described_class.new(stats: { rimes: { moyenne: 0.1, ecart_type: 0.1 } }, n: 2, reglages: {})
+    expect(old.centile(:rimes, 0.1)).to be_nil
+    expect(old.centile_score(0.0)).to be_nil
+  end
+
   it 'ignore les poèmes sans phones, refuse un corpus vide' do
     with_empty = results + [Claudel.score([])]
     expect(described_class.ajuster(with_empty).stats).to eq(calibration.stats)
