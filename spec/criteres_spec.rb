@@ -293,12 +293,17 @@ RSpec.describe Claudel::Criteres::Rimes do
     expect(fin.first.poids).to eq(1.0)
   end
 
-  it 'ignore une rime portée par un mot fonctionnel (ex. fin de vers « le »)' do
-    fw = [fake_analysis(%w[la lø], %w[pa le]), fake_analysis(%w[ʁo lø], %w[ʁo le])]
-    # césures 'la'/'ʁo' différentes -> seule la rime finale 'lø' pourrait compter
-    expect(described_class.score_brut(fw)).to eq(0.0) # 'lø' porté par « le » : ignoré
-    sans = described_class.score_brut(fw, ignorer_syllabes_fonctionnelles: false, penalite_mot: 1.0)
-    expect(sans).to be_within(0.001).of(2.0) # rime lø : 2 phones × poids min 1.0
+  it 'ignore une rime portée par un mot fonctionnel, sauf en fin de vers' do
+    # dans le vers : « le » en fin de groupe (accent de mot), fins de vers différentes
+    dedans = [fake_analysis(%w[lø pa], %w[le pa], accents_mots: [0]),
+              fake_analysis(%w[lø ʁo], %w[le ro], accents_mots: [0])]
+    expect(described_class.score_brut(dedans, penalite_mot: 1.0)).to eq(0.0) # 'lø' porté par « le » : ignoré
+    sans = described_class.score_brut(dedans, ignorer_syllabes_fonctionnelles: false, penalite_mot: 1.0)
+    expect(sans).to be > 0.0
+
+    # en fin de vers, toujours accentuée : « comme » rime avec « pomme »
+    fin = [fake_analysis(%w[la pɔm], %w[la pomme]), fake_analysis(%w[tu kɔm], %w[tout comme])]
+    expect(described_class.score_brut(fin)).to be_within(0.001).of(2.0) # rime ɔm : 2 phones × poids 1.0
   end
 
   it 'compte à peine un mot qui rime avec lui-même (refrain : « contact »/« contact »)' do
@@ -368,17 +373,29 @@ end
 
 RSpec.describe Claudel::Criteres::PatternsRythmiques do
   it 'cumul score de régularité par vers + récurrence de la signature dominante' do
-    # 2 groupes de 2 syllabes -> signature [2,2], score Rythme = 2 par vers
+    # 2 mesures de 2 syllabes -> signature [2,2], score Rythme = 2 par vers
     verse = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
     poem = [verse, verse]
     # 2 vers × score 2 + (2 vers sur la même signature -> +1)
     expect(described_class.score_brut(poem)).to be_within(0.001).of(5.0)
   end
 
+  it 'note les mesures, pas les groupes : le e posttonique ouvre la mesure suivante' do
+    # « la rose | belle » : groupes [3, 1] (score 0), mesures la-ˈʁo / zə-ˈbɛl [2, 2] (score 2)
+    mots = [%w[la 0 0], %w[rose 1 2], %w[belle 3 3]]
+    tokens = mots.map { |w, d, f| Scansion::Accents::Token.new(surface: w, nature: :mot, debut: d.to_i, fin: f.to_i) }
+    groupes = [Scansion::Accents::Groupe.new(tokens: tokens[0..1], accent: 1),
+               Scansion::Accents::Groupe.new(tokens: tokens[2..2], accent: 3)]
+    vers = Scansion::Accents::Analyse.new(texte: 'la rose belle', syllabes: %w[la ʁo zə bɛl], tokens: tokens,
+                                          groupes: groupes, temps: [1, 3], accents_mots: [], avertissements: [])
+    expect(Scansion::Rythme.signature(vers)).to eq([3, 1])
+    expect(described_class.score_brut([vers])).to eq(2.0)
+  end
+
   it 'ne crédite la récurrence qu’à la signature dominante (alternance -> 1, pas 3)' do
     a = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]]) # [2,2]
     b = fake_analysis(%w[la bɛl ʁo], %w[pa bel ro], groupes: [[0, 0, 0], [1, 2, 2]]) # [1,2]
-    sigs = [a, b, a, b].map { |v| Scansion::Rythme.signature(v) }
+    sigs = [a, b, a, b].map { |v| Scansion::Rythme.signature_mesures(v) }
     expect(described_class.recurrence(sigs)).to eq(1) # tally max = 2 -> 2-1
   end
 end
@@ -390,7 +407,7 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
 
   it 'explique son score : vers réguliers et signature dominante reprise, totaux = score brut' do
     sigs = { 0 => [3, 3], 1 => [2, 4], 2 => [3, 3], 3 => [3, 3] }
-    allow(Scansion::Rythme).to receive(:signature) { |a| sigs[poem.index(a)] }
+    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
     motifs = described_class.expliquer(poem)
     rec = motifs.find { |m| m.type == :recurrence }
     expect(rec.signature).to eq([3, 3])
@@ -403,7 +420,7 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
 
   it 'pas de motif de récurrence si aucune signature ne revient' do
     sigs = { 0 => [1], 1 => [2], 2 => [3], 3 => [4] }
-    allow(Scansion::Rythme).to receive(:signature) { |a| sigs[poem.index(a)] }
+    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
     expect(described_class.expliquer(poem)).to be_empty
   end
 end

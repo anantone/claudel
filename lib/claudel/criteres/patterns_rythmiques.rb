@@ -5,7 +5,9 @@ require_relative '../criteres'
 module Claudel
   module Criteres
     # Critère 3 — patterns rythmiques (notes §4) : la répétition a une valeur
-    # en soi. Par vers : Rythme.signature + Rythme.score (régularité interne).
+    # en soi. Par vers : Rythme.signature_mesures + Rythme.score (régularité
+    # interne) ; une mesure va d'un accent au suivant, le e posttonique
+    # ouvrant la suivante (scansion, règle 3.5 e).
     # Par poème : récurrence des signatures entre vers (la signature dominante
     # répétée rapporte +1 par vers au-delà du premier).
     module PatternsRythmiques
@@ -20,7 +22,7 @@ module Claudel
       # Un motif rythmique qui rapporte au score (voir .expliquer) :
       # - +type+      : :vers (régularité interne d'un vers) ou :recurrence
       #                 (signature dominante reprise de vers en vers) ;
-      # - +signature+ : tailles des groupes (Rythme.signature) ;
+      # - +signature+ : tailles des mesures (Rythme.signature_mesures) ;
       # - +vers+      : indices des vers qui la portent (un seul pour :vers) ;
       # - +valeur+    : Rythme.score de la signature (:vers), nombre de reprises
       #                 au-delà du premier vers (:recurrence) ;
@@ -45,7 +47,7 @@ module Claudel
         # @return [Array<Motif>] du plus fort au plus faible
         def expliquer(poem, config = {})
           cfg = Criteres.fusionner_reglages(DEFAUTS, config)
-          signatures = poem.map { |analysis| Scansion::Rythme.signature(analysis) }
+          signatures = poem.map { |analysis| Scansion::Rythme.signature_mesures(analysis) }
           motifs = motifs_vers(signatures, cfg[:bonus_vers])
           rec = motif_recurrence(signatures, cfg[:bonus_recurrence])
           motifs << rec if rec

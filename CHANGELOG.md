@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.7.0 (2026-12-03)
+
+- **Patterns rythmiques : notés par mesures** (`Rythme.signature_mesures`, scansion 4.6) et non plus par groupes de sens. Une mesure va d'un accent de groupe au suivant ; le e posttonique ouvre la mesure suivante, sauf devant une ponctuation (Mazaleyrat : coupes enjambante et lyrique). Un seul niveau d'accent : les accents de mot ˌ ne coupent pas. La signature change pour 22 à 28 % des vers selon le corpus.
+- **Un mot fonctionnel rime en fin de vers.** `ignorer_syllabes_fonctionnelles` ne vaut plus pour la dernière syllabe du vers, toujours accentuée : « ou tout comme » rime avec « la pomme », « or » avec « mort », « rien » avec « bien » (`Unites.syllabe_ignoree?`, pour les rimes et les échos ; dans le vers, rien ne change). Sur les corpus de calibration, 3 à 8 % des vers finissent sur un mot fonctionnel ; les rimes brutes moyennes montent de 3,3 à 4,3 %, les échos de 0,4 à 1,4 %.
+- **Calibrations livrées et normes des sons refaites avec scansion 4.6.0** (`data/`). Moyennes par rapport à 0.6.2 : rythme −7,6 % (contemporaine), −8,9 % (moderne), −2,3 % (classique), par les mesures ; rimes +3,7 à +4,8 % et échos +0,3 à +1,6 %, par les mots fonctionnels en fin de vers ; insistances inchangées.
+- Dépendance : `scansion ~> 4.6`.
+
 ## 0.6.2 (2026-12-03)
 
 - **Calibrations livrées et normes des sons refaites avec scansion 4.5.0** (`data/`), qui lit davantage de nombres en chiffres (milliers groupés, décimaux, heures). Moyennes inchangées à 0,1 % près.

@@ -167,13 +167,11 @@ module Claudel
     # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => String}]
     def table_mots(analysis)
-      map = {}
-      analysis.tokens.each do |t|
+      analysis.tokens.each_with_object({}) do |t, map|
         next unless t.debut && t.fin
 
         (t.debut..t.fin).each { |syl_idx| map[syl_idx] = t.surface }
       end
-      map
     end
 
     # Première syllabe du mot de chaque syllabe : { indice => indice de début }.
@@ -205,14 +203,20 @@ module Claudel
     # Longueur du préfixe commun de deux chaînes.
     def longueur_prefixe_commun(first, second)
       n = [first.size, second.size].min
-      i = 0
-      i += 1 while i < n && first[i] == second[i]
-      i
+      (0...n).find { |i| first[i] != second[i] } || n
     end
 
     # Fragments clitiques (miroir de la liste privée de scansion) : en français,
     # une partie d'une lettre ne peut être qu'un clitique (l', n', d'…).
     FRAGMENTS_CLITIQUES = %w[c d j l m n s t].freeze
+
+    # Syllabe ignorée par les rimes et les échos (ignorer_syllabes_fonctionnelles) :
+    # celle d'un mot fonctionnel, sauf en fin de vers, toujours accentuée
+    # (« ou tout comme » rime avec « la pomme », « avec » avec « bec »).
+    # @param classe [Symbol, nil] classe de position (Positions.classes)
+    def syllabe_ignoree?(word, classe, cfg)
+      cfg[:ignorer_syllabes_fonctionnelles] && classe != :fin_de_vers && mot_fonctionnel?(word)
+    end
 
     # @return [Boolean] mot fonctionnel : toutes ses parties sont dans
     # Scansion::Accents::MOTS_FONCTIONNELS ou un fragment clitique

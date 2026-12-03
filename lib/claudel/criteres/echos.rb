@@ -140,7 +140,7 @@ module Claudel
 
         # @return [Occurrence, nil]
         def occurrence(ctx, idx, cfg)
-          return nil if ctx.e_caduc?(idx) || ignoree?(ctx.mots[idx], cfg)
+          return nil if ctx.e_caduc?(idx) || ignoree?(ctx, idx, cfg)
 
           forme = ctx.forme(idx, cfg[:phones_min])
           return nil if trop_courte?(forme, cfg)
@@ -150,7 +150,8 @@ module Claudel
                          fin_mot: ctx.fin_mot(idx), en_position: ctx.positions.key?(idx))
         end
 
-        def ignoree?(mot, cfg) = cfg[:ignorer_syllabes_fonctionnelles] && Unites.mot_fonctionnel?(mot)
+        # Mot fonctionnel hors fin de vers (Unites.syllabe_ignoree?).
+        def ignoree?(ctx, idx, cfg) = Unites.syllabe_ignoree?(ctx.mots[idx], ctx.positions[idx], cfg)
 
         def trop_courte?(forme, cfg) = Phonemes.de_syllabe(forme).size < cfg[:phones_min]
 
@@ -176,7 +177,8 @@ module Claudel
           Unites.occurrences(poem).filter_map do |(type, form), units|
             next unless type == :inversee
 
-            repetition_inversion(form, units.sort_by(&:debut).reject { |u| ignoree?(u.mot, cfg) }, cfg)
+            gardees = units.sort_by(&:debut).reject { |u| Unites.syllabe_ignoree?(u.mot, nil, cfg) }
+            repetition_inversion(form, gardees, cfg)
           end
         end
 

@@ -23,7 +23,7 @@ def fake_analysis(syllables, words, groupes: nil, accents_mots: [], regime: nil)
     Scansion::Accents::Groupe.new(tokens: tokens[first..last], accent: accent)
   end
   Scansion::Accents::Analyse.new(texte: words.join(' '), syllabes: syllables,
-                                 tokens: tokens, groupes: built,
+                                 tokens: tokens, groupes: built, temps: built.filter_map(&:accent),
                                  accents_mots: accents_mots, avertissements: [], regime: regime)
 end
 
@@ -33,7 +33,7 @@ def analysis_words(syllables, mots)
   tokens = mots.map { |w, d, f| Scansion::Accents::Token.new(surface: w, nature: :mot, debut: d, fin: f) }
   group = Scansion::Accents::Groupe.new(tokens: tokens, accent: syllables.size - 1)
   Scansion::Accents::Analyse.new(texte: mots.map(&:first).join(' '), syllabes: syllables, tokens: tokens,
-                                 groupes: [group], accents_mots: [], avertissements: [])
+                                 groupes: [group], temps: [group.accent], accents_mots: [], avertissements: [])
 end
 
 RSpec.configure do |config|

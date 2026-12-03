@@ -331,7 +331,7 @@ module Claudel
     ABREGES = { rimes: 'rim', echos: 'éch', insistances: 'ins', patterns_rythmiques: 'ryt' }.freeze
 
     def signatures(poem)
-      poem.map { |analysis| Scansion::Rythme.signature(analysis).inspect }.join(' ')
+      poem.map { |analysis| Scansion::Rythme.signature_mesures(analysis).inspect }.join(' ')
     end
 
     def afficher_general(titre, reps, top)

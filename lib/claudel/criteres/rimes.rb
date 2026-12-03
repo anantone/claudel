@@ -56,7 +56,7 @@ module Claudel
         poids_positions_contemporain: { fin_de_vers: 1.0, groupe: 0.7 },
         phones_min: 2,
         valeur_rime_pauvre: 1.0, # rime de la seule voyelle, en fin de vers ; nil ou 0 = ignorée
-        ignorer_syllabes_fonctionnelles: true, # rime portée par un mot fonctionnel ignorée
+        ignorer_syllabes_fonctionnelles: true, # rime portée par un mot fonctionnel ignorée, sauf en fin de vers
         penalite_mot: 0.1, # même mot ou dérivé (refrain, « contact »/« contact ») -> ×0.1
         longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés
         plateau_rime: 3, # écart (en vers) à poids plein : abba (règle des deux couleurs)
@@ -171,7 +171,7 @@ module Claudel
           word_of = Unites.table_mots(analysis)
           Positions.classes(analysis).filter_map do |syl_idx, klass|
             word = word_of[syl_idx]
-            next if cfg[:ignorer_syllabes_fonctionnelles] && Unites.mot_fonctionnel?(word)
+            next if Unites.syllabe_ignoree?(word, klass, cfg)
 
             occ = occurrence_a(verse, syl_idx, klass, word, cfg)
             occ if Phonemes.de_syllabe(occ.forme).size >= cfg[:phones_min]
