@@ -9,7 +9,7 @@ faites la vôtre.
 | Fichier | Corpus | Unités | rimes (moy. ± é.-t.) | échos | insistances | rythme |
 |---|---|---|---|---|---|---|
 | `calibration.json` | **contemporaine** : trois revues en ligne (2012–2026) | 4 428 poèmes, 1 412 auteurs | 0.0367 ± 0.0232 | 0.0155 ± 0.0093 | 0.0070 ± 0.0108 | 0.0708 ± 0.0275 |
-| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), Wikisource | 304 poèmes, 17 auteurs | 0.0542 ± 0.0231 | 0.0139 ± 0.0066 | 0.0093 ± 0.0099 | 0.0818 ± 0.0276 |
+| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), Wikisource | 304 poèmes, 17 auteurs | 0.0542 ± 0.0231 | 0.0138 ± 0.0066 | 0.0093 ± 0.0099 | 0.0818 ± 0.0276 |
 | `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.) | 3 658 poèmes, 136 auteurs | 0.0700 ± 0.0240 | 0.0156 ± 0.0063 | 0.0090 ± 0.0096 | 0.0707 ± 0.0267 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
@@ -32,7 +32,7 @@ donne le seul hasard (400 fenêtres tirées selon les normes, tirage
 reproductible), pour le `t_min` par défaut ; avec un autre `t_min`, elle est
 recalculée au chargement.
 
-Faites le 2026-12-02 avec scansion 4.3.0 et claudel 0.5.0 (plus les changements non publiés). Elles valent pour
+Faites le 2026-12-03 avec scansion 4.4.0 et claudel 0.6.1. Elles valent pour
 la version de scansion et les réglages par défaut des critères avec lesquels
 elles ont été faites (le CLI avertit si les réglages diffèrent).
 

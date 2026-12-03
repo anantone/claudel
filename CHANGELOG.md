@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.6.1 (2026-12-03)
+
+- **Calibrations livrées et normes des sons refaites avec scansion 4.4.0** (`data/`). Moyennes quasi inchangées (échos du corpus moderne : 0,0139 -> 0,0138) ; quelques centiles bougent davantage, aux extrémités surtout (jusqu'à 20 % pour un centile du score classique, 15 % pour l'insistance et le rythme du corpus moderne).
+- Dépendance : `scansion ~> 4.4` (les calibrations valent pour la version de scansion avec laquelle elles ont été faites).
+
 ## 0.6.0 (2026-12-03)
 
 - **Centiles.** `Calibration.ajuster` retient les centiles de chaque densité (`stats[critère][:centiles]`, 101 valeurs) et ceux du score calibré aux poids par défaut (`centiles_score`). `ResultatScore#criteres[critère][:centile]` et `ResultatScore#centile` disent « plus dense que N % du corpus » (nil sans centiles, ou, pour le score, si un poids a été changé). Les insistances ont un écart-type plus grand que leur moyenne : un z n'y dit pas la même chose qu'ailleurs, le rang si. Les centiles ne servent qu'à la lecture, le score combine toujours des z. Le CLI les affiche (`centile` par critère, « plus dense que N % du corpus » pour le score). Une ancienne calibration reste lisible, sans centiles. Calibrations livrées régénérées.
