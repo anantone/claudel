@@ -32,7 +32,7 @@ donne le seul hasard (400 fenêtres tirées selon les normes, tirage
 reproductible), pour le `t_min` par défaut ; avec un autre `t_min`, elle est
 recalculée au chargement.
 
-Faites le 2026-12-03 avec scansion 4.4.0 et claudel 0.6.1. Elles valent pour
+Faites le 2026-12-03 avec scansion 4.5.0 et claudel 0.6.2. Elles valent pour
 la version de scansion et les réglages par défaut des critères avec lesquels
 elles ont été faites (le CLI avertit si les réglages diffèrent).
 

@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.6.2 (2026-12-03)
+
+- **Calibrations livrées et normes des sons refaites avec scansion 4.5.0** (`data/`), qui lit davantage de nombres en chiffres (milliers groupés, décimaux, heures). Moyennes inchangées à 0,1 % près.
+- Dépendance : `scansion ~> 4.5`.
+
 ## 0.6.1 (2026-12-03)
 
 - **Calibrations livrées et normes des sons refaites avec scansion 4.4.0** (`data/`). Moyennes quasi inchangées (échos du corpus moderne : 0,0139 -> 0,0138) ; quelques centiles bougent davantage, aux extrémités surtout (jusqu'à 20 % pour un centile du score classique, 15 % pour l'insistance et le rythme du corpus moderne).

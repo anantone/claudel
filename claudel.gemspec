@@ -26,5 +26,5 @@ Gem::Specification.new do |spec|
   spec.executables   = ['claudel']
   spec.require_paths = ['lib']
 
-  spec.add_dependency 'scansion', '~> 4.4'
+  spec.add_dependency 'scansion', '~> 4.5'
 end
