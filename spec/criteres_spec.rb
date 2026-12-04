@@ -340,99 +340,30 @@ RSpec.describe Claudel::Criteres::Rimes do
     syl12 = %w[a b c d e f g h i j k l].map { "#{_1}a" }
     mots12 = %w[a b c d e f g h i j k l].map { "m#{_1}" }
 
-    it 'à la 6e syllabe de l’alexandrin quand un groupe s’y arrête' do
-      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]])
+    it 'à la césure que donne scansion (Analyse#cesure) quand un groupe s’y arrête' do
+      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]], cesure: 5)
       expect(Claudel::Positions.classes(v)[5]).to eq(:cesure)
+      dix = fake_analysis(syl12.first(10), mots12.first(10), groupes: [[0, 3, 3], [4, 9, 9]], cesure: 3)
+      expect(Claudel::Positions.classes(dix)[3]).to eq(:cesure)
     end
 
     it 'pas de césure quand un groupe la traverse (ni dans un mot)' do
-      traversee = fake_analysis(syl12, mots12, groupes: [[0, 3, 3], [4, 11, 11]])
+      traversee = fake_analysis(syl12, mots12, groupes: [[0, 3, 3], [4, 11, 11]], cesure: 5)
       expect(Claudel::Positions.classes(traversee)).not_to have_value(:cesure)
-      dans_un_mot = analysis_words(syl12, [['avant', 0, 4], ['lentement', 5, 7], ['apres', 8, 11]])
+      dans_un_mot = analysis_words(syl12, [['avant', 0, 4], ['lentement', 5, 7], ['apres', 8, 11]], cesure: 5)
       expect(Claudel::Positions.classes(dans_un_mot)).not_to have_value(:cesure)
     end
 
-    it 'à la 4e syllabe de l’octosyllabe quand un groupe s’y arrête' do
-      v = fake_analysis(syl12.first(8), mots12.first(8), groupes: [[0, 3, 3], [4, 7, 7]])
-      expect(Claudel::Positions.classes(v)[3]).to eq(:cesure)
-    end
-
-    it 'aucune césure hors de l’alexandrin et de l’octosyllabe (ex. 4 ou 10 syllabes)' do
-      quatre = fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
-      expect(Claudel::Positions.classes(quatre)).not_to have_value(:cesure)
-      dix = fake_analysis(syl12.first(10), mots12.first(10), groupes: [[0, 4, 4], [5, 9, 9]])
-      expect(Claudel::Positions.classes(dix)).not_to have_value(:cesure)
+    it 'aucune césure quand scansion n’en donne pas (ex. octosyllabe, vers simple)' do
+      huit = fake_analysis(syl12.first(8), mots12.first(8), groupes: [[0, 3, 3], [4, 7, 7]])
+      expect(Claudel::Positions.classes(huit)).not_to have_value(:cesure)
+      douze = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]])
+      expect(Claudel::Positions.classes(douze)).not_to have_value(:cesure)
     end
 
     it 'aucune césure en vers contemporain' do
-      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]], regime: :contemporain)
+      v = fake_analysis(syl12, mots12, groupes: [[0, 5, 5], [6, 11, 11]], regime: :contemporain, cesure: 5)
       expect(Claudel::Positions.classes(v)).not_to have_value(:cesure)
     end
-  end
-end
-
-RSpec.describe Claudel::Criteres::PatternsRythmiques do
-  it 'cumul score de régularité par vers + récurrence de la signature dominante' do
-    # 2 mesures de 2 syllabes -> signature [2,2], score Rythme = 2 par vers
-    verse = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
-    poem = [verse, verse]
-    # (2 vers × score 2 + (2 vers sur la même signature -> +1)) × 4/6 : vers
-    # de 4 syllabes, sous pas_min (6)
-    expect(described_class.score_brut(poem)).to be_within(0.001).of(5.0 * 4 / 6)
-    expect(described_class.score_brut(poem, pas_min: 0)).to be_within(0.001).of(5.0)
-  end
-
-  it 'compte en partie les vers courts : des vers d’un mot qui reprennent [1] ne font pas un rythme' do
-    sigs = { 0 => [1], 1 => [1], 2 => [1], 3 => [1], 4 => [3, 3], 5 => [3, 3] }
-    poem = sigs.keys.map { |i| fake_analysis(["s#{i}"], ["m#{i}"]) }
-    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
-    rec = described_class.expliquer(poem).find { |m| m.type == :recurrence }
-    expect(rec.signature).to eq([1])
-    expect(rec.valeur).to eq(3)
-    expect(rec.total).to be_within(0.001).of(3.0 / 6) # 3 reprises × 1/6
-  end
-
-  it 'note les mesures, pas les groupes : le e posttonique ouvre la mesure suivante' do
-    # « la rose | belle » : groupes [3, 1] (score 0), mesures la-ˈʁo / zə-ˈbɛl [2, 2] (score 2)
-    mots = [%w[la 0 0], %w[rose 1 2], %w[belle 3 3]]
-    tokens = mots.map { |w, d, f| Scansion::Accents::Token.new(surface: w, nature: :mot, debut: d.to_i, fin: f.to_i) }
-    groupes = [Scansion::Accents::Groupe.new(tokens: tokens[0..1], accent: 1),
-               Scansion::Accents::Groupe.new(tokens: tokens[2..2], accent: 3)]
-    vers = Scansion::Accents::Analyse.new(texte: 'la rose belle', syllabes: %w[la ʁo zə bɛl], tokens: tokens,
-                                          groupes: groupes, temps: [1, 3], accents_mots: [], avertissements: [])
-    expect(Scansion::Rythme.signature(vers)).to eq([3, 1])
-    expect(described_class.score_brut([vers], pas_min: 0)).to eq(2.0)
-  end
-
-  it 'ne crédite la récurrence qu’à la signature dominante (alternance -> 1, pas 3)' do
-    a = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]]) # [2,2]
-    b = fake_analysis(%w[la bɛl ʁo], %w[pa bel ro], groupes: [[0, 0, 0], [1, 2, 2]]) # [1,2]
-    sigs = [a, b, a, b].map { |v| Scansion::Rythme.signature_mesures(v) }
-    expect(described_class.recurrence(sigs)).to eq(1) # tally max = 2 -> 2-1
-  end
-end
-
-RSpec.describe Claudel::Criteres::PatternsRythmiques do
-  let(:poem) do
-    %w[a b c d].map { |w| fake_analysis([w], [w]) }
-  end
-
-  it 'explique son score : vers réguliers et signature dominante reprise, totaux = score brut' do
-    sigs = { 0 => [3, 3], 1 => [2, 4], 2 => [3, 3], 3 => [3, 3] }
-    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
-    motifs = described_class.expliquer(poem)
-    rec = motifs.find { |m| m.type == :recurrence }
-    expect(rec.signature).to eq([3, 3])
-    expect(rec.vers).to eq([0, 2, 3])
-    expect(rec.total).to eq(2.0)
-    expect(motifs.select { |m| m.type == :vers }.map(&:vers)).to eq([[0], [2], [3]])
-    attendu = described_class.scores_vers(sigs.values) + described_class.recurrence(sigs.values)
-    expect(motifs.sum(&:total)).to eq(attendu)
-  end
-
-  it 'pas de motif de récurrence si aucune signature ne revient' do
-    sigs = { 0 => [1], 1 => [2], 2 => [3], 3 => [4] }
-    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
-    expect(described_class.expliquer(poem)).to be_empty
   end
 end

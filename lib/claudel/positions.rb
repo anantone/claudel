@@ -13,9 +13,10 @@ module Claudel
 
     # Classe de chaque position remarquable d'un vers :
     # fin de vers (toujours), césure (vers classique seulement, à la place que
-    # lui donne scansion : 6//6 de l'alexandrin, 4//4 de l'octosyllabe — et
-    # seulement si un groupe rythmique s'y arrête : une césure traversée par
-    # un groupe ou tombée dans un mot n'est pas une position forte), fins de
+    # lui donne scansion, Analyse#cesure : 6+6 de l'alexandrin, 4+6 ou 5+5 du
+    # décasyllabe, aucune jusqu'à 8 syllabes — et seulement si un groupe
+    # rythmique s'y arrête : une césure traversée par un groupe ou tombée
+    # dans un mot n'est pas une position forte), fins de
     # groupes ˈ et ˌ.
     # Priorité : fin de vers > césure > groupe.
     # @param analysis [Scansion::Accents::Analyse]
@@ -31,9 +32,8 @@ module Claudel
     end
 
     def ajouter_cesure(classes, analysis)
-      size = analysis.syllabes.size
-      caesura = Scansion::Accents::CESURES[size]
-      return if caesura.nil? || caesura == size - 1
+      caesura = analysis.cesure if analysis.respond_to?(:cesure)
+      return if caesura.nil? || caesura >= analysis.syllabes.size - 1
       return unless fin_de_groupe?(analysis, caesura)
 
       classes[caesura] = :cesure
