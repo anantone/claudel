@@ -14,8 +14,7 @@ require 'claudel'
 # @param groupes [Array<Array(Integer, Integer, Integer)>, nil] plages de tokens
 #   [first, last, accent] par groupe ; nil = un seul groupe sur tout le vers
 # @param accents_mots [Array<Integer>] indices de syllabes en ˌ
-# @param cesure [Integer, nil] indice de la syllabe de césure (Analyse#cesure)
-def fake_analysis(syllables, words, groupes: nil, accents_mots: [], regime: nil, cesure: nil)
+def fake_analysis(syllables, words, groupes: nil, accents_mots: [], regime: nil)
   tokens = words.each_with_index.map do |w, i|
     Scansion::Accents::Token.new(surface: w, nature: :mot, debut: i, fin: i)
   end
@@ -25,18 +24,16 @@ def fake_analysis(syllables, words, groupes: nil, accents_mots: [], regime: nil,
   end
   Scansion::Accents::Analyse.new(texte: words.join(' '), syllabes: syllables,
                                  tokens: tokens, groupes: built, temps: built.filter_map(&:accent),
-                                 accents_mots: accents_mots, avertissements: [], regime: regime,
-                                 cesure: cesure)
+                                 accents_mots: accents_mots, avertissements: [], regime: regime)
 end
 
 # Analyse dont les mots couvrent plusieurs syllabes : +mots+ =
 # [[surface, debut, fin], ...] (indices de syllabes).
-def analysis_words(syllables, mots, cesure: nil)
+def analysis_words(syllables, mots)
   tokens = mots.map { |w, d, f| Scansion::Accents::Token.new(surface: w, nature: :mot, debut: d, fin: f) }
   group = Scansion::Accents::Groupe.new(tokens: tokens, accent: syllables.size - 1)
   Scansion::Accents::Analyse.new(texte: mots.map(&:first).join(' '), syllabes: syllables, tokens: tokens,
-                                 groupes: [group], temps: [group.accent], accents_mots: [], avertissements: [],
-                                 cesure: cesure)
+                                 groupes: [group], temps: [group.accent], accents_mots: [], avertissements: [])
 end
 
 RSpec.configure do |config|

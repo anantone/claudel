@@ -1,9 +1,5 @@
 # Journal des modifications
 
-## À paraître
-
-- **Césure : celle que pose scansion** (`Analyse#cesure`, règle 3.6 de scansion après 4.8.0) au lieu de sa table fixe, qui disparaît. `Positions.classes` compte désormais la césure du décasyllabe (4+6, 5+5), plus celle de l'octosyllabe (vers simple) ; toujours seulement quand un groupe s'y arrête. Les rimes du vers classique changent donc un peu, et les accents de mot de scansion (ictus de césure) changent dans les deux régimes : sur 832 analyses, 270 scores changent, de 0,5 % en médiane (2,6 % au 90e centile). Calibrations refaites le 2026-12-04 : moyennes à moins de 1 % des précédentes (rimes −0,3 à −0,7 %, échos +0,5 à +0,8 %, insistances et rythme inchangés). Dépendance à porter à la version de scansion qui a `Analyse#cesure`.
-
 ## 0.8.1 (2026-12-04)
 
 Aucun score ne change : mêmes répétitions, mêmes valeurs qu'en 0.8.0 (vérifié à l'identique sur 832 analyses de poèmes, classiques et contemporains). Les calibrations livrées restent valables.
