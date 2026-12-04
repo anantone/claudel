@@ -9,7 +9,7 @@
 # première consonne d'attaque (allitération) est chaque son ; les corpus sont
 # moyennés à poids égaux (corpus mixte, à l'image des calibrations de data/).
 # Le fichier contient aussi la loi nulle des fenêtres (surprise attendue du
-# seul hasard selon leur longueur), pour le t_min par défaut.
+# seul hasard selon leur longueur), pour les réglages par défaut (t_min, entrelacs).
 #
 #   ruby -Ilib script/normes_sons.rb -o data/normes_sons.json \
 #     --liste contemporain/selection.txt --liste vers_libre/selection.txt \
@@ -46,7 +46,7 @@ OptionParser.new do |o|
 end.parse!
 abort 'normes_sons.rb : -o et au moins un --corpus ou --liste requis' if out.nil? || corpora.empty?
 
-t_min = Claudel::Criteres::Insistances::DEFAUTS[:insistances][:t_min]
+reglages = Claudel::Insistance::Normes.reglages_de(Claudel::Criteres::Insistances::DEFAUTS[:insistances])
 comptes = corpora.map do |files|
   Claudel::Parallele.map(files, jobs: jobs) do |f|
     lines = File.readlines(f, chomp: true).map(&:strip).reject(&:empty?)
@@ -55,7 +55,7 @@ comptes = corpora.map do |files|
     Claudel::Insistance::Normes.comptes(cache ? cache.analyser(lines) : Claudel.analyser(lines))
   end.compact
 end
-normes = Claudel::Insistance::Normes.construire_depuis_comptes(comptes, t_min: t_min)
+normes = Claudel::Insistance::Normes.construire_depuis_comptes(comptes, reglages)
 File.write(out, "#{JSON.pretty_generate(normes)}\n")
 puts "== normes des sons : #{comptes.map(&:size).join(' + ')} poèmes -> #{out}"
 puts "  voyelles : #{normes[:voyelle].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"

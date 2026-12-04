@@ -107,7 +107,7 @@ réglages et de leur rôle :
 | Clé de config | Défaut | Rôle |
 |---|---|---|
 | `poids_criteres: { <critère>: w }` | rimes 1.0, echos 0.5, insistances 0.5, patterns_rythmiques 1.0 ; en vers contemporain, rimes 0.5 et echos 1.0 | poids relatif de chaque critère dans le score global : en vers classique, les rimes font la moitié des échos sonores, échos libres et insistances un quart chacun, et le rythme pèse autant que les rimes ; en vers contemporain, où la rime est rare, rimes et échos libres échangent leurs poids (le défaut suit le régime du poème ; un poids donné l'emporte) |
-| `insistances: { valeur:, debord:, fenetre_min:, pas_min:, alpha:, t_min:, z0:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 16 / 8 / 60 / 1.0 / 0.5 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min` ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; poids de la norme du corpus (en syllabes) ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
+| `insistances: { valeur:, debord:, fenetre_min:, pas_min:, t_min:, z0:, entrelacs:, poids_richesse:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 20 / 8 / 1.0 / 0.5 / 2.0 / 0.25 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min`, prises sur autant de vers qu'il faut ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; surprise d'une suite dont les occurrences ne sont pas des essais pour un autre son (insistances entrelacées) ; poids ajouté à une occurrence par partie de syllabe partagée avec une autre (richesse) ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
 | `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité des échos `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
 | `saturation` | 0.5 | échos : la k-ième paire d'une chaîne proche de même forme vaut ×k^(−saturation) (un préfixe répété devient un procédé) ; 0 = aucune |
 | `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4 ; aux échos, aussi un mot préfixé : « armée »/« désarmée ») ; vaut aussi pour les rimes : un mot qui rime avec lui-même est une reprise, pas une rime |
@@ -117,7 +117,7 @@ réglages et de leur rôle :
 | `phones_min` | 2 | rime et écho = voyelle et ce qui suit, ≥ 2 phones |
 | `valeur_rime_pauvre` | 1.0 | rime pauvre (voyelle seule : « aimé »/« pensé », « ami »/« fini »), en fin de vers seulement, pas sur un e caduc ; `nil` ou 0 : ignorée |
 | `plateau_rime`, `lambda_rime` | 3, 4.0 | rimes : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `lambda_rime: nil` = pas de décroissance |
-| `bonus_vers`, `bonus_recurrence` | 1.0, 1.0 | poids du score de vers et de la récurrence de signature (patterns rythmiques) |
+| `bonus_vers`, `bonus_recurrence`, `pas_min` | 1.0, 1.0, 6 | poids du score de vers et de la récurrence de signature (patterns rythmiques) ; un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que des vers d'un mot ne fassent pas un rythme (`nil` ou 0 : en entier) |
 
 Chaque critère accepte aussi ses propres réglages (voir `DEFAUTS` dans
 `lib/claudel/criteres/*.rb`) :
@@ -138,8 +138,8 @@ Claudel.score(lines, mode: :contemporain, config: {
 
 Les densités brutes des critères n'ont pas la même échelle ni la même
 dispersion : sur le corpus contemporain de référence, les rimes tournent
-autour de 0.049 (écart-type 0.038), les échos de 0.018 (0.012), les insistances de
-0.011 (0.018) et le rythme de 0.071 (0.028). Sans calibration, un poids de 1.0
+autour de 0.039 (écart-type 0.023), les échos de 0.015 (0.009), les insistances de
+0.104 (0.116) et le rythme de 0.061 (0.026). Sans calibration, un poids de 1.0
 ne veut donc pas dire la même chose d'un critère à l'autre.
 
 Une **calibration** retient, par critère, la moyenne et l'écart-type de la
@@ -157,17 +157,17 @@ claudel --calibration cal.json poeme.txt     # score calibré
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.746
-  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.41
-  echos                    poids  1.0  brut    11.490  densité 0.03389  z +1.45
-  insistances              poids  0.5  brut     2.817  densité 0.00831  z +0.12
-  patterns_rythmiques      poids  1.0  brut    29.000  densité 0.08555  z +0.53
+score de densité phonétique (calibré, en écarts-types) : +0.761  (plus dense que 92 % du corpus)
+  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.34  centile  72
+  echos                    poids  1.0  brut    10.913  densité 0.03219  z +1.84  centile  96
+  insistances              poids  0.5  brut    17.648  densité 0.05206  z -0.44  centile  35
+  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.50  centile  72
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.746
+Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.761
 ```
 
 #### Calibrations d'exemple livrées
@@ -178,8 +178,8 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : trois revues en ligne (2012–2026), 4 428 poèmes, 1 412 auteurs |
-| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), 304 poèmes, 17 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : trois revues en ligne (2012–2026), 4 286 poèmes, 1 327 auteurs |
+| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), 282 poèmes, 17 auteurs |
 | `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.), 3 658 poèmes, 136 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
@@ -250,11 +250,11 @@ Exemple (`claudel --mode contemporain dioptre4.txt`) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.05344
-  rimes                    poids  1.0  brut    18.189  densité 0.05365
-  echos                    poids  0.5  brut    11.490  densité 0.03389
-  insistances              poids  0.5  brut     2.835  densité 0.00836
-  patterns_rythmiques      poids  1.0  brut    29.000  densité 0.08555
+score de densité phonétique : 0.05174
+  rimes                    poids  0.5  brut    15.763  densité 0.04650
+  echos                    poids  1.0  brut    10.913  densité 0.03219
+  insistances              poids  0.5  brut    17.648  densité 0.05206
+  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375
 ```
 
 ```
@@ -279,8 +279,9 @@ score de densité phonétique : 0.05344
     v7@161 "stèle" -> v8@180 "célestes" : valeur 4 d=19 prox=0.563 mot×1.0 contrib=2.251
   [syllabe ɛʁ] valeur 2, 7 occ., total 2.147
     ...
--- insistances (assonances, allitérations) : 2 unités, brut 2.835 (top 2) --
-  [insistance consonne l] ×8 sur 15 syll. (v1), surprise 3.29, poids 1.04, total 1.997 : les alouettes lestes mélangent l’œil l’ombre le soleil
+-- insistances (assonances, allitérations) : 9 unités, brut 17.648 (top 9) --
+  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.39, poids 1.06, total 5.503 : suivie virevoltantes virevoltantes
+  [insistance consonne l] ×8 sur 17 syll. (v2), surprise 3.10, poids 1.20, total 2.092 : les alouettes lestes mélangent l’œil l’ombre le soleil
   ...
 -- signatures rythmiques : [4, 3, 2] [4, 2, 3] ...
 ```
@@ -291,8 +292,8 @@ score de densité phonétique : 0.05344
 |---|---|---|---|
 | Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée, sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
 | Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** (sauf en fin de vers) et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
-| Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou première consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
-| Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) | 1.0 |
+| Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
+| Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |
 
 ### Insistances (assonance, allitération)
 
@@ -300,25 +301,49 @@ Une insistance est un son qui revient plus souvent que prévu dans un espace
 court (et non chaque son répété dans tout le poème, qui mesurerait surtout
 l'éventail des sons employés) :
 
-- **positions** : la voyelle de chaque syllabe (assonance) et la première
-  consonne de son attaque (allitération : /bl/ compte comme /b/), sauf les
-  e caducs (schwa hors début de mot : « alouet-tes ») ;
-- **fenêtre** : chaque vers, avec les 3 dernières syllabes du précédent et
-  les 3 premières du suivant, élargie à 16 syllabes pour un vers court ;
+- **positions** : la voyelle de chaque syllabe (assonance) et les consonnes
+  de son attaque (allitération : /bl/ compte pour /b/ et pour /l/, « vesprée »
+  a son /p/ ; pas la coda, qui rendait /l/ et /ʁ/ trop attendus), sauf les
+  lettres isolées, épelées (« j j j / u u u » ; pas « a », « à », « y »,
+  « ô »). Un e caduc (schwa hors début de mot : « alouet-tes ») ne donne que
+  sa consonne, prononcée quoi qu'il en soit de l'e (les deux /t/ de
+  « traîtres ») ; il ne compte ni pour les voyelles ni dans la longueur des
+  fenêtres. Quand scansion fait tomber l'e, la consonne passe en coda et ne
+  compte plus (« pourpre au » lu `puʁpʁ.o`) ;
+- **fenêtre** : chaque vers, avec 3 syllabes de chaque côté, élargie à 20
+  syllabes pour un vers court, prises sur autant de vers voisins qu'il faut
+  (« senteurs » et « splendeur », à trois vers de 5 syllabes l'un de l'autre
+  dans *L'Invitation au voyage*) ;
 - **surprise** d'une suite de k occurrences sur n syllabes : `−log10 P(X ≥ k)`,
-  X binomiale de probabilité p = fréquence du son, d'après une norme de
-  corpus mixte (`data/normes_sons.json` : les corpus des calibrations, à poids
-  égaux) rapprochée de sa fréquence dans le poème ;
+  X binomiale de probabilité p = fréquence du son dans une norme de corpus
+  mixte (`data/normes_sons.json` : les corpus des calibrations, à poids
+  égaux), et elle seule : un son qui revient dans tout le poème, sa
+  signature, garde son crédit là où il se resserre. Deux suites entrelacées
+  ne se diluent pas (« les alouettes lestes », /l/ et /t/ alternés) ; deux
+  suites d'un même son dans des fenêtres voisines font une insistance ;
 - **combinaison** : par fenêtre, la meilleure insistance de voyelle **plus** la
   meilleure insistance de consonne (l'effet de « Les sanglots longs / Des
   violons » tient aux deux ensemble), moins la surprise que donne le seul
-  hasard dans une fenêtre de cette longueur (+ 0.5 écart-type) ;
+  hasard dans une fenêtre de cette longueur (+ 0.5 écart-type), une fois ;
+  chaque autre insistance de la fenêtre (une deuxième allitération) ajoute
+  ce qui dépasse le hasard pour un son seul ;
 - **poids** : +0.5 pour une syllabe accentuée, +0.5 pour un début de mot ;
-  ×0.1 pour une occurrence qui répète un mot déjà dans l'insistance. Les mots
-  fonctionnels comptent (les /s/ de « ces » et « sur » chez Racine).
+  ×1.25 par partie de syllabe partagée avec une autre occurrence, comme une
+  rime riche (« fleurs / senteurs » : la coda ; « odeurs / splendeur » :
+  la coda et l'attaque) ; ×0.1 pour une occurrence d'un mot dérivé d'un mot
+  déjà dans l'insistance (« pourpre … pourprée » ; deux syllabes d'un même
+  mot ne sont pas une répétition). Un mot répété (au pluriel près) ne compte
+  pas du tout dans sa fenêtre, ni comme occurrence ni comme essai : un mot
+  qui revient n'est pas une allitération (« Sa maman son papa / ses mamans /
+  ses papas… ») ; un mot grammatical peut revenir une fois (« qui … qui »),
+  aucune dans une suite qui n'est faite que de mots grammaticaux (« sa son
+  ses sans »). Les mots fonctionnels comptent (les /s/ de « ces » et « sur »
+  chez Racine).
 
-Racine (« Pour qui sont ces serpents… » : /s/ ×5) et Verlaine (/l/ ×4 et /o/
-×3) donnent une insistance ; des phrases ordinaires, aucune. Les familles de sons
+Racine (« Pour qui sont ces serpents… » : /s/ ×5), Verlaine (/l/ et /ɔ̃/) et
+Ronsard (/p/ de « pourpre … point perdu … vesprée … plis … pourprée ») donnent
+des insistances ; des phrases ordinaires, aucune ou presque (la norme est faite
+de poèmes : une norme de prose ordinaire serait plus juste). Les familles de sons
 (labiales, dentales…) ne sont pas encore prises en compte.
 
 Chaque critère produit un score **brut**, normalisé en **densité**
@@ -326,6 +351,23 @@ Chaque critère produit un score **brut**, normalisé en **densité**
 `score = Σ poids·densité / Σ poids` — ou, avec une calibration, la même
 moyenne pondérée des densités centrées-réduites : c'est elle qui fixe la part
 de chaque famille d'échos, quelle que soit l'échelle de ses densités.
+
+## Hors de portée
+
+claudel lit des vers en mots séparés. Ce qui n'est pas fait ainsi, il ne
+sait pas l'évaluer, et le dit plutôt que d'en donner un score sans valeur :
+
+- **mots soudés** (« Dormirdanstonlit j'enrêvedepuisdesnuits ») : `Claudel.score`
+  lève `Claudel::HorsDePortee` (une `ArgumentError`) quand au moins 3 mots
+  ont 16 lettres ou plus et font au moins la moitié des mots du poème
+  (`Claudel::Portee`). Le message dit pourquoi. `--calibrer` écarte ces
+  poèmes sans échouer ; le rapport d'un fichier, lui, échoue.
+
+Restent hors de portée sans être détectés : un poème dans une autre langue
+que le français, ou qui en contient beaucoup (espeak-ng sait lire d'autres
+langues, mais les règles de scansion sont celles du français), et un poème
+à typographie propre, comme un calligramme, dont le texte suit un dessin
+plutôt que des vers. Aux corpus de calibration de les écarter.
 
 ## Architecture
 
@@ -335,6 +377,7 @@ lib/claudel/phonemes.rb                     Claudel::Phonemes  — syllabes IPA 
 lib/claudel/unites.rb                       Claudel::Unites     — unités de répétition (Unite)
 lib/claudel/insistance.rb, insistance/*.rb  Claudel::Insistance — insistances, normes des sons
 lib/claudel/rime.rb                         Claudel::Rime      — forme d'une rime ou d'un écho
+lib/claudel/portee.rb                       Claudel::Portee    — poèmes hors de portée (HorsDePortee)
 lib/claudel/criteres.rb                     Claudel::Criteres  — registre des critères
 lib/claudel/criteres/rimes.rb               rimes et rimes internes
 lib/claudel/criteres/echos.rb               échos de syllabes et inversions

@@ -12,74 +12,92 @@ module Claudel
       PROBA_RARE = 0.002
 
       class << self
-        # Normes chargées une fois par (fichier, t_min) ; loi nulle recalculée
-        # si le fichier a été calculé pour un autre +t_min+.
-        # @return [Hash] `{ voyelle: { son => p }, consonne: { … }, null: { L => [moy, sd] } }`
+        # Normes chargées une fois par (fichier, réglages) ; loi nulle
+        # recalculée si le fichier a été calculé pour d'autres réglages
+        # (+t_min+, +entrelacs+).
+        # @return [Hash] `{ voyelle: { son => p }, consonne: { … }, null: { L => loi } }`,
+        #   loi = `{ paire: [moy, sd], voyelle: [moy, sd], consonne: [moy, sd] }`
         def charger(cfg)
           path = cfg[:normes] || CHEMIN
+          reglages = reglages_de(cfg)
           @cache ||= {}
-          @cache[[path, cfg[:t_min]]] ||= analyser(JSON.parse(File.read(path)), cfg[:t_min])
+          @cache[[path, reglages]] ||= analyser(JSON.parse(File.read(path)), reglages)
         end
+
+        # Réglages dont dépend la loi nulle.
+        def reglages_de(cfg) = { t_min: cfg[:t_min], entrelacs: cfg[:entrelacs] }
 
         # Normes d'un ensemble de corpus : pour chaque corpus, la part des
         # syllabes portant chaque son à chaque position ; moyenne des corpus
         # à poids égaux (corpus mixte, à l'image des calibrations).
         # @param corpora [Array<Array<Array<Scansion::Accents::Analyse>>>]
-        # @return [Hash] prêt pour JSON (avec la loi nulle pour +t_min+)
-        def construire(corpora, t_min:)
-          construire_depuis_comptes(corpora.map { |poems| poems.map { |poem| comptes(poem) } }, t_min: t_min)
+        # @param reglages [Hash] { t_min:, entrelacs: } (reglages_de)
+        # @return [Hash] prêt pour JSON (avec la loi nulle pour ces réglages)
+        def construire(corpora, reglages)
+          construire_depuis_comptes(corpora.map { |poems| poems.map { |poem| comptes(poem) } }, reglages)
         end
 
         # Comme +construire+, à partir des comptes de chaque poème (+comptes+) :
         # ce que renvoient les processus de script/normes_sons.rb, plus léger
         # que les analyses.
         # @param corpora [Array<Array<Hash>>] par corpus, les comptes de ses poèmes
-        def construire_depuis_comptes(corpora, t_min:)
+        def construire_depuis_comptes(corpora, reglages)
           normes = frequences(corpora)
-          null = table_nulle(normes, t_min).transform_values { |ms| ms.map { |x| x.round(4) } }
-          normes.merge(t_min: t_min, null: null)
+          null = table_nulle(normes, reglages).transform_values do |loi|
+            loi.transform_values { |ms| ms.map { |x| x.round(4) } }
+          end
+          normes.merge(reglages).merge(null: null)
         end
 
         # Comptes des sons d'un poème : { voyelle: { son => n }, consonne: { … },
-        # positions: nombre de positions (syllabes hors e caducs) }.
+        # positions: { voyelle: n, consonne: n } } (nombre de positions de
+        # chacune : les e caducs ne comptent que pour la consonne).
         # @param poem [Array<Scansion::Accents::Analyse>]
         # @return [Hash]
         def comptes(poem)
           emplacements = Insistance.emplacements(poem)
-          EMPLACEMENTS.to_h { |slot, field| [slot, emplacements.filter_map(&field).tally] }
-                      .merge(positions: emplacements.size)
+          EMPLACEMENTS.to_h { |slot| [slot, emplacements.flat_map { |e| Insistance.sons_de(e, slot) }.tally] }
+                      .merge(positions: EMPLACEMENTS.to_h { |slot| [slot, nombre_positions(emplacements, slot)] })
         end
 
-        # Loi nulle : moyenne et écart-type de (meilleure insistance de voyelle +
-        # meilleure insistance de consonne) sur +draws+ fenêtres de L syllabes
-        # tirées selon les normes (tirage reproductible).
-        # @return [Hash{Integer => Array(Float, Float)}]
-        def table_nulle(normes, t_min, draws: 400)
+        # Nombre de positions de +slot+ parmi +emplacements+.
+        def nombre_positions(emplacements, slot) = emplacements.count { |e| Insistance.position?(e, slot) }
+
+        # Loi nulle : sur +draws+ fenêtres de L syllabes tirées selon les
+        # normes (tirage reproductible), moyenne et écart-type de la meilleure
+        # insistance de voyelle, de la meilleure de consonne, et de leur somme
+        # (+paire+).
+        # @return [Hash{Integer => Hash{Symbol => Array(Float, Float)}}]
+        def table_nulle(normes, reglages, draws: 400)
           rng = Random.new(20_261_128)
           LONGUEURS.to_h do |len|
-            [len, moyenne_ecart_type(Array.new(draws) { score_fenetre_aleatoire(normes, len, t_min, rng) })]
+            tirages = Array.new(draws) { meilleures_aleatoires(normes, len, reglages, rng) }
+            loi = EMPLACEMENTS.to_h { |slot| [slot, moyenne_ecart_type(tirages.map { |t| t[slot] })] }
+            [len, loi.merge(paire: moyenne_ecart_type(tirages.map { |t| t.values.sum }))]
           end
         end
 
         private
 
-        def analyser(data, t_min)
+        def analyser(data, reglages)
           normes = { voyelle: data.fetch('voyelle'), consonne: data.fetch('consonne') }
-          null = data['null'] if data['t_min'] == t_min
-          normes.merge(null: null ? null.to_h { |len, ms| [len.to_i, ms] } : table_nulle(normes, t_min))
+          null = data['null'] if reglages.all? { |k, v| data[k.to_s] == v } && data['null']&.values&.first.is_a?(Hash)
+          normes.merge(null: null ? lire_nulle(null) : table_nulle(normes, reglages))
         end
+
+        def lire_nulle(null) = null.to_h { |len, loi| [len.to_i, loi.transform_keys(&:to_sym)] }
 
         # Fréquences moyennes des corpus à poids égaux ; dans un corpus, la part
         # des positions de tout le corpus (et non la moyenne des poèmes).
         def frequences(corpora)
-          freqs = EMPLACEMENTS.keys.to_h { |slot| [slot, Hash.new(0.0)] }
+          freqs = EMPLACEMENTS.to_h { |slot| [slot, Hash.new(0.0)] }
           corpora.each { |comptes| ajouter_corpus(freqs, comptes, corpora.size) }
           freqs.transform_values { |h| h.sort_by { |_, p| -p }.to_h { |snd, p| [snd, p.round(6)] } }
         end
 
         def ajouter_corpus(freqs, comptes, n_corpora)
-          positions = comptes.sum { |c| c[:positions] }
-          EMPLACEMENTS.each_key do |slot|
+          EMPLACEMENTS.each do |slot|
+            positions = comptes.sum { |c| c[:positions].fetch(slot) }
             somme(comptes, slot).each { |snd, n| freqs[slot][snd] += n.to_f / positions / n_corpora }
           end
         end
@@ -90,13 +108,25 @@ module Claudel
           comptes.each_with_object(Hash.new(0)) { |c, acc| c[slot].each { |snd, n| acc[snd] += n } }
         end
 
-        def score_fenetre_aleatoire(normes, len, t_min, rng)
-          EMPLACEMENTS.keys.sum do |slot|
-            seq = Array.new(len) { tirer(normes[slot], rng) }
+        # { voyelle: s, consonne: s } : meilleure insistance de chaque position
+        # d'une fenêtre tirée au hasard (0 si aucune).
+        def meilleures_aleatoires(normes, len, reglages, rng)
+          EMPLACEMENTS.to_h do |slot|
+            seq = Array.new(len) { tirer_position(normes[slot], slot, rng) }
             prob = ->(snd) { normes[slot].fetch(snd, PROBA_RARE) }
-            Statistiques.meilleure_par_son(seq, prob, t_min).map { |c| c[:s] }.max || 0.0
+            cands = Statistiques.meilleure_par_son(seq, prob, reglages[:t_min], reglages[:entrelacs])
+            [slot, cands.map { |c| c[:s] }.max || 0.0]
           end
         end
+
+        # Sons d'une position tirée au hasard : une voyelle au plus, des consonnes.
+        def tirer_position(table, slot, rng)
+          slot == :voyelle ? [tirer(table, rng)].compact : tirer_ensemble(table, rng)
+        end
+
+        # Consonnes d'une syllabe tirée au hasard : chacune avec sa probabilité
+        # (part des syllabes qui la contiennent).
+        def tirer_ensemble(table, rng) = table.filter_map { |snd, p| snd if rng.rand < p }
 
         # Tire un son selon une table de fréquences (le reste : pas de son).
         def tirer(table, rng)

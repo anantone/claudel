@@ -42,7 +42,9 @@ module Claudel
     # @param registre [Symbol] :soutenu (défaut) ou :parle (si vers donnés)
     # @param config [Hash] ex. { poids_criteres: { rimes: 2.0 }, proximite_lambda: 60 }
     # @return [ResultatScore]
+    # @raise [HorsDePortee] poème que claudel ne sait pas lire (voir Portee)
     def score(input, mode: :auto, config: {}, registre: :soutenu)
+      Portee.verifier(input.map { |v| v.is_a?(String) ? v : v.texte.to_s })
       poem = input.first.is_a?(String) ? analyser(input, mode: mode, registre: registre) : input
       total_phones = poem.sum { |analysis| Phonemes.de_syllabes(analysis.syllabes).size }
       details = details_criteres(poem, total_phones, config)

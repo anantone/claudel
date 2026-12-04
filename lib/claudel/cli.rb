@@ -66,14 +66,17 @@ module Claudel
     # moyenne / écart-type de la densité de chaque critère. Réparti sur
     # --jobs processus (défaut : un par cœur) ; même résultat qu'en série.
     # @return [Integer] code de sortie
+    # Un poème hors de portée (HorsDePortee) est écarté, pas un échec.
     def calibrer(opts)
-      results = scorer_corpus(opts)
+      tous = scorer_corpus(opts)
+      ecartes = tous.count(:hors_de_portee)
+      results = tous - [:hors_de_portee]
       return 1 if results.empty?
 
       calibration = Calibration.ajuster(results, config: opts[:config])
       calibration.sauvegarder(opts[:calibrer])
       afficher_calibration(calibration, opts[:calibrer])
-      results.size == opts[:files].size ? 0 : 1
+      results.size + ecartes == opts[:files].size ? 0 : 1
     end
 
     def afficher_calibration(calibration, path)
@@ -214,9 +217,12 @@ module Claudel
     end
 
     # Comme rapport_fichier, sans affichage (corpus de --calibrer).
-    # @return [ResultatScore, false]
+    # @return [ResultatScore, :hors_de_portee, false]
     def score_fichier_protege(path, opts)
       Claudel.score(poeme(path, opts), config: opts[:config])
+    rescue HorsDePortee => e
+      warn "claudel: #{path} : écarté, #{e.message}"
+      :hors_de_portee
     rescue StandardError => e
       warn "claudel: #{path} : #{e.message}"
       false
@@ -226,6 +232,7 @@ module Claudel
     # renvoyer d'un processus de calcul à l'autre. nil si le poème a échoué.
     # @return [ResultatScore, nil]
     def densites(result)
+      return result if result == :hors_de_portee
       return nil unless result
 
       # le poids sert aux centiles du score (Calibration#score_par_defaut)

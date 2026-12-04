@@ -12,19 +12,33 @@ module Claudel
         @cfg = cfg
         @word_factor = facteur_mot
         @normes = Normes.charger(cfg)
+        @fenetres = Fenetres.new(emplacements, cfg)
       end
 
       # @return [Array<Cas>] insistances de total > 0, par total décroissant
       def insistances
         return [] if @emplacements.size < 3
 
-        kept = EMPLACEMENTS.keys.flat_map { |slot| Selection.glouton(candidats(slot)) }
-        peser(kept)
-        score_fenetres(kept)
-        kept.select { |c| c[:total].positive? }.sort_by { |c| -c[:total] }.map { |c| en_insistance(c) }
+        kept, dropped = selection
+        peser(kept + dropped)
+        score_fenetres(kept, dropped)
+        retenues = kept.select { |c| c[:total].positive? }.sort_by { |c| -c[:total] }
+        retenues.map { |c| Insistance.cas_de(c, @emplacements) }
       end
 
       private
+
+      # [retenues, écartées] : les candidates de chaque position, choisies par
+      # Selection.glouton ; les écartées (fondues dans une autre ou tombées)
+      # comptent encore dans leur fenêtre (voir score_fenetres).
+      def selection
+        cands = EMPLACEMENTS.map { |slot| candidats(slot) }
+        kept = EMPLACEMENTS.zip(cands).flat_map do |slot, cs|
+          Selection.glouton(cs, @cfg[:entrelacs], @fenetres.garder(slot))
+        end
+        ids = kept.to_h { |c| [c, true] }.compare_by_identity
+        [kept, cands.flatten(1).reject { |c| ids[c] }]
+      end
 
       # Poids relatif de chaque insistance (moyenne de ses occurrences / poids
       # moyen d'une syllabe du poème).
@@ -33,60 +47,37 @@ module Claudel
         kept.each { |c| c[:poids] = poids_insistance(c) / mean_w }
       end
 
-      # Indices des positions de chaque fenêtre (une par vers, dans l'ordre).
-      def fenetres
-        @fenetres ||= vers_tries.map { |v| fenetre(v) }
-      end
-
-      def par_vers = @par_vers ||= @emplacements.each_index.group_by { |i| @emplacements[i].vers }
-
-      def vers_tries = par_vers.keys.sort
-
-      def fenetre(verse)
-        own = par_vers[verse]
-        spill = debord(own.size)
-        voisin(verse - 1).last(spill) + own + voisin(verse + 1).first(spill)
-      end
-
-      # Syllabes prises à chaque voisin : debord, plus pour atteindre fenetre_min.
-      def debord(taille) = [@cfg[:debord], ((@cfg[:fenetre_min] - taille) / 2.0).ceil].max
-
-      def voisin(verse) = par_vers.fetch(verse, [])
-
-      # Part de la fenêtre +indice+ : min(1, syllabes propres / pas_min). Une
-      # fenêtre par vers : des vers de 2 syllabes ouvraient chacun une fenêtre
-      # élargie à leurs voisins, et le même passage comptait plusieurs fois
-      # (« Que lire ? / Quelle ire ? / Qui leurre ? » : z +14, contre +4 pour
-      # le même texte en un vers). Avec cette part, pas_min syllables pèsent
-      # une fenêtre, quelle que soit leur coupe en vers.
-      def part(indice)
-        min = @cfg.fetch(:pas_min, 0).to_f
-        min.positive? ? [par_vers[vers_tries[indice]].size / min, 1.0].min : 1.0
-      end
-
       # Insistances candidates d'une position dans toutes les fenêtres.
       def candidats(slot)
-        field = EMPLACEMENTS[slot]
-        prob = attendu(slot, field)
-        fenetres.each_with_index.flat_map do |w, wi|
-          Statistiques.meilleure_par_son(w.map { |i| @emplacements[i][field] }, prob, @cfg[:t_min])
-                      .map { |c| localiser(c, slot, w, wi).merge(p: prob.call(c[:snd])) }
-        end
+        prob = ->(snd) { @normes[slot].fetch(snd, Normes::PROBA_RARE) }
+        @fenetres.liste.each_index.flat_map { |wi| candidats_fenetre(slot, wi, prob) }
+      end
+
+      # Insistances candidates de la fenêtre +wi+ ; +prob+ : son -> fréquence
+      # attendue (la norme du corpus).
+      # Une suite faite de mots grammaticaux seuls se recalcule sans aucun
+      # retour d'un même mot (« Sa son ses ses son sa son sans » : « sa son ses
+      # sans ») : ce sont eux qui martèlent, pas le son.
+      def candidats_fenetre(slot, window_idx, prob)
+        cands = candidats_sur(@fenetres.positions(window_idx, slot), slot, window_idx, prob)
+        return cands unless cands.any? { |c| Insistance.mots_fonctionnels?(@emplacements, c[:idx]) }
+
+        strictes = candidats_sur(@fenetres.positions(window_idx, slot, strict: true), slot, window_idx, prob)
+                   .to_h { |c| [c[:snd], c] }
+        cands.filter_map { |c| Insistance.mots_fonctionnels?(@emplacements, c[:idx]) ? strictes[c[:snd]] : c }
+      end
+
+      def candidats_sur(fenetre, slot, window_idx, prob)
+        sons = fenetre.map { |i| Insistance.sons_de(@emplacements[i], slot) }
+        Statistiques.meilleure_par_son(sons, prob, @cfg[:t_min], @cfg[:entrelacs])
+                    .map { |c| localiser(c, slot, fenetre, window_idx, prob) }
       end
 
       # Candidate d'une fenêtre, rapportée aux indices du poème.
-      def localiser(cand, slot, fenetre, window_idx)
+      def localiser(cand, slot, fenetre, window_idx, prob)
         rel = cand[:rel]
-        cand.merge(emplacement: slot, fenetre: window_idx, idx: rel.map do |r|
-          fenetre[r]
-        end, etendue: rel.last - rel.first + 1)
-      end
-
-      # p = (compte dans le poème + α·p_norme) / (syllabes + α)
-      def attendu(slot, field)
-        counts = @emplacements.filter_map(&field).tally
-        alpha = @cfg[:alpha]
-        ->(snd) { (counts[snd] + (alpha * @normes[slot].fetch(snd, Normes::PROBA_RARE))) / (@emplacements.size + alpha) }
+        cand.merge(emplacement: slot, fenetre: window_idx, idx: rel.map { |r| fenetre[r] },
+                   etendue: rel.last - rel.first + 1, p: prob.call(cand[:snd]))
       end
 
       def poids_occurrence(slot)
@@ -94,57 +85,79 @@ module Claudel
       end
 
       # Poids moyen des occurrences ; une occurrence dont le mot répète un
-      # mot précédent de l'insistance est pénalisée.
+      # mot précédent de l'insistance est pénalisée (pas une autre syllabe du
+      # même mot) ; une occurrence plus riche (Richesse) pèse plus.
       def poids_insistance(cand)
-        seen = []
+        seen = {}
         weights = cand[:idx].map do |i|
           slot = @emplacements[i]
-          penalty = seen.map { |w| @word_factor.call(w, slot.mot) }.min || 1.0
-          seen << slot.mot
-          poids_occurrence(slot) * penalty
+          penalty = penalite_mot(seen, slot)
+          seen[slot.id_mot] ||= slot.mot
+          poids_occurrence(slot) * penalty * bonus_richesse(cand, i)
         end
         weights.sum / weights.size
       end
 
-      # Par fenêtre : meilleure insistance de voyelle + meilleure de consonne,
-      # moins la loi nulle ; l'excédent va aux deux insistances au prorata.
-      def score_fenetres(kept)
+      def bonus_richesse(cand, rang)
+        1.0 + (@cfg[:poids_richesse] * Richesse.de(@emplacements, cand[:idx], rang, cand[:emplacement]))
+      end
+
+      # Pénalité de +slot+ si son mot répète un des mots +vus+ ({ id_mot => mot }),
+      # hors le sien (1.0 sinon).
+      def penalite_mot(vus, slot) = vus.except(slot.id_mot).values.map { |w| @word_factor.call(w, slot.mot) }.min || 1.0
+
+      # Par fenêtre : la meilleure insistance de voyelle et la meilleure de
+      # consonne, moins la loi nulle de leur somme (comptée une fois) ;
+      # l'excédent leur va au prorata. Chaque autre insistance de la fenêtre
+      # (une deuxième allitération, une deuxième assonance) ajoute ce qui
+      # dépasse la loi nulle de sa position seule : un effet de plus, si le
+      # hasard ne le fait pas à lui seul. La part d'une candidate prise par une
+      # fenêtre voisine (+dropped+ : fondue ailleurs ou écartée) revient à
+      # l'insistance qui l'a prise (+:dans+), qui compte ainsi dans chaque
+      # fenêtre qu'elle occupe.
+      def score_fenetres(kept, dropped)
         kept.each { |c| c[:total] = 0.0 }
-        kept.group_by { |c| c[:fenetre] }.each do |wi, cands|
-          best = EMPLACEMENTS.keys.filter_map { |slot| meilleure_de(cands, slot) }
-          repartir(best, best.sum { |c| pondere(c) }, longueur(wi, best), part(wi))
+        (kept + dropped).group_by { |c| c[:fenetre] }.each do |wi, cands|
+          share = @fenetres.part(wi)
+          gains(cands, loi_de(wi, cands)).each { |c, gain| destinataire(c)[:total] += share * gain }
         end
       end
 
-      # Longueur de la fenêtre pour la loi nulle : plus longue si une insistance
-      # fondue (Selection.fusionner) la dépasse.
-      def longueur(indice, best) = [fenetres[indice].size, *best.map { |c| c[:etendue] }].max
+      # { candidate => excédent } d'une fenêtre (voir score_fenetres).
+      def gains(cands, loi)
+        paire = EMPLACEMENTS.filter_map { |slot| meilleure_de(cands, slot) }
+        gains_paire(paire, loi[:paire]).merge(gains_autres(cands - paire, loi))
+      end
 
       def meilleure_de(cands, slot) = cands.select { |c| c[:emplacement] == slot }.max_by { |c| pondere(c) }
 
+      # Excédent de la paire sur sa loi nulle, réparti au prorata.
+      def gains_paire(paire, loi)
+        sum = paire.sum { |c| pondere(c) }
+        excess = sum - seuil(loi)
+        excess.positive? ? paire.to_h { |c| [c, excess * pondere(c) / sum] } : {}
+      end
+
+      # Excédent de chaque autre insistance sur la loi nulle de sa position.
+      def gains_autres(autres, loi)
+        autres.to_h { |c| [c, pondere(c) - seuil(loi[c[:emplacement]])] }.select { |_, gain| gain.positive? }
+      end
+
+      # Insistance retenue qui reçoit la part de +cand+ (elle-même, ou celle
+      # qui l'a prise, de proche en proche).
+      def destinataire(cand) = cand[:dans] ? destinataire(cand[:dans]) : cand
+
+      # Loi nulle de la fenêtre +indice+, plus longue si une insistance fondue
+      # (Selection.fusionner) la dépasse.
+      def loi_de(indice, cands) = loi_nulle([@fenetres.taille(indice), *cands.map { |c| c[:etendue] }].max)
+
       def pondere(cand) = cand[:s] * cand[:poids]
 
-      def repartir(best, sum, length, share)
-        mean, sd = @normes[:null].fetch(length.clamp(Normes::LONGUEURS.min, Normes::LONGUEURS.max))
-        excess = sum - mean - (@cfg[:z0] * sd)
-        best.each { |c| c[:total] = share * excess * pondere(c) / sum } if excess.positive?
-      end
+      # Loi nulle d'une fenêtre de +length+ syllabes (Normes.table_nulle).
+      def loi_nulle(length) = @normes[:null].fetch(length.clamp(Normes::LONGUEURS.min, Normes::LONGUEURS.max))
 
-      def en_insistance(cand)
-        Cas.new(emplacement: cand[:emplacement], forme: cand[:snd], occurrences: unites_de(cand),
-                etendue: cand[:etendue], surprise: cand[:s], poids: cand[:poids], fenetre: cand[:fenetre],
-                total: cand[:total])
-      end
-
-      # Occurrences d'une insistance (Unite :phone, position absolue du phone).
-      def unites_de(cand)
-        field = EMPLACEMENTS[cand[:emplacement]]
-        start = field == :v ? :debut_v : :debut_c
-        cand[:idx].map do |i|
-          s = @emplacements[i]
-          Unite.new(type: :phone, forme: s[field], vers: s.vers, debut: s[start], fin: s[start], mot: s.mot)
-        end
-      end
+      # Moyenne + z0 écarts-types.
+      def seuil(loi) = loi[0] + (@cfg[:z0] * loi[1])
     end
   end
 end

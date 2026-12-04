@@ -124,10 +124,11 @@ RSpec.describe 'échantillons poems/ruby/lab/corpus/samples', if: File.directory
     Claudel.score(lines)
   end
 
-  it 'dioptre4.txt est plus dense que 2008-11-13-personal-data.txt, surtout en rimes' do
+  # Le score total ne les départage plus depuis le 2026-12-04 : « un crumble
+  # de gargarismes gras » est une forte allitération en /g/.
+  it 'dioptre4.txt est plus dense en rimes que 2008-11-13-personal-data.txt' do
     dioptre = sample_score('dioptre4.txt')
     personal = sample_score('2008-11-13-personal-data.txt')
-    expect(dioptre.score).to be > personal.score
     expect(dioptre.criteres[:rimes][:brut]).to be > personal.criteres[:rimes][:brut]
   end
 end

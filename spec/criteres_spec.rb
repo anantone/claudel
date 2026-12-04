@@ -376,8 +376,20 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
     # 2 mesures de 2 syllabes -> signature [2,2], score Rythme = 2 par vers
     verse = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
     poem = [verse, verse]
-    # 2 vers × score 2 + (2 vers sur la même signature -> +1)
-    expect(described_class.score_brut(poem)).to be_within(0.001).of(5.0)
+    # (2 vers × score 2 + (2 vers sur la même signature -> +1)) × 4/6 : vers
+    # de 4 syllabes, sous pas_min (6)
+    expect(described_class.score_brut(poem)).to be_within(0.001).of(5.0 * 4 / 6)
+    expect(described_class.score_brut(poem, pas_min: 0)).to be_within(0.001).of(5.0)
+  end
+
+  it 'compte en partie les vers courts : des vers d’un mot qui reprennent [1] ne font pas un rythme' do
+    sigs = { 0 => [1], 1 => [1], 2 => [1], 3 => [1], 4 => [3, 3], 5 => [3, 3] }
+    poem = sigs.keys.map { |i| fake_analysis(["s#{i}"], ["m#{i}"]) }
+    allow(Scansion::Rythme).to receive(:signature_mesures) { |a| sigs[poem.index(a)] }
+    rec = described_class.expliquer(poem).find { |m| m.type == :recurrence }
+    expect(rec.signature).to eq([1])
+    expect(rec.valeur).to eq(3)
+    expect(rec.total).to be_within(0.001).of(3.0 / 6) # 3 reprises × 1/6
   end
 
   it 'note les mesures, pas les groupes : le e posttonique ouvre la mesure suivante' do
@@ -389,7 +401,7 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
     vers = Scansion::Accents::Analyse.new(texte: 'la rose belle', syllabes: %w[la ʁo zə bɛl], tokens: tokens,
                                           groupes: groupes, temps: [1, 3], accents_mots: [], avertissements: [])
     expect(Scansion::Rythme.signature(vers)).to eq([3, 1])
-    expect(described_class.score_brut([vers])).to eq(2.0)
+    expect(described_class.score_brut([vers], pas_min: 0)).to eq(2.0)
   end
 
   it 'ne crédite la récurrence qu’à la signature dominante (alternance -> 1, pas 3)' do

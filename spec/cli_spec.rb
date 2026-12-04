@@ -159,6 +159,15 @@ RSpec.describe 'CLI' do
       expect(Claudel::Calibration.charger(cal).n).to eq(2)
     end
 
+    it '--calibrer écarte un poème hors de portée (mots soudés) sans échouer' do
+      soude = File.join(@dir, 'soude.txt')
+      File.write(soude, "Dormirdanstonlitlongtemps jenrêvedepuisdesnuits\nDepuisquelquetempsjenrêve toujours\n")
+      code = nil
+      expect { code = Claudel.lancer(['--calibrer', cal, '--jobs', '1', *poems, soude]) }
+        .to output(/calibration : 2 poèmes/).to_stdout.and output(/soude\.txt : écarté, mots soudés/).to_stderr
+      expect(code).to eq(0)
+    end
+
     it '--calibrer donne la même calibration en série et réparti (--jobs), avec ou sans cache' do
       serie = File.join(@dir, 'serie.json')
       reparti = File.join(@dir, 'reparti.json')

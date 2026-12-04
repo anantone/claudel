@@ -41,6 +41,7 @@ require_relative 'claudel/criteres/patterns_rythmiques'
 require_relative 'claudel/calibration'
 require_relative 'claudel/parallele'
 require_relative 'claudel/cache_analyses'
+require_relative 'claudel/portee'
 require_relative 'claudel/score'
 require_relative 'claudel/cli'
 

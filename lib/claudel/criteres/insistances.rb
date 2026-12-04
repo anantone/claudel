@@ -17,14 +17,18 @@ module Claudel
 
       DEFAUTS = {
         # valeur = poids d'un point de surprise (−log10) ; fenêtre = vers +
-        # debord syllabes de chaque voisin, au moins fenetre_min ; alpha =
-        # poids de la norme du corpus (en syllabes) ; t_min = surprise
+        # debord syllabes de chaque voisin, au moins fenetre_min ; t_min = surprise
         # minimale d'une insistance ; z0 = écarts-types de la loi nulle
         # retranchés ; poids d'occurrence 1 + poids_accent (accent) +
         # poids_initiale (début de mot) ; normes = fichier de normes (défaut
         # data/normes_sons.json) ; pas_min = longueur de vers (en syllabes)
-        # sous laquelle la fenêtre ne compte qu'en partie (syllabes / pas_min)
-        insistances: { valeur: 4.0, debord: 3, fenetre_min: 16, pas_min: 8, alpha: 60.0, t_min: 1.0, z0: 0.5,
+        # sous laquelle la fenêtre ne compte qu'en partie (syllabes / pas_min) ;
+        # entrelacs = surprise d'une suite dont les occurrences ne comptent
+        # pas comme essais pour un autre son (Statistiques.meilleure_par_son) ;
+        # poids_richesse = poids d'occurrence ajouté par partie de syllabe
+        # partagée avec une autre occurrence (Insistance::Richesse : « deur »)
+        insistances: { valeur: 4.0, debord: 3, fenetre_min: 20, pas_min: 8, t_min: 1.0, z0: 0.5,
+                       entrelacs: 2.0, poids_richesse: 0.25,
                        poids_accent: 0.5, poids_initiale: 0.5, penalite_mot_fonctionnel: false, normes: nil },
         penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
         longueur_racine_min: 4
