@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.8.1 (2026-12-04)
+
+Aucun score ne change : mêmes répétitions, mêmes valeurs qu'en 0.8.0 (vérifié à l'identique sur 832 analyses de poèmes, classiques et contemporains). Les calibrations livrées restent valables.
+
+- **Score quatre à cinq fois plus rapide.** Le filtre des mots répétés de 0.8.0 (`Fenetres#sans_mots_repetes`) comparait chaque position d'une fenêtre à tous les mots déjà vus, en normalisant les deux mots à chaque fois (Unicode, casse, pluriel) : plus de la moitié du temps d'un score. La forme d'un mot (`Insistance.forme_mot`) n'est plus calculée qu'une fois par poème, et les mots vus sont comptés par forme. Poème de 70 vers : `Claudel.score` de 0,47 s à 0,08 s.
+- **Poèmes très répétitifs : plus de temps quadratique.** Un refrain repris de vers en vers fond ses insistances de proche en proche en une seule, de centaines d'occurrences ; leur richesse (`Richesse.toutes`), leur pénalité de mot (`Insistance::Poids`) et leurs essais (`Selection.essais`) se comptent désormais en une passe. Deux cents fois le même vers : de plus de 20 s à 0,6 s.
+- Les critères lisent les phones dans `Analyse#sons` (`Phonemes.nombre`), que scansion 4.8 ne calcule qu'une fois par vers, et les échos n'extraient plus que les unités inversées (`Claudel::Inversions`) au lieu d'une unité par phone et par syllabe.
+- La mémoire des surprises binomiales (`Statistiques.surprise`) est bornée (`MEMO_MAX`) : un serveur qui dure ne grossit plus sans fin.
+- `data/README.md` : chiffres du paragraphe de comparaison accordés au tableau.
+- **Licence : GNU AGPL, version 3 ou ultérieure**, à partir de cette version (`LICENSE`, gemspec `AGPL-3.0-or-later`), comme scansion 4.8.0. Les versions jusqu'à 0.8.0 restent sous licence MIT.
+
 ## 0.8.0 (2026-12-04)
 
 - **Insistances : plusieurs dans une même fenêtre.** Une fenêtre se compare toujours au hasard par sa meilleure voyelle et sa meilleure consonne, la loi nulle comptée une fois ; chaque autre insistance de la fenêtre (une deuxième allitération, une deuxième assonance) ajoute ce qui dépasse la loi nulle de sa position seule (`Normes.table_nulle` : `paire`, `voyelle`, `consonne`). Compter toutes les insistances contre la seule loi nulle de la paire faisait passer la prose (le hasard donne une suite faible de plus par fenêtre de 16 syllabes) ; une loi nulle de toutes les insistances effaçait Racine et Verlaine. La part d'une candidate prise par une fenêtre voisine va à l'insistance qui l'a prise (`:dans`) : « Si mystérieux / De tes traîtres yeux, / Brillant à travers… » (/t/ ×6) passe, quand *L'Invitation au voyage* n'avait aucune insistance.

@@ -58,7 +58,7 @@ module Claudel
       offset = 0 # index absolu (en phones) du début du vers courant
       poem.each_with_index do |analysis, indice_vers|
         units.concat(extraire_vers(analysis, indice_vers, offset))
-        offset += Phonemes.de_syllabes(analysis.syllabes).size
+        offset += Phonemes.nombre(analysis)
       end
       units
     end

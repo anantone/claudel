@@ -32,6 +32,10 @@ RSpec.describe Claudel::Phonemes do
     expect(described_class.de_syllabes(%w[la bɛl])).to eq(%w[l a b ɛ l])
   end
 
+  it 'compte les phones d’un vers analysé' do
+    expect(described_class.nombre(fake_analysis(%w[stɑ̃s la], %w[stance la]))).to eq(6)
+  end
+
   it 'classe les phones : voyelle (orale/nasale) vs consonne (glides inclus)' do
     expect(described_class.voyelle?('ɛ')).to be(true)
     expect(described_class.voyelle?("ɑ\u0303")).to be(true) # voyelle nasale
@@ -66,6 +70,14 @@ RSpec.describe Claudel::Unites do
     inv = described_class.extraire(poem).select { |u| u.type == :inversee && u.forme == 'lɛst↔stɛl' }
     expect(inv.map { |u| [u.lecture, u.debut, u.fin, u.mot] })
       .to eq([['stɛl', 0, 3, 'stèle'], ['lɛst', 5, 8, 'lestes']])
+  end
+
+  it 'Inversions.du_poeme : les seules inversées, dans l’ordre d’extraire' do
+    poeme = [analysis_words(%w[stɛ lə lɛs tə], [['stèle', 0, 1], ['lestes', 2, 3]]),
+             fake_analysis(%w[ʃɛʁ ʁɛʃ la], %w[chair rêche la])]
+    attendues = described_class.extraire(poeme).select { |u| u.type == :inversee }
+    expect(attendues.map(&:forme)).to include('lɛst↔stɛl', 'ʁɛʃ↔ʃɛʁ')
+    expect(Claudel::Inversions.du_poeme(poeme)).to eq(attendues)
   end
 
   it 'garde l’ordre de chaque groupe de consonnes (kʁi -> ikʁ, pas iʁk)' do

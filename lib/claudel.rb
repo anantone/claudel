@@ -9,7 +9,9 @@
 #   version.rb    Claudel::VERSION
 #   phonemes.rb   Claudel::Phonemes — découpage des syllabes IPA en phones
 #   unites.rb     Claudel::Unites — unités de répétition (phone, syllabe,
-#                 syllabe inversée) extraites d'un poème
+#                 syllabe inversée) extraites d'un poème ; inversions.rb,
+#                 les seules inversées ; racines.rb, chaines.rb : mots de
+#                 même racine, saturation d'une chaîne d'échos
 #   insistance.rb Claudel::Insistance — insistances (assonance, allitération)
 #                 du critère :insistances, et leurs normes de fréquence (data/normes_sons.json)
 #   positions.rb  Claudel::Positions — positions remarquables d'un vers
@@ -17,12 +19,16 @@
 #   rime.rb       Claudel::Rime — forme d'une rime ou d'un écho (voyelle et ce qui suit)
 #   criteres/*.rb les critères : Rimes, Echos, Insistances, PatternsRythmiques
 #   calibration.rb Claudel::Calibration — standardisation des densités sur un corpus
-#   score.rb      Claudel.score — score global de densité phonétique par poème
+#   portee.rb     Claudel::Portee — poèmes hors de portée, refusés (HorsDePortee)
+#   score.rb      Claudel.score — score global de densité phonétique par poème ;
+#                 par_vers.rb, l'apport de chaque vers
+#   parallele.rb, cache_analyses.rb   calcul d'un corpus sur plusieurs processus,
+#                 analyses gardées sur disque le temps d'une série de calculs
 #   cli.rb        Claudel.lancer — ligne de commande (via bin/claudel)
 #
 # `require "claudel"` charge scansion + tout ceci sans effet de bord.
-# Les renvois « notes §n » du code visent les notes de conception, hors du
-# gem (poems/ruby/lab/notes_claudel.txt).
+# Les renvois « notes §n » du code visent des notes de conception qui ne
+# font pas partie du gem.
 #
 
 require 'scansion'

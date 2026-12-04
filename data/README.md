@@ -15,10 +15,10 @@ faites la vôtre.
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
 
-Les trois se distinguent surtout par les rimes (0.037, 0.055, 0.071 : en vers
+Les trois se distinguent surtout par les rimes (0.039, 0.057, 0.073 : en vers
 contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
 de rimes de fin de vers) ; le vers libre moderne fait en plus davantage de
-patterns rythmiques (0.083), avec ses lignes courtes et ses retours de
+patterns rythmiques (0.072), avec ses lignes courtes et ses retours de
 formules. Échos de syllabes et insistances varient peu d'une époque à l'autre,
 mais beaucoup plus d'un poème à l'autre en contemporain.
 

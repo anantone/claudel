@@ -6,6 +6,9 @@ module Claudel
     module Statistiques
       # Passes au plus pour stabiliser les suites entrelacées (meilleure_par_son).
       PASSES = 4
+      # Surprises gardées en mémoire (.surprise) ; au-delà, tout est oublié :
+      # un processus qui dure (un serveur) ne grossit pas sans fin.
+      MEMO_MAX = 200_000
 
       module_function
 
@@ -95,11 +98,14 @@ module Claudel
       # −log10 P(X >= hits), X ~ Binomiale(trials, prob) (mémoïsé).
       def surprise(trials, hits, prob)
         @surprise ||= {}
-        @surprise[[trials, hits, prob]] ||= begin
-          tail = (hits..trials).sum do |j|
-            Math.exp(log_combinaisons(trials, j) + (j * Math.log(prob)) + ((trials - j) * Math.log(1 - prob)))
-          end
-          -Math.log10([tail, 1e-300].max)
+        @surprise.clear if @surprise.size >= MEMO_MAX
+        @surprise[[trials, hits, prob]] ||= -Math.log10([queue_binomiale(trials, hits, prob), 1e-300].max)
+      end
+
+      # P(X >= hits), X ~ Binomiale(trials, prob)
+      def queue_binomiale(trials, hits, prob)
+        (hits..trials).sum do |j|
+          Math.exp(log_combinaisons(trials, j) + (j * Math.log(prob)) + ((trials - j) * Math.log(1 - prob)))
         end
       end
 

@@ -13,6 +13,10 @@ module Claudel
       def initialize(emplacements, cfg)
         @emplacements = emplacements
         @cfg = cfg
+        # par mot : un poème redit les mêmes mots, et ces deux calculs
+        # reviennent pour chaque paire de positions d'une fenêtre
+        @formes = {}
+        @fonctionnels = {}
       end
 
       # @return [Array<Array<Integer>>] indices des positions (hors e caducs) de
@@ -40,12 +44,12 @@ module Claudel
       # ses mamans / ses papas… »). Un dérivé reste (« pourpre … pourprée » : la
       # pénalité de poids s'en charge).
       def sans_mots_repetes(positions, strict: false)
-        vus = {}
+        vus = {} # id_mot => forme du mot (Insistance.forme_mot)
+        nombre = Hash.new(0) # forme => mots (id_mot) déjà vus sous cette forme
         positions.reject do |i|
           e = @emplacements[i]
-          repete = vus.except(e.id_mot).values.count { |mot| Insistance.meme_mot?(mot, e.mot) } >= permis(e.mot, strict)
-          vus[e.id_mot] ||= e.mot
-          repete
+          autres = autres_mots(vus, nombre, e.id_mot, forme_de(e.mot))
+          autres.positive? && autres >= permis(e.mot, strict)
         end
       end
 
@@ -56,14 +60,18 @@ module Claudel
       def garder(slot)
         lambda do |positions, idx|
           pos = positions.select { |i| Insistance.position?(@emplacements[i], slot) }
-          sans_mots_repetes(pos, strict: Insistance.mots_fonctionnels?(@emplacements, idx))
+          sans_mots_repetes(pos, strict: mots_fonctionnels?(idx))
         end
       end
+
+      # @return [Boolean] les positions +idx+ sont toutes dans des mots
+      # grammaticaux (comme Insistance.mots_fonctionnels?, mémoïsé par mot)
+      def mots_fonctionnels?(idx) = idx.all? { |i| fonctionnel?(@emplacements[i].mot) }
 
       # Retours permis d'un mot dans une fenêtre : aucun, sauf pour un mot
       # grammatical, permis une fois (« qui … qui ») ; au-delà, il martèle
       # (« sa … sa … sa »). Avec penalite_mot_fonctionnel ou +strict+, aucun.
-      def permis(mot, strict) = !strict && !@cfg[:penalite_mot_fonctionnel] && Unites.mot_fonctionnel?(mot) ? 2 : 1
+      def permis(mot, strict) = !strict && !@cfg[:penalite_mot_fonctionnel] && fonctionnel?(mot) ? 2 : 1
 
       # Part de la fenêtre +indice+ : min(1, syllabes propres / pas_min). Une
       # fenêtre par vers : des vers de 2 syllabes ouvraient chacun une fenêtre
@@ -77,6 +85,29 @@ module Claudel
       end
 
       private
+
+      # Nombre des AUTRES mots déjà vus sous cette +forme+ ; le mot +id+ compte
+      # ensuite parmi les mots vus, une fois, quel que soit son nombre de
+      # syllabes. En comptant par forme plutôt qu'en comparant aux mots vus un
+      # à un, une longue étendue (insistances fondues) reste linéaire.
+      def autres_mots(vus, nombre, id, forme)
+        return 0 unless forme
+
+        connue = vus[id]
+        autres = nombre[forme] - (connue == forme ? 1 : 0)
+        unless connue
+          vus[id] = forme
+          nombre[forme] += 1
+        end
+        autres
+      end
+
+      # Forme de +mot+ pour la comparaison des mots répétés ; nil sans mot.
+      def forme_de(mot) = mot && (@formes[mot] ||= Insistance.forme_mot(mot))
+
+      def fonctionnel?(mot)
+        @fonctionnels.fetch(mot) { @fonctionnels[mot] = Unites.mot_fonctionnel?(mot) }
+      end
 
       # Positions de chaque vers, hors e caducs.
       def par_vers

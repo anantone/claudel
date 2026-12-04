@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
                        'par poème : rimes, échos de syllabes, assonances et allitérations, ' \
                        'patterns rythmiques, calibrés sur des corpus de référence.'
   spec.homepage      = 'https://github.com/anantone/claudel'
-  spec.license       = 'MIT'
+  spec.license       = 'AGPL-3.0-or-later'
   spec.required_ruby_version = '>= 3.1'
   spec.metadata['rubygems_mfa_required'] = 'true'
   spec.metadata['source_code_uri'] = spec.homepage

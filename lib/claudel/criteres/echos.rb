@@ -2,6 +2,7 @@
 
 require_relative '../phonemes'
 require_relative '../unites'
+require_relative '../inversions'
 require_relative '../positions'
 require_relative '../rime'
 require_relative '../racines'
@@ -124,7 +125,7 @@ module Claudel
           poem.each_with_index.flat_map do |analysis, vers|
             ctx = contexte(analysis, vers, offset)
             offset += ctx.phones.size
-            analysis.sons.each_index.filter_map { |i| occurrence(ctx, i, cfg) }
+            ctx.sons.each_index.filter_map { |i| occurrence(ctx, i, cfg) }
           end
         end
 
@@ -174,9 +175,7 @@ module Claudel
         # Inversions (Unites, type :inversee) : valeur = longueur en phones.
         # @return [Array<Repetition>]
         def inversions(poem, cfg)
-          Unites.occurrences(poem).filter_map do |(type, form), units|
-            next unless type == :inversee
-
+          Inversions.du_poeme(poem).group_by(&:forme).filter_map do |form, units|
             gardees = units.sort_by(&:debut).reject { |u| Unites.syllabe_ignoree?(u.mot, nil, cfg) }
             repetition_inversion(form, gardees, cfg)
           end

@@ -20,10 +20,10 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.1
-- le gem **scansion** 4.0 ou plus récent en 4.x (`~> 4.0`) : claudel 0.2
-  emploie ses noms français (`analyser_lignes`, `Analyse`…), absents des
-  versions 3 ; scansion phonétise via espeak-ng
-  (gem `phonemizer_ffi`) — espeak-ng doit donc être installé sur le système
+- le gem **scansion** (`~> 4.7`), qui phonétise par espeak-ng (gem
+  `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
+  être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
+  `brew install espeak-ng`)
 
 ```sh
 gem install claudel
@@ -374,7 +374,7 @@ plutôt que des vers. Aux corpus de calibration de les écarter.
 ```
 lib/claudel.rb                              point d'entrée (require "claudel")
 lib/claudel/phonemes.rb                     Claudel::Phonemes  — syllabes IPA -> phones
-lib/claudel/unites.rb                       Claudel::Unites     — unités de répétition (Unite)
+lib/claudel/unites.rb, inversions.rb        Claudel::Unites     — unités de répétition (Unite) ; les seules inversées
 lib/claudel/insistance.rb, insistance/*.rb  Claudel::Insistance — insistances, normes des sons
 lib/claudel/rime.rb                         Claudel::Rime      — forme d'une rime ou d'un écho
 lib/claudel/portee.rb                       Claudel::Portee    — poèmes hors de portée (HorsDePortee)
@@ -399,4 +399,9 @@ rattachées au caractère de base).
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE).
+Copyright (C) 2026 anantone.
+
+claudel est un logiciel libre, sous licence GNU Affero General Public License,
+version 3 ou toute version ultérieure : voir [LICENSE](LICENSE). Il est
+distribué sans aucune garantie. Les versions jusqu'à 0.8.0 ont été publiées
+sous licence MIT.

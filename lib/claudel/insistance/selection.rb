@@ -64,7 +64,8 @@ module Claudel
       # Essais : les positions de +etendue+, moins celles prises par d'autres
       # sons dans +occupees+ ({ indice => [sons] }), sauf les occurrences +hits+.
       def essais(etendue, hits, snd, occupees)
-        etendue.count { |i| hits.include?(i) || (occupees[i] || []).all? { |o| o == snd } }
+        presentes = hits.to_h { |i| [i, true] } # une insistance fondue de proche en proche en compte des centaines
+        etendue.count { |i| presentes[i] || (occupees[i] || []).all? { |o| o == snd } }
       end
     end
   end

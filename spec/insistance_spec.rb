@@ -158,7 +158,29 @@ RSpec.describe Claudel::Insistance do
     m = insistances(lines).find { |x| x.forme == 'm' }
     expect(m&.occurrences.to_a.map(&:mot).count { |w| w.downcase.start_with?('maman') }).to be <= 2
     expect(described_class.meme_mot?('maman', 'Mamans')).to be(true)
+    expect(described_class.forme_mot('Mamans')).to eq('maman')
+    expect(described_class.forme_mot('Été')).to eq('ete')
     expect(described_class.meme_mot?('pourpre', 'pourprée')).to be(false)
+  end
+
+  it 'Richesse.toutes : la richesse de chaque occurrence, comme Richesse.de une à une' do
+    slots = described_class.emplacements(Claudel.analyser(['Les fleurs, leurs odeurs, leurs senteurs',
+                                                           'la splendeur des odeurs', 'pourpre pourprée, la pourpre']))
+    idx = slots.each_index.to_a
+    %i[voyelle consonne].each do |slot|
+      attendues = idx.to_h { |i| [i, described_class::Richesse.de(slots, idx, i, slot)] }
+      expect(described_class::Richesse.toutes(slots, idx, slot)).to eq(attendues)
+      expect(attendues.values).to include(1, 2)
+    end
+  end
+
+  it 'borne la mémoire des surprises' do
+    stub_const('Claudel::Insistance::Statistiques::MEMO_MAX', 3)
+    stats = described_class::Statistiques
+    attendue = stats.surprise(12, 4, 0.05)
+    (5..12).each { |n| stats.surprise(n, 3, 0.07) }
+    expect(stats.instance_variable_get(:@surprise).size).to be <= 3
+    expect(stats.surprise(12, 4, 0.05)).to eq(attendue)
   end
 
   it 'ne laisse aucun retour aux mots grammaticaux d’une suite qui n’est faite que d’eux (« sa son ses sans »)' do

@@ -24,6 +24,12 @@ module Claudel
       syls.flat_map { |s| de_syllabe(s) }
     end
 
+    # Nombre de phones d'un vers analysé (Analyse#sons : découpés une fois
+    # par analyse, pas à chaque critère).
+    # @param analysis [Scansion::Accents::Analyse]
+    # @return [Integer]
+    def nombre(analysis) = analysis.sons.sum { |son| son.phones.size }
+
     # @param phone [String] un phone (éventuellement multi-codepoints, ex. « ɑ̃ »)
     # @return [Boolean] voyelle (orales + nasales via le caractère de base ;
     #   les glides j ɥ w sont des consonnes) — classe de Scansion::PHONEME_VOYELLE

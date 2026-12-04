@@ -10,7 +10,7 @@ module Claudel
       def initialize(emplacements, cfg, facteur_mot)
         @emplacements = emplacements
         @cfg = cfg
-        @word_factor = facteur_mot
+        @poids = Poids.new(emplacements, cfg, facteur_mot)
         @normes = Normes.charger(cfg)
         @fenetres = Fenetres.new(emplacements, cfg)
       end
@@ -43,8 +43,8 @@ module Claudel
       # Poids relatif de chaque insistance (moyenne de ses occurrences / poids
       # moyen d'une syllabe du poème).
       def peser(kept)
-        mean_w = @emplacements.sum { |s| poids_occurrence(s) } / @emplacements.size
-        kept.each { |c| c[:poids] = poids_insistance(c) / mean_w }
+        mean_w = @emplacements.sum { |s| @poids.occurrence(s) } / @emplacements.size
+        kept.each { |c| c[:poids] = @poids.insistance(c) / mean_w }
       end
 
       # Insistances candidates d'une position dans toutes les fenêtres.
@@ -60,11 +60,11 @@ module Claudel
       # sans ») : ce sont eux qui martèlent, pas le son.
       def candidats_fenetre(slot, window_idx, prob)
         cands = candidats_sur(@fenetres.positions(window_idx, slot), slot, window_idx, prob)
-        return cands unless cands.any? { |c| Insistance.mots_fonctionnels?(@emplacements, c[:idx]) }
+        return cands unless cands.any? { |c| @fenetres.mots_fonctionnels?(c[:idx]) }
 
         strictes = candidats_sur(@fenetres.positions(window_idx, slot, strict: true), slot, window_idx, prob)
                    .to_h { |c| [c[:snd], c] }
-        cands.filter_map { |c| Insistance.mots_fonctionnels?(@emplacements, c[:idx]) ? strictes[c[:snd]] : c }
+        cands.filter_map { |c| @fenetres.mots_fonctionnels?(c[:idx]) ? strictes[c[:snd]] : c }
       end
 
       def candidats_sur(fenetre, slot, window_idx, prob)
@@ -79,32 +79,6 @@ module Claudel
         cand.merge(emplacement: slot, fenetre: window_idx, idx: rel.map { |r| fenetre[r] },
                    etendue: rel.last - rel.first + 1, p: prob.call(cand[:snd]))
       end
-
-      def poids_occurrence(slot)
-        1.0 + (slot.accent ? @cfg[:poids_accent] : 0.0) + (slot.initiale ? @cfg[:poids_initiale] : 0.0)
-      end
-
-      # Poids moyen des occurrences ; une occurrence dont le mot répète un
-      # mot précédent de l'insistance est pénalisée (pas une autre syllabe du
-      # même mot) ; une occurrence plus riche (Richesse) pèse plus.
-      def poids_insistance(cand)
-        seen = {}
-        weights = cand[:idx].map do |i|
-          slot = @emplacements[i]
-          penalty = penalite_mot(seen, slot)
-          seen[slot.id_mot] ||= slot.mot
-          poids_occurrence(slot) * penalty * bonus_richesse(cand, i)
-        end
-        weights.sum / weights.size
-      end
-
-      def bonus_richesse(cand, rang)
-        1.0 + (@cfg[:poids_richesse] * Richesse.de(@emplacements, cand[:idx], rang, cand[:emplacement]))
-      end
-
-      # Pénalité de +slot+ si son mot répète un des mots +vus+ ({ id_mot => mot }),
-      # hors le sien (1.0 sinon).
-      def penalite_mot(vus, slot) = vus.except(slot.id_mot).values.map { |w| @word_factor.call(w, slot.mot) }.min || 1.0
 
       # Par fenêtre : la meilleure insistance de voyelle et la meilleure de
       # consonne, moins la loi nulle de leur somme (comptée une fois) ;

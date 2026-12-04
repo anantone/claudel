@@ -157,7 +157,7 @@ module Claudel
           offset = 0
           poem.each_with_index.flat_map do |analysis, indice_vers|
             occ = positions_vers(analysis, indice_vers, offset, cfg)
-            offset += Phonemes.de_syllabes(analysis.syllabes).size
+            offset += Phonemes.nombre(analysis)
             occ
           end
         end
@@ -180,7 +180,7 @@ module Claudel
 
         # @return [ContexteVers]
         def contexte_vers(analysis, indice_vers, offset)
-          phones_syl = analysis.syllabes.map { |s| Phonemes.de_syllabe(s) }
+          phones_syl = analysis.sons.map(&:phones)
           ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
                            debuts: Rime.debuts_syllabes(phones_syl), phones: phones_syl.flatten,
                            indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),

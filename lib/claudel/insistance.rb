@@ -6,8 +6,8 @@ require_relative 'unites'
 
 #
 # insistance.rb — assonance et allitération mesurées comme des INSISTANCES LOCALES
-# (choix arrêtés le 2026-11-28 ; proposition et mesures dans les notes de
-# conception, hors du gem : poems/ruby/lab/proposition_grappes_sonores.md).
+# (choix arrêtés le 2026-11-28 ; proposition et mesures dans des notes de
+# conception qui ne font pas partie du gem).
 #
 # Le critère 1 comptait chaque phone répété dans tout le poème : il mesurait
 # l'éventail des sons employés (82 % des écarts entre poèmes venaient de
@@ -77,7 +77,7 @@ require_relative 'unites'
 # Fichiers : insistance/statistiques.rb (surprise binomiale, meilleure suite),
 # insistance/normes.rb (normes du corpus, loi nulle), insistance/fenetres.rb
 # (fenêtres), insistance/selection.rb, insistance/richesse.rb,
-# insistance/analyse.rb (un poème).
+# insistance/poids.rb (poids des occurrences), insistance/analyse.rb (un poème).
 #
 module Claudel
   # Insistances d'un poème (voir l'en-tête).
@@ -125,7 +125,7 @@ module Claudel
       def emplacements(poem)
         offset = 0
         poem.each_with_index.flat_map do |analysis, verse|
-          emplacements_vers(analysis, verse, offset).tap { offset += Phonemes.de_syllabes(analysis.syllabes).size }
+          emplacements_vers(analysis, verse, offset).tap { offset += Phonemes.nombre(analysis) }
         end
       end
 
@@ -143,9 +143,12 @@ module Claudel
       def meme_mot?(mot1, mot2)
         return false if mot1.nil? || mot2.nil?
 
-        forme = ->(m) { Unites.normaliser_mot(m).sub(/[sx]\z/, '') }
-        forme.call(mot1) == forme.call(mot2)
+        forme_mot(mot1) == forme_mot(mot2)
       end
+
+      # Forme d'un mot pour meme_mot? : sans accents, casse ni marque du pluriel.
+      # @return [String]
+      def forme_mot(mot) = Unites.normaliser_mot(mot).sub(/[sx]\z/, '')
 
       # @return [Boolean] les positions +idx+ sont toutes dans des mots
       # grammaticaux (Unites.mot_fonctionnel?)
@@ -238,4 +241,5 @@ require_relative 'insistance/normes'
 require_relative 'insistance/selection'
 require_relative 'insistance/fenetres'
 require_relative 'insistance/richesse'
+require_relative 'insistance/poids'
 require_relative 'insistance/analyse'

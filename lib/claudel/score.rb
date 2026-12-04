@@ -46,7 +46,7 @@ module Claudel
     def score(input, mode: :auto, config: {}, registre: :soutenu)
       Portee.verifier(input.map { |v| v.is_a?(String) ? v : v.texte.to_s })
       poem = input.first.is_a?(String) ? analyser(input, mode: mode, registre: registre) : input
-      total_phones = poem.sum { |analysis| Phonemes.de_syllabes(analysis.syllabes).size }
+      total_phones = poem.sum { |analysis| Phonemes.nombre(analysis) }
       details = details_criteres(poem, total_phones, config)
       construire_resultat(poem, total_phones, details, config[:calibration])
     end

@@ -112,6 +112,7 @@ RSpec.describe 'CLI' do
       f.flush
       expect { expect(Claudel.lancer([f.path, '/nonexistent.txt'])).to eq(1) }
         .to output(%r{claudel: /nonexistent\.txt : No such file or directory}).to_stderr
+        .and output(/score de densité phonétique/).to_stdout
     end
   end
 
