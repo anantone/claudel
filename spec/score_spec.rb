@@ -116,7 +116,8 @@ RSpec.describe 'expliquer (rapport détaillé des répétitions)' do
   end
 end
 
-samples_dir = File.expand_path('../../../lab/corpus/personnel/samples', __dir__) # poems/lab/corpus/personnel/samples (hors dépôt)
+# poems/lab/corpus/personnel/samples (hors dépôt)
+samples_dir = File.expand_path('../../../lab/corpus/personnel/samples', __dir__)
 
 RSpec.describe 'échantillons poems/lab/corpus/personnel/samples', if: File.directory?(samples_dir) do
   define_method(:sample_score) do |name|

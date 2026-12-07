@@ -8,19 +8,19 @@ faites la vôtre.
 
 | Fichier | Corpus | Unités | rimes (moy. ± é.-t.) | échos | insistances | rythme |
 |---|---|---|---|---|---|---|
-| `calibration.json` | **contemporaine** : diverses revues en ligne (2012–2026) | 4 480 poèmes, 1 327 auteurs | 0.0384 ± 0.0235 | 0.0155 ± 0.0091 | 0.1067 ± 0.1172 | 0.0610 ± 0.0258 |
-| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), Wikisource | 574 poèmes, 17 auteurs | 0.0576 ± 0.0229 | 0.0140 ± 0.0067 | 0.1000 ± 0.0725 | 0.0700 ± 0.0231 |
-| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.) | 27 789 poèmes ou morceaux, 175 auteurs | 0.0718 ± 0.0187 | 0.0156 ± 0.0062 | 0.0840 ± 0.0725 | 0.0651 ± 0.0194 |
+| `calibration.json` | **contemporaine** : auteurs nés depuis 1920 (revues en ligne 2012–2026, recueils) | 13 571 poèmes ou morceaux, 2 714 auteurs | 0.0369 ± 0.0209 | 0.0150 ± 0.0085 | 0.1043 ± 0.0996 | 0.0638 ± 0.0254 |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919 | 4 928 poèmes ou morceaux, 216 auteurs | 0.0458 ± 0.0237 | 0.0139 ± 0.0075 | 0.1030 ± 0.0983 | 0.0715 ± 0.0257 |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s.), théâtre compris | 43 571 poèmes ou morceaux, 562 auteurs | 0.0694 ± 0.0177 | 0.0158 ± 0.0059 | 0.0882 ± 0.0702 | 0.0651 ± 0.0181 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
 
-Les trois se distinguent surtout par les rimes (0.039, 0.057, 0.073 : en vers
+Les trois se distinguent surtout par les rimes (0.037, 0.046, 0.069 : en vers
 contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
 de rimes de fin de vers) ; le vers libre moderne fait en plus davantage de
 patterns rythmiques (0.072), avec ses lignes courtes et ses retours de
 formules. Échos de syllabes et insistances varient peu d'une époque à l'autre,
-mais beaucoup plus d'un poème à l'autre en contemporain.
+mais beaucoup plus d'un poème à l'autre en vers libre (moderne et contemporain).
 
 `normes_sons.json` n'est pas une calibration : ce sont les **normes de
 fréquence des sons** des insistances (voir le README). Pour
@@ -33,9 +33,10 @@ leur somme (400 fenêtres tirées selon les normes, tirage reproductible),
 pour les `t_min` et `entrelacs` par défaut ; avec d'autres, elle est
 recalculée au chargement.
 
-Faites le 2026-12-05 avec scansion 4.8.0 et claudel 0.8.1. Elles valent pour
-la version de scansion et les réglages par défaut des critères avec lesquels
-elles ont été faites (le CLI avertit si les réglages diffèrent).
+Faites le 2026-12-07 avec scansion 4.10.0 et claudel 0.8.2, livrées
+avec la version suivante de claudel. Elles valent pour la version de scansion
+et les réglages par défaut des critères avec lesquels elles ont été faites (le
+CLI avertit si les réglages diffèrent).
 
 ## Les corpus
 
@@ -43,28 +44,36 @@ Une calibration ne garde que des statistiques (moyenne et écart-type de chaque
 critère, nombre d'unités, réglages) : les textes ne sont pas livrés. Toutes
 sont en mode `auto`, avec les réglages par défaut des critères.
 
-- **Contemporaine** (`calibration.json`, la référence) : 4 480 poèmes de 1 327
-  auteurs, mis en ligne de 2012 à 2026 dans diverses revues en ligne, sans les
-  traductions. Retenus : les poèmes en vers que
-  scansion lit comme contemporains (les poèmes mesurés et rimés sont écartés),
-  de 4 à 200 vers, un poème paru dans deux revues compté une fois, sans
-  plafond par auteur.
-- **Moderne** (`calibration_moderne.json`) : 574 poèmes de 17 auteurs publiés
-  de 1890 à 1928, vers libre du domaine public transcrit sur
-  [Wikisource](https://fr.wikisource.org) (CC BY-SA 4.0) : Krysinska, Kahn,
-  Laforgue, Dujardin, Merrill, Jammes, Apollinaire, Segalen, Éluard, Picabia…
-  Retenus : les poèmes que scansion lit en vers libre, de 4 à 200 lignes, sans
-  plafond par auteur (Krysinska en fait un quart), sans *Calligrammes*
-  d'Apollinaire (typographie propre à chaque poème). C'est surtout du vers
-  libre symboliste (454 poèmes sur 574 avant 1914) ; les poèmes de 1914–1928 ont déjà la densité des revues
-  contemporaines.
-- **Classique** (`calibration_classique.json`) : 27 789 unités de 175 auteurs,
-  XVIIe–XXe siècles, tirées du corpus [Malherbə](https://git.unicaen.fr/malherbe/corpus)
-  (CRISCO, université de Caen ; CC BY-NC-SA ; état du dépôt au 28 novembre
-  2026) : tous les poèmes de 4 à 200 vers, et les poèmes plus longs coupés aux
-  fins de strophes en morceaux d'au plus 200 vers (2 203 morceaux de 757
-  poèmes), chacun comptant pour une unité. Sans plafond par auteur : les
-  auteurs très représentés pèsent à proportion (Hugo : 8 % des poèmes).
+Depuis le 2026-12-07, les trois viennent d'un même fonds : tous les poèmes en
+vers réunis pour le projet, nettoyés (codages, numérisation, numéros, titres,
+mentions et présentations des revues retirés), puis rangés par forme et par
+génération. Le vers mesuré ou rimé du domaine public va en classique ; le vers
+libre d'un auteur né de 1840 à 1919 en moderne ; celui d'un auteur né depuis
+1920, ou dont l'année de naissance n'est pas connue (la plupart des poètes des
+revues), en contemporain. Le vers mesuré et rimé d'un auteur encore protégé est
+écarté des trois. Les poèmes ont de 4 à 200 vers ; les œuvres plus longues sont
+coupées aux fins de strophes en morceaux d'au plus 200 vers, chacun comptant
+pour une unité. Un poème présent dans deux sources compte une fois. Sans
+plafond par auteur : les auteurs très représentés pèsent à proportion. Sans
+traductions, sans prose ni versets, sans les *Calligrammes* d'Apollinaire
+(typographie propre à chaque poème).
+
+- **Contemporaine** (`calibration.json`, la référence) : 13 571 unités de
+  2 714 auteurs : 9 322 poèmes de treize revues en ligne (2012–2026) et 4 249
+  tirés de recueils et d'anthologies imprimés d'auteurs nés de 1920 à 1976.
+- **Moderne** (`calibration_moderne.json`) : 4 928 unités de 216 auteurs nés
+  de 1840 à 1919, du vers libre symboliste (Krysinska, Kahn, Laforgue,
+  Apollinaire…) aux poètes de l'après-guerre. Sources : recueils et anthologies
+  imprimés (3 236), [Wikisource](https://fr.wikisource.org) (CC BY-SA 4.0),
+  le corpus [Malherbə](https://git.unicaen.fr/malherbe/corpus) et des revues en
+  ligne qui les reprennent. Aucun auteur n'y dépasse 7 %.
+- **Classique** (`calibration_classique.json`) : 43 571 unités de 562
+  auteurs, XVIe–XXe siècles (pour l'essentiel 1650–1920) : le corpus Malherbə
+  (CRISCO, université de Caen ; CC BY-NC-SA ; dépôt du 28 novembre 2026),
+  33 651 unités, Wikisource, 9 052, et quelques anthologies et recueils
+  imprimés. Le théâtre en vers y entre (7 367 morceaux : Corneille, Molière,
+  Racine…), ainsi que les poèmes rimés sur des mètres mêlés d'auteurs nés
+  avant le vers libre (La Fontaine).
 - **Normes des sons** (`normes_sons.json`) : les trois corpus ci-dessus, à
   poids égaux. On peut en faire d'autres avec `script/normes_sons.rb` (voir le
   README, réglage `insistances: { normes: }`).
@@ -75,12 +84,12 @@ Même poème, trois calibrations (score calibré, en écarts-types) :
 
 | | contemporaine (référence) | moderne | classique |
 |---|---|---|---|
-| *dioptre4* (poème contemporain) | +0.76 | +0.80 | +0.80 |
-| *Phèdre*, bloc 10 | +0.24 | −0.17 | −0.32 |
-| *Châtiments*, poème 1 | +1.04 | +0.73 | +0.69 |
-| *Les Châtiments* entiers | +0.59 | +0.22 | +0.11 |
+| *dioptre4* (poème contemporain) | +0.81 | +0.78 | +0.82 |
+| *Phèdre*, bloc 10 | +0.29 | +0.03 | −0.32 |
+| *Châtiments*, poème 1 | +1.11 | +0.86 | +0.83 |
+| *Les Châtiments* entiers | +0.66 | +0.40 | +0.19 |
 
 Face à la poésie contemporaine, *Les Châtiments* ressortent surtout plus denses
-en rimes (z +1.36), moins en rythme (z +0.48) ; en échos de syllabes (z −0.00)
-et en insistances (z −0.12), ils sont dans la moyenne. Pour comparer des poèmes classiques entre
+en rimes (z +1.61), moins en rythme (z +0.37) ; en échos de syllabes (z +0.05)
+et en insistances (z −0.05), ils sont dans la moyenne. Pour comparer des poèmes classiques entre
 eux, prenez la calibration classique.

@@ -94,7 +94,7 @@ RSpec.describe Claudel::Calibration do
 
   it 'la calibration de référence livrée correspond aux réglages par défaut' do
     reference = described_class.reference
-    expect(reference.n).to eq(4480)
+    expect(reference.n).to eq(13_571)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(reference.correspond?({})).to be(true) # sinon : régénérer data/calibration.json
   end

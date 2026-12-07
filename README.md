@@ -20,7 +20,7 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.3 (essayé sous 3.3, 3.4 et 4.0)
-- le gem **scansion** (`~> 4.7`), qui phonétise par espeak-ng (gem
+- le gem **scansion** (`~> 4.10`), qui phonétise par espeak-ng (gem
   `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
   être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
   `brew install espeak-ng`)
@@ -157,8 +157,8 @@ positif ou nul ; `calibration` est une `Claudel::Calibration`.
 
 Les densités brutes des critères n'ont pas la même échelle ni la même
 dispersion : sur le corpus contemporain de référence, les rimes tournent
-autour de 0.039 (écart-type 0.023), les échos de 0.015 (0.009), les insistances de
-0.104 (0.116) et le rythme de 0.061 (0.026). Sans calibration, un poids de 1.0
+autour de 0.037 (écart-type 0.021), les échos de 0.015 (0.009), les insistances de
+0.104 (0.100) et le rythme de 0.064 (0.025). Sans calibration, un poids de 1.0
 ne veut donc pas dire la même chose d'un critère à l'autre.
 
 Une **calibration** retient, par critère, la moyenne et l'écart-type de la
@@ -176,34 +176,35 @@ claudel --calibration cal.json poeme.txt     # score calibré
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.761  (plus dense que 92 % du corpus)
-  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.34  centile  72
-  echos                    poids  1.0  brut    10.913  densité 0.03219  z +1.84  centile  96
-  insistances              poids  0.5  brut    17.648  densité 0.05206  z -0.44  centile  35
-  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.50  centile  72
+score de densité phonétique (calibré, en écarts-types) : +0.808  (plus dense que 93 % du corpus)
+  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.46  centile  74
+  echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.02  centile  97
+  insistances              poids  0.5  brut    20.835  densité 0.06146  z -0.43  centile  37
+  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.39  centile  68
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.761
+Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.808
 ```
 
 #### Calibrations d'exemple livrées
 
-Le gem embarque trois calibrations dans `data/`, une par époque — leur
+Le gem embarque trois calibrations dans `data/`, tirées d'un même fonds de
+poèmes rangés par forme et par génération — leur
 origine et la façon dont elles ont été faites sont décrites dans
 [`data/README.md`](data/README.md) :
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : diverses revues en ligne (2012–2026), 4 480 poèmes, 1 327 auteurs |
-| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), 574 poèmes, 17 auteurs |
-| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.), 27 789 poèmes ou morceaux de poèmes longs, 175 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 571 poèmes ou morceaux, 2 714 auteurs |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 928 poèmes ou morceaux, 216 auteurs |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 571 poèmes ou morceaux, 562 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.77) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.66) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
 ```sh

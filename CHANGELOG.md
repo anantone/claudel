@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.8.3 (2026-12-07)
+
+- Dépendance : `scansion ~> 4.10` (`~> 4.7` jusqu'ici), la version avec laquelle les calibrations et les normes livrées sont faites : une scansion plus ancienne lit autrement des vers qu'elles ont comptés.
+- **Calibrations livrées et normes des sons refaites, avec scansion 4.10.0, sur un même fonds de poèmes rangés par forme et par génération.** Les textes sont d'abord nettoyés (codages, numérisation, numéros, titres, mentions et présentations des revues). Classique : le vers mesuré ou rimé du domaine public, théâtre compris (corpus Malherbə, Wikisource), 43 571 unités de 562 auteurs (27 789 de 175 en 0.8.2). Moderne : le vers libre d'auteurs nés de 1840 à 1919, 4 928 unités de 216 auteurs (574 de 17 ; jusqu'ici le vers libre du domaine public de 1890 à 1928, sans les *Calligrammes* toujours). Contemporaine : le vers libre d'auteurs nés depuis 1920 ou d'âge inconnu (diverses revues en ligne 2012–2026, recueils), 13 571 unités de 2 714 auteurs (4 480 de 1 327). Écarts aux moyennes de 0.8.2, en écarts-types de 0.8.2 : rimes de la moderne −0.52 (0.0576 → 0.0458 : elle ne se limite plus au symbolisme), rimes de la classique −0.13, rythme de la contemporaine +0.11, le reste à moins de 0.07. Le poème d'exemple du README passe de +0.761 à +0.808 sur la référence ; *Les Châtiments* entiers de +0.77 à +0.66 ; *Phèdre*, bloc 10, de −0.16 à +0.03 sur la moderne (`data/README.md`, « Lecture comparée »).
+
 ## 0.8.2 (2026-12-07)
 
 - **Calibrations livrées et normes des sons refaites sur des corpus élargis, sans plafond par auteur.** Classique : tout le corpus Malherbə dans son état de novembre 2026, 27 789 unités de 175 auteurs (3 658 poèmes de 136 auteurs avant), les poèmes de plus de 200 vers entrant par morceaux d'au plus 200 vers coupés aux fins de strophes. Moderne : 574 poèmes (282 avant). Contemporaine : 4 480 poèmes (4 286 avant). Les moyennes bougent de moins de 3,2 % ; les écarts-types de la classique se resserrent (rimes 0.0265 → 0.0187, insistances 0.1015 → 0.0725) : un même poème y a des z plus grands en valeur absolue.
