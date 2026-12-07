@@ -19,7 +19,9 @@ module Claudel
   # - +calibre+      : true si +score+ combine des densités centrées réduites
   # - +centile+      : rang centile du score dans le corpus de calibration ;
   #   nil sans calibration, sans centiles ou si un poids n'est pas le défaut
-  # - +par_vers+     : apport de chaque vers (voir Claudel.par_vers)
+  # - +par_vers+     : apport de chaque vers, un Hash par vers dans l'ordre du
+  #   poème : +criteres+ = { critère => part du score brut }, +valeur+ = part
+  #   du score dans son unité (voir par_vers.rb)
   ResultatScore = Struct.new(:score, :total_phones, :vers, :criteres, :calibre, :centile, :par_vers,
                              keyword_init: true)
 
@@ -40,15 +42,32 @@ module Claudel
     # @param input [Array<String>, Array<Scansion::Accents::Analyse>] vers ou analyses
     # @param mode [Symbol] :auto (défaut), :classique ou :contemporain (si vers donnés)
     # @param registre [Symbol] :soutenu (défaut) ou :parle (si vers donnés)
+    # @param nombres [Symbol, nil] lecture des nombres en chiffres, :prudente
+    #   ou :tous (si vers donnés ; voir Claudel.analyser)
     # @param config [Hash] ex. { poids_criteres: { rimes: 2.0 }, proximite_lambda: 60 }
+    #   (réglages connus et leurs valeurs : voir Reglages)
     # @return [ResultatScore]
-    # @raise [HorsDePortee] poème que claudel ne sait pas lire (voir Portee)
-    def score(input, mode: :auto, config: {}, registre: :soutenu)
+    # @raise [ReglageInvalide] réglage inconnu ou d'un autre genre que celui attendu
+    # @raise [ArgumentError] si +input+ n'est pas une liste
+    # @raise [HorsDePortee] poème que claudel ne sait pas lire (voir Portee) ;
+    #   levée avant toute scansion si des vers sont donnés
+    def score(input, mode: :auto, config: {}, registre: :soutenu, nombres: nil)
+      Reglages.verifier(config)
+      verifier_poeme(input)
       Portee.verifier(input.map { |v| v.is_a?(String) ? v : v.texte.to_s })
-      poem = input.first.is_a?(String) ? analyser(input, mode: mode, registre: registre) : input
+      poem = input.first.is_a?(String) ? analyser(input, mode: mode, registre: registre, nombres: nombres) : input
       total_phones = poem.sum { |analysis| Phonemes.nombre(analysis) }
       details = details_criteres(poem, total_phones, config)
       construire_resultat(poem, total_phones, details, config[:calibration])
+    end
+
+    private
+
+    def verifier_poeme(input)
+      return if input.is_a?(Array)
+
+      raise ArgumentError, 'poème : une liste de vers (Array<String>) ou d’analyses de scansion attendue, ' \
+                           "reçu un objet #{input.class}"
     end
 
     # @param calibration [Calibration, nil]

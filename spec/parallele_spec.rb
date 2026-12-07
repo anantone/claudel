@@ -47,6 +47,23 @@ RSpec.describe Claudel::CacheAnalyses do
       expect(Dir[File.join(dir, '*.marshal')].size).to eq(4)
     end
   end
+
+  it 'distingue la lecture des nombres, sans changer la clé de la lecture prudente' do
+    Dir.mktmpdir do |dir|
+      cache = described_class.new(dir)
+      annee = ['en 1852 nous partions']
+      prudente = cache.analyser(annee)
+      cache.analyser(annee, nombres: :prudente) # la lecture par défaut, dite : même clé
+      # la clé telle qu'elle se calculait avant l'option (:auto.to_s : Marshal note l'encodage)
+      cle_d_avant = Digest::SHA256.hexdigest(Marshal.dump([Scansion::VERSION, :auto.to_s, :soutenu.to_s, annee]))
+      expect(Dir[File.join(dir, '*.marshal')].map { |f| File.basename(f, '.marshal') }).to eq([cle_d_avant])
+      tous = cache.analyser(annee, nombres: :tous)
+      Scansion.avec_nombres(:tous) { cache.analyser(annee) } # lecture en cours : la clé de nombres: :tous
+      expect(Dir[File.join(dir, '*.marshal')].size).to eq(2)
+      expect(tous.first.syllabes.size).to be > prudente.first.syllabes.size
+      expect(cache.analyser(annee, nombres: :tous).first.syllabes).to eq(tous.first.syllabes)
+    end
+  end
 end
 
 RSpec.describe Claudel::Insistance::Normes do

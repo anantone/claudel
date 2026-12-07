@@ -3,6 +3,7 @@
 module Claudel
   module Insistance
     # Insistances d'un poème (voir insistance.rb, étapes 2 à 5).
+    # @private
     class Analyse
       # @param emplacements [Array<Emplacement>] positions du poème
       # @param cfg [Hash] réglages (Criteres::Insistances::DEFAUTS[:insistances])

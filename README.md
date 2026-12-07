@@ -19,11 +19,14 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 
 ## Prérequis et installation
 
-- Ruby >= 3.1
+- Ruby >= 3.3 (essayé sous 3.3, 3.4 et 4.0)
 - le gem **scansion** (`~> 4.7`), qui phonétise par espeak-ng (gem
   `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
   être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
   `brew install espeak-ng`)
+- des poèmes en UTF-8 : ils sont lus ainsi quelle que soit la locale du
+  système, et un fichier dans un autre encodage est refusé, avec le numéro
+  de la ligne fautive
 
 ```sh
 gem install claudel
@@ -68,6 +71,11 @@ que vous scorerez (un texte de 1 500 vers d'un bloc écrase l'écart-type) ;
 recalibrez après une mise à jour de claudel ou de scansion. Trois
 calibrations d'exemple sont livrées dans `data/` ([`data/README.md`](data/README.md)).
 
+Si vous avez tapé vous-même vos poèmes et qu'ils portent des nombres en
+chiffres (« en 1852 », « il reste 0 jour »), ajoutez `--nombres tous` aux
+deux commandes : sans l'option, claudel les lit avec prudence, comme dans un
+texte récolté, et en laisse certains muets (voir [l'outil de rapport](#outil-de-rapport-cli)).
+
 ## Utilisation comme bibliothèque
 
 ```ruby
@@ -76,6 +84,8 @@ require 'claudel' # charge scansion + Claudel
 lines = File.readlines('dioptre4.txt', chomp: true).map(&:strip).reject(&:empty?)
 result = Claudel.score(lines, mode: :contemporain)
 # mode : :auto (défaut, détection du régime), :classique ou :contemporain
+# nombres: :tous lit tous les nombres écrits en chiffres (poème tapé par son
+# auteur) ; par défaut, la lecture prudente de scansion (textes récoltés)
 
 result.score         # => 0.05344  score global de densité phonétique
 result.total_phones  # => 339      longueur du poème en phones (normalisation)
@@ -95,7 +105,8 @@ les échos sonores, motifs (`PatternsRythmiques::Motif` : vers réguliers,
 signature dominante reprise) pour le rythme.
 
 `Claudel.score` accepte aussi un poème déjà analysé
-(`Array<Scansion::Accents::Analyse>`, voir `Claudel.analyser(lines, mode:)`).
+(`Array<Scansion::Accents::Analyse>`, voir `Claudel.analyser(lines, mode:,
+registre:, nombres:)`).
 
 ### Pondération configurable
 
@@ -133,6 +144,14 @@ Claudel.score(lines, mode: :contemporain, config: {
   poids_positions: { fin_de_vers: 1.0, cesure: 0.8, groupe: 0.6 } # rimes, vers classique
 })
 ```
+
+Les réglages sont vérifiés (`Claudel::Reglages`) : une clé inconnue (faute de
+frappe, réglage d'une version passée) ou une valeur d'un autre genre que son
+défaut lève `Claudel::ReglageInvalide` (une `ArgumentError`), dont le message
+nomme le réglage et ce qui était attendu. Un nombre reste un nombre, `true` ou
+`false` un booléen, un sous-réglage un `Hash` ; `nil` ne désactive que
+`valeur_rime_pauvre`, `lambda_rime` et `pas_min` ; un poids de critère est
+positif ou nul ; `calibration` est une `Claudel::Calibration`.
 
 ### Calibration sur un corpus
 
@@ -178,9 +197,9 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : trois revues en ligne (2012–2026), 4 286 poèmes, 1 327 auteurs |
-| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), 282 poèmes, 17 auteurs |
-| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.), 3 658 poèmes, 136 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : diverses revues en ligne (2012–2026), 4 480 poèmes, 1 327 auteurs |
+| `calibration_moderne.json` | **moderne** : vers libre du domaine public (1890–1928), 574 poèmes, 17 auteurs |
+| `calibration_classique.json` | **classique** : poésie du corpus Malherbə (XVIIe–XXe s.), 27 789 poèmes ou morceaux de poèmes longs, 175 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
@@ -217,11 +236,14 @@ vides ignorées) ; le rapport affiche le score global et le détail par critère
 ```sh
 claudel --version | --help
 claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
+        [--nombres prudente|tous]
         [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]...
         [--calibration cal.json|reference | --calibrer cal.json [--jobs N]]
-        [--analyses DOSSIER] <fichier...>
+        [--analyses DOSSIER] [--liste FICHIER]... <fichier...>
 ```
 
+`--liste FICHIER` ajoute aux fichiers ceux que nomme FICHIER, un chemin par
+ligne : pour un corpus trop grand pour une ligne de commande.
 `--calibrer` répartit les poèmes sur tous les cœurs (`--jobs N` pour en
 choisir le nombre, `--jobs 1` en série) ; le résultat est le même qu'en série.
 `--analyses DOSSIER` garde les analyses de scansion dans ce dossier et les y
@@ -231,9 +253,19 @@ de scansion, pas son code : videz le dossier après un changement de scansion.
 
 `--registre parle` lit un poème contemporain au ton de la conversation : les e
 caducs y tombent davantage (règle 1.2 c de scansion ; `soutenu` par défaut).
+`--nombres tous` lit tous les nombres écrits en chiffres, pour un poème tapé
+par son auteur. Sans l'option (ou `--nombres prudente`), scansion les lit
+comme dans un texte récolté : restent muets un appel de note en fin de vers
+(« les colombes 1 »), un entier de quatre chiffres ou plus (une année :
+« 1852 »), le jour d'une date (« 3 janvier »), le 0 (souvent un « O » mal
+lu) et une ligne qui n'a pas d'autres mots. L'option vaut aussi pour
+`--calibrer`.
 `--poids rimes=2.0,patterns_rythmiques=0.5` règle les poids des
 critères ; `--regler poids_positions.groupe=0.3` (notation pointée) règle n'importe
-quel paramètre imbriqué — voir le tableau des réglages ci-dessous. `--moyenne`
+quel paramètre imbriqué — voir le tableau des réglages ci-dessus ;
+`--regler lambda_rime=nil` désactive un réglage qui le permet. Un réglage
+inconnu ou d'un autre genre que celui attendu est une erreur d'usage (code de
+sortie 1), avant la lecture du premier fichier. `--moyenne`
 affiche la moyenne des scores sur tous les fichiers donnés (comparaison de
 corpus) :
 
@@ -363,6 +395,12 @@ sait pas l'évaluer, et le dit plutôt que d'en donner un score sans valeur :
   (`Claudel::Portee`). Le message dit pourquoi. `--calibrer` écarte ces
   poèmes sans échouer ; le rapport d'un fichier, lui, échoue.
 
+La vérification ne lit que le texte : `Claudel.score(vers)` et le CLI la
+font avant toute scansion. Qui analyse d'abord (`Claudel.analyser`, qui ne
+vérifie rien) puis score les analyses peut appeler
+`Claudel::Portee.verifier(vers)` en premier, pour ne pas scander un poème
+qui sera refusé.
+
 Restent hors de portée sans être détectés : un poème dans une autre langue
 que le français, ou qui en contient beaucoup (espeak-ng sait lire d'autres
 langues, mais les règles de scansion sont celles du français), et un poème
@@ -379,17 +417,32 @@ lib/claudel/insistance.rb, insistance/*.rb  Claudel::Insistance — insistances,
 lib/claudel/rime.rb                         Claudel::Rime      — forme d'une rime ou d'un écho
 lib/claudel/portee.rb                       Claudel::Portee    — poèmes hors de portée (HorsDePortee)
 lib/claudel/criteres.rb                     Claudel::Criteres  — registre des critères
+lib/claudel/reglages.rb                     Claudel::Reglages  — réglages connus, vérifiés (ReglageInvalide)
 lib/claudel/criteres/rimes.rb               rimes et rimes internes
 lib/claudel/criteres/echos.rb               échos de syllabes et inversions
 lib/claudel/criteres/insistances.rb         assonances et allitérations
 lib/claudel/criteres/patterns_rythmiques.rb patterns rythmiques
 lib/claudel/calibration.rb                  Claudel::Calibration — densités centrées-réduites
-lib/claudel/score.rb                        Claudel.score -> ResultatScore
-lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel)
+lib/claudel/score.rb, par_vers.rb           Claudel.score -> ResultatScore (apport de chaque vers compris)
+lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel), mis en œuvre par Claudel::CLI
 data/*.json                                 calibrations d'exemple (provenance : data/README.md)
 script/split_corpus.rb                      découpe un corpus en unités pour --calibrer
 script/normes_sons.rb                       normes des sons d'un ou plusieurs corpus (réglage normes)
 ```
+
+L'API tient en peu de noms : `Claudel.analyser`, `Claudel.score` et
+`Claudel.lancer` ; `Claudel::Calibration` (`ajuster`, `charger`, `reference`
+et ses méthodes d'instance) ; `Claudel::Reglages.verifier` ;
+`Claudel::Portee.verifier` ; `Claudel::CacheAnalyses` ; `Claudel::Parallele.map` ;
+`Claudel::Phonemes` ; `Claudel::Unites.mot_fonctionnel?` ; le registre
+`Claudel::Criteres` (`tous`, `[]`, `enregistrer`, `fusionner_reglages`) et le
+protocole d'un critère (`cle`, `poids_par_defaut`, `score_brut`, `expliquer`) ;
+`Claudel::Insistance::Normes` (`comptes`, `construire_depuis_comptes`,
+`reglages_de`) ; et les objets rendus (`ResultatScore`, `Repetition`, `Unite`,
+`Criteres::Rimes::Repetition` et `OccurrencePosition`,
+`Criteres::PatternsRythmiques::Motif`, `Insistance::Cas`). Le reste est privé,
+ou caché de la documentation générée quand il doit rester appelable d'un
+module du gem à l'autre ; `spec/surface_spec.rb` en tient la liste.
 
 Un poème est un `Array<Scansion::Accents::Analyse>` (voir
 `Claudel.analyser`). Les unités de répétition portent leur position **absolue

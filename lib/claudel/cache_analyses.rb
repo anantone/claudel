@@ -8,10 +8,11 @@ module Claudel
   # sur les mêmes corpus (normes des sons, puis calibrations, puis relevé) :
   # la scansion fait 70 à 90 % du temps, la relire coûte 2 à 7 ms par poème.
   #
-  # La clé est le contenu (vers, mode, registre, version de scansion), pas le
-  # nom du fichier. Elle ne voit pas les changements non publiés du code de
-  # scansion : un dossier de cache ne sert donc qu'à une seule série de
-  # calculs (lab/regenerer_calibrations.rb en crée un neuf à chaque lancement).
+  # La clé est le contenu (vers, mode, registre, lecture des nombres, version
+  # de scansion), pas le nom du fichier. Elle ne voit pas les changements non
+  # publiés du code de scansion : un dossier de cache ne sert donc qu'à une
+  # seule série de calculs (lab/calibration/regenerer_calibrations.rb en crée
+  # un neuf à chaque lancement).
   class CacheAnalyses
     attr_reader :dossier
 
@@ -24,13 +25,13 @@ module Claudel
     # Comme Claudel.analyser, en relisant l'analyse si elle est déjà faite.
     # Plusieurs processus peuvent écrire en même temps (écriture puis rename).
     # @return [Array<Scansion::Accents::Analyse>]
-    def analyser(lines, mode: :auto, registre: :soutenu)
-      chemin = File.join(@dossier, "#{cle(lines, mode, registre)}.marshal")
+    def analyser(lines, mode: :auto, registre: :soutenu, nombres: nil)
+      chemin = File.join(@dossier, "#{cle(lines, mode, registre, nombres)}.marshal")
       if File.exist?(chemin)
         return Marshal.load(File.binread(chemin)) # rubocop:disable Security/MarshalLoad -- notre propre cache
       end
 
-      Claudel.analyser(lines, mode: mode, registre: registre).tap do |analyses|
+      Claudel.analyser(lines, mode: mode, registre: registre, nombres: nombres).tap do |analyses|
         provisoire = "#{chemin}.#{Process.pid}.tmp"
         File.binwrite(provisoire, Marshal.dump(analyses))
         File.rename(provisoire, chemin)
@@ -39,8 +40,14 @@ module Claudel
 
     private
 
-    def cle(lines, mode, registre)
-      Digest::SHA256.hexdigest(Marshal.dump([Scansion::VERSION, mode.to_s, registre.to_s, lines]))
+    # La lecture des nombres (celle demandée, sinon celle en cours) n'entre
+    # dans la clé que si elle n'est pas la lecture prudente, celle par défaut :
+    # la clé d'une analyse faite ainsi reste celle d'avant l'option.
+    def cle(lines, mode, registre, nombres)
+      parts = [Scansion::VERSION, mode.to_s, registre.to_s, lines]
+      lecture = nombres || Scansion::Nombres.lecture
+      parts << lecture.to_s unless lecture == :prudente
+      Digest::SHA256.hexdigest(Marshal.dump(parts))
     end
   end
 end

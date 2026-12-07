@@ -7,6 +7,7 @@ module Claudel
   # Les seules unités :inversee d'un poème, celles que lit le critère :echos,
   # dans l'ordre d'Unites.extraire — qui fait aussi une unité par phone et par
   # syllabe, dix fois plus nombreuses, dont ce critère n'a pas l'usage.
+  # @private
   module Inversions
     module_function
 
@@ -36,5 +37,8 @@ module Claudel
       [Unites.unite_inversion(son.phones, indice_vers, debut, mot)].compact +
         Unites.inversion_prolongee(son, suivant, indice_vers, debut, mot)
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :du_vers, :du_son
   end
 end

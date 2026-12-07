@@ -64,8 +64,13 @@ RSpec.describe Claudel::Calibration do
     expect { cal.centrer_reduire(:zzz, 0.1) }.to raise_error(ArgumentError, /zzz absent/)
   end
 
-  it 'se sauve et se recharge à l’identique, réglages compris (symboles inclus)' do
-    config = { proximite_lambda: 60.0, poids_unites: { inversee: :longueur },
+  it 'refuse à l’ajustement un réglage inconnu' do
+    expect { described_class.ajuster(results, config: { proximite_lambdaa: 60 }) }
+      .to raise_error(Claudel::ReglageInvalide, /réglage inconnu : proximite_lambdaa/)
+  end
+
+  it 'se sauve et se recharge à l’identique, réglages compris (sous-réglages inclus)' do
+    config = { proximite_lambda: 60.0, poids_positions: { groupe: 0.3 },
                poids_criteres: { patterns_rythmiques: 2.0 } }
     cal = described_class.ajuster(results, config: config)
     expect(cal.reglages).not_to have_key(:poids_criteres) # les poids ne changent pas les densités
@@ -89,7 +94,7 @@ RSpec.describe Claudel::Calibration do
 
   it 'la calibration de référence livrée correspond aux réglages par défaut' do
     reference = described_class.reference
-    expect(reference.n).to eq(4286)
+    expect(reference.n).to eq(4480)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(reference.correspond?({})).to be(true) # sinon : régénérer data/calibration.json
   end

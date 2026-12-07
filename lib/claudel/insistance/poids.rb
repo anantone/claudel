@@ -3,6 +3,7 @@
 module Claudel
   module Insistance
     # Poids des occurrences d'une insistance (voir insistance.rb, étape 5).
+    # @private
     class Poids
       # Mot pas encore vu (nil : vu, sans mot).
       ABSENT = Object.new.freeze

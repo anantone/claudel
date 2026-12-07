@@ -62,6 +62,8 @@ module Claudel
         plateau_rime: 3, # écart (en vers) à poids plein : abba (règle des deux couleurs)
         lambda_rime: 4.0 # décroissance au-delà, en vers, pour une rime de phones_min phones ; nil = aucune
       }.freeze
+      # Réglages numériques que nil désactive (voir Claudel::Reglages).
+      DESACTIVABLES = %i[valeur_rime_pauvre lambda_rime].freeze
 
       # Occurrence positionnelle : forme (rime) + classe de position + poids + mot ;
       # +fin_mot+ = phones du mot jusqu'à la fin de la syllabe (richesse de la rime) ;
@@ -76,6 +78,7 @@ module Claudel
       # Données d'un vers calculées une fois pour toutes ses positions.
       # +debut_mot+ : pour chaque syllabe, la première syllabe de son mot ;
       # +contemporain+ : le vers est analysé en régime contemporain.
+      # @private
       ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage, :debut_mot,
                                 :contemporain, keyword_init: true)
 
@@ -143,6 +146,7 @@ module Claudel
         # plus lente que la forme est longue (+value+ phones).
         # @param distance [Integer] écart en vers (0 = même vers)
         # @return [Float]
+        # @private
         def proximite_vers(distance, value, cfg)
           excess = distance - cfg[:plateau_rime]
           return 1.0 if excess <= 0 || cfg[:lambda_rime].nil?
@@ -153,6 +157,7 @@ module Claudel
 
         # Toutes les occurrences positionnelles du poème.
         # @return [Array<OccurrencePosition>]
+        # @private
         def occurrences_positionnelles(poem, cfg)
           offset = 0
           poem.each_with_index.flat_map do |analysis, indice_vers|
@@ -209,6 +214,10 @@ module Claudel
           verse.phones[premier...(verse.debuts[syl_idx] + verse.phones_syl[syl_idx].size)]
         end
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :construire_repetition, :valeur_paire, :detail_paire, :facteur_mot, :positions_vers,
+                           :contexte_vers, :occurrence_a, :poids_position, :fin_mot
     end
 
     enregistrer(Rimes)

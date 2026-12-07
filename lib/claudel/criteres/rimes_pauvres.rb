@@ -37,6 +37,9 @@ module Claudel
                          total: pairs.sum { |p| p[:contribution] }, pauvre: true)
         end
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :rimes_pauvres, :fins_ouvertes, :repetition_pauvre
     end
   end
 end

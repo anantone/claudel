@@ -39,6 +39,7 @@ module Claudel
     end
 
     # Processus fils pour les éléments k, k + jobs, … ; renvoie [pid, lecture].
+    # @private
     def lancer(items, indice, jobs, &bloc)
       lecture, ecriture = IO.pipe
       pid = fork do
@@ -59,5 +60,8 @@ module Claudel
 
       Marshal.load(donnees) # rubocop:disable Security/MarshalLoad -- données de nos propres processus
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :rassembler, :recevoir
   end
 end

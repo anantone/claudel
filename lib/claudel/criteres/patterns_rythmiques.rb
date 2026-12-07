@@ -25,6 +25,8 @@ module Claudel
         bonus_recurrence: 1.0, # poids de chaque répétition de la signature dominante
         pas_min: 6 # syllabes sous lesquelles un vers ne compte qu'en partie (nil ou 0 : en entier)
       }.freeze
+      # Réglages numériques que nil désactive (voir Claudel::Reglages).
+      DESACTIVABLES = %i[pas_min].freeze
 
       # Un motif rythmique qui rapporte au score (voir .expliquer) :
       # - +type+      : :vers (régularité interne d'un vers) ou :recurrence

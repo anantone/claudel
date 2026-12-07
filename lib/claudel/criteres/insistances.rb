@@ -61,6 +61,7 @@ module Claudel
         # Pénalité de mot répété dans une insistance : un mot grammatical répété
         # (« qui… qui », « les… les ») garde tout son poids, sauf si
         # insistances.penalite_mot_fonctionnel — son retour fait partie du son du vers.
+        # @private
         def facteur_mot(word1, word2, cfg)
           return 1.0 if !cfg[:insistances][:penalite_mot_fonctionnel] && Unites.mot_fonctionnel?(word2)
           return 1.0 unless Unites.identique_ou_derive?(word1, word2, cfg[:longueur_racine_min])

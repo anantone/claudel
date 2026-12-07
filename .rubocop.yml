@@ -1,5 +1,5 @@
 AllCops:
-  TargetRubyVersion: 3.1
+  TargetRubyVersion: 3.3 # le plancher du gemspec
   NewCops: enable
 
 Style/Documentation:
@@ -11,6 +11,7 @@ Metrics/BlockLength:
 
 # le module CLI concentre l'affichage du rapport
 Metrics/ModuleLength:
+  Max: 105 # dont la liste des méthodes privées de chaque module (private_class_method)
   Exclude:
     - 'lib/claudel/cli.rb'
 Metrics/ClassLength:

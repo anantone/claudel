@@ -3,6 +3,7 @@
 module Claudel
   module Insistance
     # Surprise binomiale d'une suite d'occurrences (voir insistance.rb, 3).
+    # @private
     module Statistiques
       # Passes au plus pour stabiliser les suites entrelacées (meilleure_par_son).
       PASSES = 4
@@ -113,6 +114,10 @@ module Claudel
       def log_combinaisons(total, chosen)
         Math.lgamma(total + 1)[0] - Math.lgamma(chosen + 1)[0] - Math.lgamma(total - chosen + 1)[0]
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :groupes, :retiree?, :une_passe, :retirees_cumulees, :meilleure_serie, :essais,
+                           :queue_binomiale, :log_combinaisons
     end
   end
 end

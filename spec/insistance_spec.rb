@@ -115,7 +115,7 @@ RSpec.describe Claudel::Insistance do
     expect(entrelace['l']).to eq(stats.surprise(4, 4, 0.1)) # les /t/ ne comptent pas comme essais
   end
 
-  dioptre4 = File.expand_path('../../../lab/corpus/samples/dioptre4.txt', __dir__) # lab, hors du gem
+  dioptre4 = File.expand_path('../../../lab/corpus/personnel/samples/dioptre4.txt', __dir__) # lab, hors du gem
   it 'compte le /l/ de dioptre4 même si le /l/ revient dans tout le poème (sa signature)',
      if: File.exist?(dioptre4) do
     lines = File.readlines(dioptre4, chomp: true).reject { |l| l.strip.empty? }

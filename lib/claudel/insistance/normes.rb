@@ -17,11 +17,13 @@ module Claudel
         # (+t_min+, +entrelacs+).
         # @return [Hash] `{ voyelle: { son => p }, consonne: { … }, null: { L => loi } }`,
         #   loi = `{ paire: [moy, sd], voyelle: [moy, sd], consonne: [moy, sd] }`
+        # @private
         def charger(cfg)
           path = cfg[:normes] || CHEMIN
           reglages = reglages_de(cfg)
           @cache ||= {}
-          @cache[[path, reglages]] ||= analyser(JSON.parse(File.read(path)), reglages)
+          # lu en UTF-8 quelle que soit la locale : les sons sont en API
+          @cache[[path, reglages]] ||= analyser(JSON.parse(File.read(path, encoding: Encoding::UTF_8)), reglages)
         end
 
         # Réglages dont dépend la loi nulle.
@@ -33,6 +35,7 @@ module Claudel
         # @param corpora [Array<Array<Array<Scansion::Accents::Analyse>>>]
         # @param reglages [Hash] { t_min:, entrelacs: } (reglages_de)
         # @return [Hash] prêt pour JSON (avec la loi nulle pour ces réglages)
+        # @private
         def construire(corpora, reglages)
           construire_depuis_comptes(corpora.map { |poems| poems.map { |poem| comptes(poem) } }, reglages)
         end
@@ -68,6 +71,7 @@ module Claudel
         # insistance de voyelle, de la meilleure de consonne, et de leur somme
         # (+paire+).
         # @return [Hash{Integer => Hash{Symbol => Array(Float, Float)}}]
+        # @private
         def table_nulle(normes, reglages, draws: 400)
           rng = Random.new(20_261_128)
           LONGUEURS.to_h do |len|
@@ -144,6 +148,9 @@ module Claudel
           [mean, Math.sqrt(values.sum { |x| (x - mean)**2 } / values.size)]
         end
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :nombre_positions
     end
   end
 end

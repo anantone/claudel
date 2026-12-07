@@ -116,9 +116,9 @@ RSpec.describe 'expliquer (rapport détaillé des répétitions)' do
   end
 end
 
-samples_dir = File.expand_path('../../../lab/corpus/samples', __dir__) # poems/lab/corpus/samples (hors dépôt)
+samples_dir = File.expand_path('../../../lab/corpus/personnel/samples', __dir__) # poems/lab/corpus/personnel/samples (hors dépôt)
 
-RSpec.describe 'échantillons poems/lab/corpus/samples', if: File.directory?(samples_dir) do
+RSpec.describe 'échantillons poems/lab/corpus/personnel/samples', if: File.directory?(samples_dir) do
   define_method(:sample_score) do |name|
     lines = File.readlines(File.join(samples_dir, name), chomp: true).map(&:strip).reject(&:empty?)
     Claudel.score(lines)

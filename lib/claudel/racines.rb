@@ -6,6 +6,7 @@ module Claudel
   # Mots de même racine au-delà du préfixe commun d'Unites.identique_ou_derive? :
   # les mots préfixés (« armée »/« désarmée »). Pénalité de mot des échos : un
   # jeu de dérivation fait écho par sa racine, pas par le son.
+  # @private
   module Racines
     # Longueurs de préfixe reconnues : 2 à 4 lettres (« dé-armée »,
     # « sur-passé », « a-r-rosée »), pas une seule (« p-rose » rime avec
@@ -29,5 +30,8 @@ module Claudel
       court, long = [word1, word2].map { |w| Unites.normaliser_mot(w).sub(/\A\p{L}['’]/, '') }.sort_by(&:size)
       court.size >= root_min && LONGUEURS_PREFIXE.any? { |n| long[n, root_min] == court[0, root_min] }
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :prefixe?
   end
 end

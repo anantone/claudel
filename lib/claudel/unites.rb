@@ -53,6 +53,7 @@ module Claudel
     # Extrait toutes les occurrences d'unités d'un poème.
     # @param poem [Array<Scansion::Accents::Analyse>]
     # @return [Array<Unite>]
+    # @private
     def extraire(poem)
       units = []
       offset = 0 # index absolu (en phones) du début du vers courant
@@ -67,6 +68,7 @@ module Claudel
     # C'est la matière du critère 1 (répétitions) et du critère 2 (positions).
     # @param poem [Array<Scansion::Accents::Analyse>]
     # @return [Hash{Array => Array<Unite>}]
+    # @private
     def occurrences(poem)
       extraire(poem).group_by { |u| [u.type, u.forme] }
     end
@@ -104,6 +106,7 @@ module Claudel
 
     # Unités d'une syllabe ; un e caduc ne garde que ses phones. +suivant+
     # (Son de la syllabe suivante) sert à l'inversée prolongée.
+    # @private
     def unites_du_son(son, suivant, indice_vers, start, word)
       found = unites_syllabes(son.phones.join, son.phones, indice_vers, start, word)
       return found.select { |u| u.type == :phone } if son.e_caduc
@@ -115,6 +118,7 @@ module Claudel
     # suit (« lɛs » + « tə » -> lɛst), telle qu'on la dit sans le schwa ;
     # rien si la syllabe suivante n'est pas un e caduc ou n'a pas d'attaque.
     # @return [Array<Unite>]
+    # @private
     def inversion_prolongee(son, suivant, indice_vers, start, word)
       return [] unless suivant&.e_caduc
 
@@ -128,6 +132,7 @@ module Claudel
     # autour de la voyelle ne change rien (palindrome, syllabe d'un phone,
     # attaque égale à la coda) ou si elle n'a pas de voyelle.
     # @return [Unite, nil]
+    # @private
     def unite_inversion(phones, indice_vers, start, word)
       inverse = echange_autour_voyelle(phones)
       return nil if inverse.nil? || inverse == phones
@@ -141,6 +146,7 @@ module Claudel
     # « lɛst », « ʃɛʁ » -> « ʁɛʃ ») ; nil sans voyelle.
     # @param phones [Array<String>]
     # @return [Array<String>, nil]
+    # @private
     def echange_autour_voyelle(phones)
       premiere = phones.index { |ph| Phonemes.voyelle?(ph) }
       return nil if premiere.nil?
@@ -159,6 +165,7 @@ module Claudel
 
     # Les deux sens d'une forme :inversee.
     # @return [Array<String>]
+    # @private
     def lectures_inversion(form)
       form.split(SEPARATEUR_INVERSION)
     end
@@ -166,6 +173,7 @@ module Claudel
     # Correspondance indice de syllabe -> surface du mot (token scansion).
     # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => String}]
+    # @private
     def table_mots(analysis)
       analysis.tokens.each_with_object({}) do |t, map|
         next unless t.debut && t.fin
@@ -176,6 +184,7 @@ module Claudel
 
     # Première syllabe du mot de chaque syllabe : { indice => indice de début }.
     # @return [Hash{Integer => Integer}]
+    # @private
     def debuts_mots(analysis)
       analysis.tokens.each_with_object({}) do |t, map|
         next unless t.debut && t.fin
@@ -187,6 +196,7 @@ module Claudel
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
     # normalisation : casse et diacritiques ignorées, « aimer »/« aimés »)
     # — pénalité de mot du critère 1 (répétitions et insistances).
+    # @private
     def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
 
@@ -196,6 +206,7 @@ module Claudel
     end
 
     # Normalise une surface de mot pour la comparaison (minuscules, sans accents).
+    # @private
     def normaliser_mot(word)
       word.unicode_normalize(:nfd).gsub(/\p{Mn}/, '').downcase
     end
@@ -214,6 +225,7 @@ module Claudel
     # celle d'un mot fonctionnel, sauf en fin de vers, toujours accentuée
     # (« ou tout comme » rime avec « la pomme », « avec » avec « bec »).
     # @param classe [Symbol, nil] classe de position (Positions.classes)
+    # @private
     def syllabe_ignoree?(word, classe, cfg)
       cfg[:ignorer_syllabes_fonctionnelles] && classe != :fin_de_vers && mot_fonctionnel?(word)
     end
@@ -229,5 +241,8 @@ module Claudel
         FRAGMENTS_CLITIQUES.include?(part) || Scansion::Accents::MOTS_FONCTIONNELS.key?(part)
       end
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :extraire_vers, :unites_syllabes, :forme_inversion, :longueur_prefixe_commun
   end
 end

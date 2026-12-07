@@ -63,6 +63,7 @@ module Claudel
       # Données d'un vers calculées une fois pour toutes ses syllabes :
       # +debuts+ = indice (local, en phones) du début de chaque syllabe, plus
       # la fin du vers ; +debut_mot+ = première syllabe du mot de chaque syllabe.
+      # @private
       Contexte = Struct.new(:sons, :phones, :debuts, :mots, :debut_mot, :positions, :vers, :decalage,
                             keyword_init: true) do
         def e_caduc?(idx) = sons[idx].e_caduc
@@ -107,6 +108,7 @@ module Claudel
         # d ≈ 9, puis décroît (notes §2).
         # @param distance [Integer]
         # @return [Float]
+        # @private
         def proximite(distance, cfg)
           d = distance.to_f
           (d / (d + cfg[:proximite_a].to_f)) * Math.exp(-d / cfg[:proximite_lambda].to_f)
@@ -120,6 +122,7 @@ module Claudel
         # Occurrences d'écho de toutes les syllabes du poème (sauf e caducs,
         # mots fonctionnels, et formes sous phones_min).
         # @return [Array<Occurrence>]
+        # @private
         def occurrences(poem, cfg)
           offset = 0
           poem.each_with_index.flat_map do |analysis, vers|
@@ -202,6 +205,9 @@ module Claudel
             facteur_mot: wfactor, contribution: value * prox * wfactor }
         end
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :facteur_mot
     end
 
     enregistrer(Echos)

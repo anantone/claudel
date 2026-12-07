@@ -10,6 +10,7 @@ module Claudel
     # « soleil » rejoint celui de « les alouettes … l'ombre »). Dans les deux
     # cas, la candidate écartée garde dans +:dans+ l'insistance qui l'a prise :
     # sa part dans sa fenêtre revient à celle-ci (Analyse#score_fenetres).
+    # @private
     module Selection
       module_function
 
@@ -67,6 +68,9 @@ module Claudel
         presentes = hits.to_h { |i| [i, true] } # une insistance fondue de proche en proche en compte des centaines
         etendue.count { |i| presentes[i] || (occupees[i] || []).all? { |o| o == snd } }
       end
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :prendre, :surprise_de, :essais
     end
   end
 end

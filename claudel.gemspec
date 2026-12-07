@@ -14,10 +14,11 @@ Gem::Specification.new do |spec|
                        'patterns rythmiques, calibrés sur des corpus de référence.'
   spec.homepage      = 'https://github.com/anantone/claudel'
   spec.license       = 'AGPL-3.0-or-later'
-  spec.required_ruby_version = '>= 3.1'
+  spec.required_ruby_version = '>= 3.3'
   spec.metadata['rubygems_mfa_required'] = 'true'
   spec.metadata['source_code_uri'] = spec.homepage
   spec.metadata['changelog_uri'] = "#{spec.homepage}/blob/main/CHANGELOG.md"
+  spec.metadata['bug_tracker_uri'] = "#{spec.homepage}/issues"
   spec.metadata['documentation_uri'] = 'https://rubydoc.info/gems/claudel'
 
   spec.files         = Dir['lib/**/*.rb'] + Dir['data/**/*.{json,md}'] +

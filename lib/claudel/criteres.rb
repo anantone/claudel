@@ -36,7 +36,7 @@ module Claudel
       end
 
       # Fusionne +config+ sur les +defaults+ d'un critère, en fusionnant aussi
-      # les sous-hashes (ex. poids_unites, poids_positions) : surcharger une
+      # les sous-hashes (ex. poids_positions, insistances) : surcharger une
       # seule clé imbriquée conserve les autres valeurs par défaut.
       # @param defaults [Hash]
       # @param config [Hash]

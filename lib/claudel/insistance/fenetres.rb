@@ -7,6 +7,7 @@ module Claudel
     # vers. Elles se mesurent en syllabes hors e caducs ; les e caducs
     # qu'elles enjambent ne sont des positions que pour la consonne
     # (Insistance.position?).
+    # @private
     class Fenetres
       # @param emplacements [Array<Emplacement>] positions du poème
       # @param cfg [Hash] réglages (debord, fenetre_min, pas_min, penalite_mot_fonctionnel)

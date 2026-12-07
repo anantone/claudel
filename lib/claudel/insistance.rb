@@ -115,6 +115,7 @@ module Claudel
       # @param cfg [Hash] réglages (voir Criteres::Insistances::DEFAUTS[:insistances])
       # @param facteur_mot [#call] (mot1, mot2) -> 1.0 ou pénalité de mot
       # @return [Array<Cas>]
+      # @private
       def du_poeme(poem, cfg, facteur_mot)
         Analyse.new(emplacements(poem), cfg, facteur_mot).insistances
       end
@@ -122,6 +123,7 @@ module Claudel
       # Une position par syllabe (voir Emplacement), sauf les lettres isolées ;
       # un e caduc n'a pas de voyelle (+v+ nil).
       # @return [Array<Emplacement>]
+      # @private
       def emplacements(poem)
         offset = 0
         poem.each_with_index.flat_map do |analysis, verse|
@@ -131,15 +133,18 @@ module Claudel
 
       # @return [Boolean] +emplacement+ est une position pour +slot+ (:voyelle
       # ou :consonne) : un e caduc ne l'est que pour la consonne.
+      # @private
       def position?(emplacement, slot) = slot == :consonne || !emplacement.e_caduc
 
       # Sons de +emplacement+ à la position +slot+ : la voyelle (au plus une),
       # ou toutes les consonnes de la syllabe.
       # @return [Array<String>]
+      # @private
       def sons_de(emplacement, slot) = slot == :voyelle ? [emplacement.v].compact : emplacement.consonnes.keys
 
       # @return [Boolean] même mot, aux accents, à la casse et au pluriel près
       # (« maman » / « Mamans »), pas un dérivé (« pourpre » / « pourprée »).
+      # @private
       def meme_mot?(mot1, mot2)
         return false if mot1.nil? || mot2.nil?
 
@@ -148,15 +153,18 @@ module Claudel
 
       # Forme d'un mot pour meme_mot? : sans accents, casse ni marque du pluriel.
       # @return [String]
+      # @private
       def forme_mot(mot) = Unites.normaliser_mot(mot).sub(/[sx]\z/, '')
 
       # @return [Boolean] les positions +idx+ sont toutes dans des mots
       # grammaticaux (Unites.mot_fonctionnel?)
+      # @private
       def mots_fonctionnels?(emplacements, idx) = idx.all? { |i| Unites.mot_fonctionnel?(emplacements[i].mot) }
 
       # Cas d'une candidate retenue (Analyse), occurrences en Unite :phone
       # (position absolue du phone).
       # @return [Cas]
+      # @private
       def cas_de(cand, emplacements)
         Cas.new(emplacement: cand[:emplacement], forme: cand[:snd], occurrences: unites_de(cand, emplacements),
                 etendue: cand[:etendue], surprise: cand[:s], poids: cand[:poids], fenetre: cand[:fenetre],
@@ -172,12 +180,14 @@ module Claudel
       end
 
       # Normes du corpus (voir Normes.load).
+      # @private
       def normes(cfg) = Normes.charger(cfg)
 
       # @return [Boolean] lettre isolée, épelée plutôt que dite (« j j j / u u
       # u », « o i s e a u ») : un mot d'une seule lettre qui n'est pas un mot
       # français. Ses syllabes ne font pas d'insistance : elles mesurent la mise
       # en page plus que le son.
+      # @private
       def lettre_isolee?(word)
         return false if word.nil? || word.match?(/['’]/) # élision (« l’ », « j’ »), pas une lettre épelée
 
@@ -233,6 +243,9 @@ module Claudel
         end
       end
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :unites_de
   end
 end
 

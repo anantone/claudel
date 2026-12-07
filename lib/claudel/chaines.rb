@@ -6,6 +6,7 @@ module Claudel
   # suite) devient un procédé. La k-ième paire d'une chaîne vaut ×k^(−exposant)
   # (k = 1, 2, …), exposant = réglage +saturation+ ; la chaîne se rompt quand
   # deux occurrences sont à plus de 2·+proximite_lambda+ phones.
+  # @private
   module Chaines
     module_function
 

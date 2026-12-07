@@ -16,6 +16,7 @@
 #                 du critère :insistances, et leurs normes de fréquence (data/normes_sons.json)
 #   positions.rb  Claudel::Positions — positions remarquables d'un vers
 #   criteres.rb   Claudel::Criteres — registre des critères (notes §5)
+#   reglages.rb   Claudel::Reglages — réglages connus, vérifiés (ReglageInvalide)
 #   rime.rb       Claudel::Rime — forme d'une rime ou d'un écho (voyelle et ce qui suit)
 #   criteres/*.rb les critères : Rimes, Echos, Insistances, PatternsRythmiques
 #   calibration.rb Claudel::Calibration — standardisation des densités sur un corpus
@@ -40,6 +41,7 @@ require_relative 'claudel/racines'
 require_relative 'claudel/chaines'
 require_relative 'claudel/positions'
 require_relative 'claudel/criteres'
+require_relative 'claudel/reglages'
 require_relative 'claudel/criteres/rimes'
 require_relative 'claudel/criteres/echos'
 require_relative 'claudel/criteres/insistances'
@@ -54,16 +56,24 @@ require_relative 'claudel/cli'
 # Quantification des caractéristiques scansion.
 module Claudel
   class << self
-    # Analyse un poème (liste de vers) via scansion.
+    # Analyse un poème (liste de vers) via scansion. La portée (Portee) n'est
+    # pas vérifiée ici : pour refuser un poème avant de le scander, appeler
+    # Portee.verifier(lines) d'abord, comme le font Claudel.score et le CLI.
     # @param lines [Array<String>] les vers
     # @param mode [Symbol] :auto (défaut), :classique ou :contemporain
     # @param registre [Symbol] :soutenu (défaut) ou :parle (vers contemporain :
     #   e caducs qui tombent davantage, voir scansion)
     # @param transcriptions [Hash{Integer => String}] lectures imposées par vers
     #   (voir Scansion::Accents.analyser_lignes)
+    # @param nombres [Symbol, nil] lecture des nombres écrits en chiffres
+    #   (Scansion.avec_nombres) : :prudente (textes récoltés : appel de note,
+    #   année et 0 restent muets) ou :tous (poème tapé par son auteur) ; nil
+    #   (défaut) garde la lecture en cours, :prudente hors d'un
+    #   Scansion.avec_nombres
     # @return [Array<Scansion::Accents::Analyse>]
-    def analyser(lines, mode: :auto, registre: :soutenu, transcriptions: {})
-      Scansion::Accents.analyser_lignes(lines, mode: mode, registre: registre, transcriptions: transcriptions)
+    def analyser(lines, mode: :auto, registre: :soutenu, transcriptions: {}, nombres: nil)
+      Scansion::Accents.analyser_lignes(lines, mode: mode, registre: registre, transcriptions: transcriptions,
+                                               nombres: nombres)
     end
   end
 end

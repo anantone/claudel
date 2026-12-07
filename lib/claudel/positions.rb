@@ -8,6 +8,7 @@
 
 module Claudel
   # Positions remarquables d'un vers (voir en-tête).
+  # @private
   module Positions
     module_function
 
@@ -48,5 +49,8 @@ module Claudel
     def ajouter_fins_de_groupe(classes, analysis)
       (analysis.accents + analysis.accents_mots).uniq.each { |i| classes[i] ||= :groupe }
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :ajouter_cesure, :fin_de_groupe?, :ajouter_fins_de_groupe
   end
 end

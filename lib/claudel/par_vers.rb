@@ -2,10 +2,13 @@
 
 module Claudel
   class << self
-    # Apport de chaque vers au score : chaque paire d'un écho ou d'une rime
-    # donne la moitié de sa contribution à chacun de ses deux vers ; une
-    # insistance, ou un motif rythmique, se partage à parts égales entre ses
-    # occurrences (ses vers). Par vers :
+    private
+
+    # Apport de chaque vers au score (ResultatScore#par_vers, calculé par
+    # Claudel.score) : chaque paire d'un écho ou d'une rime donne la moitié de
+    # sa contribution à chacun de ses deux vers ; une insistance, ou un motif
+    # rythmique, se partage à parts égales entre ses occurrences (ses vers).
+    # Par vers :
     # - +criteres+ : { critère => part du score brut } (la somme sur les vers
     #   redonne le brut du critère) ;
     # - +valeur+   : part du score, dans son unité (densité, ou écarts-types
@@ -38,8 +41,6 @@ module Claudel
       end
       parts
     end
-
-    private
 
     # Facteur brut -> score de chaque critère : poids / (phones · écart-type · Σ poids).
     def echelles_par_vers(details, total_phones, calibration)

@@ -7,10 +7,45 @@ RSpec.describe Claudel do
     expect(Claudel::VERSION).to match(/\A\d+\.\d+\.\d+\z/)
   end
 
+  it 'refuse un réglage inconnu ou d’un autre genre avant toute scansion' do
+    expect(Scansion::Accents).not_to receive(:analyser_lignes)
+    expect { described_class.score(['la substance de mort'], config: { proximite_lambdaa: 60 }) }
+      .to raise_error(Claudel::ReglageInvalide, /réglage inconnu : proximite_lambdaa/)
+    expect { described_class.score(['la substance de mort'], config: { proximite_lambda: 'soixante' }) }
+      .to raise_error(ArgumentError, /réglage proximite_lambda : attendu un nombre, reçu "soixante"/)
+  end
+
+  it 'refuse autre chose qu’une liste de vers ou d’analyses' do
+    expect { described_class.score('la substance de mort') }.to raise_error(ArgumentError, /une liste de vers/)
+    expect { described_class.score(nil) }.to raise_error(ArgumentError, /une liste de vers/)
+  end
+
   it 'analyse un poème via scansion' do
     poem = described_class.analyser(['la substance de mort'], mode: :contemporain)
     expect(poem.size).to eq(1)
     expect(poem.first.syllabes).to include('stɑ̃', 'sə') # e de « substance » compté (scansion 1.2 b)
+  end
+
+  describe 'nombres écrits en chiffres' do
+    let(:vers) { ['en 1852 nous partions'] }
+
+    it 'une année est muette par défaut (lecture prudente), lue avec nombres: :tous' do
+      prudente = described_class.analyser(vers, mode: :contemporain).first.syllabes
+      tous = described_class.analyser(vers, mode: :contemporain, nombres: :tous).first.syllabes
+      expect(prudente.size).to eq(4) # en-nous-par-tions
+      expect(tous.size).to be > prudente.size # … mille huit cent cinquante-deux …
+      expect(tous.last(3)).to eq(prudente.last(3))
+      expect(described_class.analyser(vers, mode: :contemporain, nombres: :prudente).first.syllabes).to eq(prudente)
+      expect(described_class.score(vers * 2, mode: :contemporain, nombres: :tous).total_phones)
+        .to be > described_class.score(vers * 2, mode: :contemporain).total_phones
+    end
+
+    it 'sans nombres:, garde la lecture en cours (Scansion.avec_nombres)' do
+      tous = described_class.analyser(vers, mode: :contemporain, nombres: :tous).first.syllabes
+      autour = Scansion.avec_nombres(:tous) { described_class.analyser(vers, mode: :contemporain) }
+      expect(autour.first.syllabes).to eq(tous)
+      expect { described_class.analyser(vers, nombres: :zzz) }.to raise_error(ArgumentError, /lecture des nombres/)
+    end
   end
 end
 

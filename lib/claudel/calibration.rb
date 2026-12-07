@@ -43,7 +43,7 @@ module Claudel
     CLES_NEUTRES = %i[poids_criteres calibration].freeze
 
     # Calibration de référence livrée avec le gem : poésie contemporaine
-    # parue de 2012 à 2026 dans trois revues en ligne. Les z se lisent par
+    # parue de 2012 à 2026 dans diverses revues en ligne. Les z se lisent par
     # rapport à cette norme (un poème rimé classique ressort positif) — corpus
     # et chiffres dans data/README.md.
     CHEMIN_REFERENCE = File.expand_path('../../data/calibration.json', __dir__)
@@ -59,7 +59,9 @@ module Claudel
       # @param config [Hash] réglages utilisés pour scorer +results+
       # @return [Calibration]
       # @raise [ArgumentError] si aucun poème non vide
+      # @raise [ReglageInvalide] réglage inconnu ou d'un autre genre (voir Reglages)
       def ajuster(results, config: {})
+        Reglages.verifier(config)
         results = results.select { |r| r.total_phones.positive? }
         raise ArgumentError, 'calibration : corpus vide' if results.empty?
 
@@ -101,6 +103,7 @@ module Claudel
       # corpus, en %, sous +value+ ; une valeur partagée par plusieurs centiles
       # (beaucoup de poèmes à 0) prend le milieu de leur plage.
       # @return [Float] entre 0 et 100
+      # @private
       def rang_centile(cents, value)
         return 0.0 if value < cents.first
         return 100.0 if value > cents.last
@@ -115,7 +118,7 @@ module Claudel
       # @param path [String] fichier JSON écrit par #save
       # @return [Calibration]
       def charger(path)
-        data = JSON.parse(File.read(path), symbolize_names: true)
+        data = JSON.parse(File.read(path, encoding: Encoding::UTF_8), symbolize_names: true)
         new(stats: data.fetch(:stats), n: data.fetch(:n), reglages: data.fetch(:reglages, {}),
             centiles_score: data[:centiles_score])
       rescue KeyError, JSON::ParserError => e
@@ -128,9 +131,9 @@ module Claudel
       # Sous forme JSON (symboles -> chaînes) : comparables avant et après
       # #save/#load.
       # @return [Hash]
+      # @private
       def reglages_de(config)
-        defaults = Criteres.tous.reduce({}) { |acc, c| Criteres.fusionner_reglages(acc, c::DEFAUTS) }
-        effective = Criteres.fusionner_reglages(defaults, config.except(*CLES_NEUTRES))
+        effective = Criteres.fusionner_reglages(Reglages.par_defaut, config.except(*CLES_NEUTRES))
         JSON.parse(JSON.generate(effective), symbolize_names: true)
       end
 
@@ -189,5 +192,8 @@ module Claudel
     def sauvegarder(path)
       File.write(path, "#{JSON.pretty_generate(to_h.compact)}\n")
     end
+
+    # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+    private_class_method :stats_densite, :centiles, :quantile, :arrondi, :moyenne, :ecart_type
   end
 end

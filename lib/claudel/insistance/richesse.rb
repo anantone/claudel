@@ -5,6 +5,7 @@ module Claudel
     # Richesse d'une occurrence (voir insistance.rb, étape 5) : ce qu'elle
     # partage de plus que le son de l'insistance avec une autre occurrence,
     # comme une rime est plus riche.
+    # @private
     module Richesse
       # Parties de syllabe comparées, hors celle qui porte le son.
       PARTIES = { voyelle: %i[coda attaque], consonne: %i[v coda] }.freeze
@@ -56,6 +57,9 @@ module Claudel
 
       # La partie, ou nil si elle est vide : rien à partager.
       def pleine(partie) = Array(partie).empty? ? nil : partie
+
+      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
+      private_class_method :partage, :compter, :richesse, :parties_de, :pleine
     end
   end
 end
