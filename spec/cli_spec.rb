@@ -241,6 +241,28 @@ RSpec.describe 'CLI' do
       expect(File.read(tous)).not_to eq(File.read(prudente))
     end
 
+    it '--calibrer --diction calibre avec les accents de diction, en série comme réparti, cache à part' do
+      analyses = File.join(@dir, 'analyses')
+      calibrer = lambda do |nom, *options|
+        File.join(@dir, "#{nom}.json").tap do |sortie|
+          expect do
+            Claudel.lancer(['--calibrer', sortie, '--analyses', analyses, *options, *poems])
+          end.to output.to_stdout
+        end
+      end
+      sans = calibrer.call('sans', '--jobs', '1')
+      avec = calibrer.call('avec', '--jobs', '1', '--diction')
+      reparti = calibrer.call('reparti', '--jobs', '3', '--diction')
+      expect(File.read(reparti)).to eq(File.read(avec))
+      expect(JSON.parse(File.read(avec))['reglages']).to include('diction' => true)
+      expect(JSON.parse(File.read(sans))['reglages']).not_to have_key('diction')
+      expect(Dir[File.join(analyses, '*.marshal')].size).to eq(2 * poems.size)
+      expect { Claudel.lancer(['--calibration', avec, poems.first]) }
+        .to output.to_stdout.and output(/calculée avec d'autres réglages/).to_stderr
+      expect { Claudel.lancer(['--diction', '--calibration', avec, poems.first]) }
+        .to output.to_stdout.and output('').to_stderr
+    end
+
     it '--liste lit les chemins des poèmes dans un fichier, un par ligne' do
       liste = File.join(@dir, 'liste.txt')
       File.write(liste, "#{poems.join("\n")}\n\n")

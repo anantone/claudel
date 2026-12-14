@@ -92,9 +92,18 @@ RSpec.describe Claudel::Calibration do
     expect(stale.correspond?({})).to be(false)
   end
 
+  it 'note les accents de diction dans ses réglages : une calibration avec ne correspond pas à un score sans' do
+    avec = Scansion.avec_diction { described_class.ajuster(results) }
+    expect(avec.reglages).to include(diction: true, poids_diction: 0.3)
+    expect(calibration.reglages).not_to include(:diction, :poids_diction)
+    expect(avec.correspond?({})).to be(false)
+    expect(Scansion.avec_diction { avec.correspond?({}) }).to be(true)
+    expect(Scansion.avec_diction { calibration.correspond?({}) }).to be(false)
+  end
+
   it 'la calibration de référence livrée correspond aux réglages par défaut' do
     reference = described_class.reference
-    expect(reference.n).to eq(13_571)
+    expect(reference.n).to eq(13_564)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(reference.correspond?({})).to be(true) # sinon : régénérer data/calibration.json
   end

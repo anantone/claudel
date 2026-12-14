@@ -357,7 +357,13 @@ RSpec.describe Claudel::Criteres::Rimes do
       expect(Claudel::Positions.classes(v)[3]).to eq(:cesure)
     end
 
-    it 'aucune césure hors de l’alexandrin et de l’octosyllabe (ex. 4 ou 10 syllabes)' do
+    it 'à la 7e syllabe du vers de 14 quand un groupe s’y arrête' do
+      syl14 = syl12 + %w[ma na]
+      v = fake_analysis(syl14, mots12 + %w[mm mn], groupes: [[0, 6, 6], [7, 13, 13]])
+      expect(Claudel::Positions.classes(v)[6]).to eq(:cesure)
+    end
+
+    it 'aucune césure hors de l’alexandrin, de l’octosyllabe et du vers de 14 (ex. 4 ou 10 syllabes)' do
       quatre = fake_analysis(%w[la bɛl ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
       expect(Claudel::Positions.classes(quatre)).not_to have_value(:cesure)
       dix = fake_analysis(syl12.first(10), mots12.first(10), groupes: [[0, 4, 4], [5, 9, 9]])
@@ -428,6 +434,34 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
     expect(motifs.select { |m| m.type == :vers }.map(&:vers)).to eq([[0], [2], [3]])
     attendu = described_class.scores_vers(sigs.values) + described_class.recurrence(sigs.values)
     expect(motifs.sum(&:total)).to eq(attendu)
+  end
+
+  it 'compte les accents de diction en partie : un groupe de 4 coupé 2 + 2 rapporte un peu plus' do
+    syl = %w[di ʁɛk tə mɑ̃ dy mwɛ̃ la]
+    entier = fake_analysis(syl, syl, groupes: [[0, 3, 3], [4, 6, 6]])
+    coupe = entier.dup.tap { |a| a.diction = [1] }
+    # groupes [4, 3] : 0 ; mesures fines [2, 2, 3] : 2, sans écho (le 3 n'est
+    # pas un 2) ; 0,7 × 0 + 0,3 × 2
+    expect(described_class.score_brut([entier], pas_min: 0)).to eq(0.0)
+    expect(described_class.score_brut([coupe], pas_min: 0)).to be_within(1e-9).of(0.6)
+    expect(described_class.score_brut([coupe], pas_min: 0, poids_diction: 0.0)).to eq(0.0)
+    fin = described_class.expliquer([coupe], pas_min: 0).find(&:diction)
+    expect(fin.signature).to eq([2, 2, 3])
+    expect(fin.total).to be_within(1e-9).of(0.6)
+  end
+
+  it 'compte en entier l’écho d’un accent de diction avec la mesure d’un autre groupe (3 | 3, pas 2 | 2)' do
+    syl = %w[pa ʁi ma tɛ̃ ʃɑ̃ te ʁɑ̃ tʁe tar]
+    echo = fake_analysis(syl, syl, groupes: [[0, 5, 5], [6, 8, 8]]).tap { |a| a.diction = [2] }
+    # groupes [6, 3] : 0 ; mesures fines (3 + 3) + 3 : 4, dont l'écho du
+    # second 3 avec le groupe suivant ; 0,3 × 4 + 0,7 × 2
+    expect(described_class.score_brut([echo], pas_min: 0)).to be_within(1e-9).of(2.6)
+    fin = described_class.expliquer([echo], pas_min: 0).find(&:diction)
+    expect(fin.total).to be_within(1e-9).of(2.6)
+    # (2 + 2) + 2 + 2 : le 2 | 2 garde le poids des mesures fines, 0,7 × 2 + 0,3 × 6
+    syl2 = %w[di ʁɛk tə mɑ̃ dy mwɛ̃ la myz]
+    coupe = fake_analysis(syl2, syl2, groupes: [[0, 3, 3], [4, 5, 5], [6, 7, 7]]).tap { |a| a.diction = [1] }
+    expect(described_class.score_brut([coupe], pas_min: 0)).to be_within(1e-9).of(3.2)
   end
 
   it 'pas de motif de récurrence si aucune signature ne revient' do

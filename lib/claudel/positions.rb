@@ -14,10 +14,13 @@ module Claudel
 
     # Classe de chaque position remarquable d'un vers :
     # fin de vers (toujours), césure (vers classique seulement, à la place que
-    # lui donne scansion : 6//6 de l'alexandrin, 4//4 de l'octosyllabe — et
-    # seulement si un groupe rythmique s'y arrête : une césure traversée par
-    # un groupe ou tombée dans un mot n'est pas une position forte), fins de
-    # groupes ˈ et ˌ.
+    # lui donne scansion : 6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7
+    # du vers de 14 — et seulement si un groupe rythmique s'y arrête : une
+    # césure traversée par un groupe ou tombée dans un mot n'est pas une
+    # position forte), fins de groupes ˈ et ˌ. En vers contemporain, la
+    # césure 7//7 (Scansion::Accents::CESURES_TOUS_REGIMES) reste une fin de
+    # groupe : elle y pèse autant (0.7), et une classe :cesure demanderait un
+    # poids contemporain nouveau, donc des calibrations refaites.
     # Priorité : fin de vers > césure > groupe.
     # @param analysis [Scansion::Accents::Analyse]
     # @return [Hash{Integer => Symbol}] indice de syllabe -> classe

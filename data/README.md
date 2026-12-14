@@ -8,9 +8,9 @@ faites la vôtre.
 
 | Fichier | Corpus | Unités | rimes (moy. ± é.-t.) | échos | insistances | rythme |
 |---|---|---|---|---|---|---|
-| `calibration.json` | **contemporaine** : auteurs nés depuis 1920 (revues en ligne 2012–2026, recueils) | 13 571 poèmes ou morceaux, 2 714 auteurs | 0.0369 ± 0.0209 | 0.0150 ± 0.0085 | 0.1043 ± 0.0996 | 0.0638 ± 0.0254 |
-| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919 | 4 928 poèmes ou morceaux, 216 auteurs | 0.0458 ± 0.0237 | 0.0139 ± 0.0075 | 0.1030 ± 0.0983 | 0.0715 ± 0.0257 |
-| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s.), théâtre compris | 43 571 poèmes ou morceaux, 562 auteurs | 0.0694 ± 0.0177 | 0.0158 ± 0.0059 | 0.0882 ± 0.0702 | 0.0651 ± 0.0181 |
+| `calibration.json` | **contemporaine** : auteurs nés depuis 1920 (revues en ligne 2012–2026, recueils) | 13 564 poèmes ou morceaux, 2 712 auteurs | 0.0370 ± 0.0209 | 0.0150 ± 0.0085 | 0.0962 ± 0.0966 | 0.0646 ± 0.0257 |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919 | 4 928 poèmes ou morceaux, 216 auteurs | 0.0459 ± 0.0237 | 0.0139 ± 0.0075 | 0.0953 ± 0.0958 | 0.0726 ± 0.0259 |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s.), théâtre compris | 43 572 poèmes ou morceaux, 562 auteurs | 0.0695 ± 0.0176 | 0.0157 ± 0.0058 | 0.0795 ± 0.0675 | 0.0660 ± 0.0182 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
@@ -33,7 +33,7 @@ leur somme (400 fenêtres tirées selon les normes, tirage reproductible),
 pour les `t_min` et `entrelacs` par défaut ; avec d'autres, elle est
 recalculée au chargement.
 
-Faites le 2026-12-07 avec scansion 4.10.0 et claudel 0.8.2, livrées
+Faites le 2026-12-14 avec scansion 4.11.0 et claudel 0.8.3, livrées
 avec la version suivante de claudel. Elles valent pour la version de scansion
 et les réglages par défaut des critères avec lesquels elles ont été faites (le
 CLI avertit si les réglages diffèrent).
@@ -58,19 +58,19 @@ plafond par auteur : les auteurs très représentés pèsent à proportion. Sans
 traductions, sans prose ni versets, sans les *Calligrammes* d'Apollinaire
 (typographie propre à chaque poème).
 
-- **Contemporaine** (`calibration.json`, la référence) : 13 571 unités de
-  2 714 auteurs : 9 322 poèmes de treize revues en ligne (2012–2026) et 4 249
+- **Contemporaine** (`calibration.json`, la référence) : 13 564 unités de
+  2 712 auteurs : 9 317 poèmes de treize revues en ligne (2012–2026) et 4 247
   tirés de recueils et d'anthologies imprimés d'auteurs nés de 1920 à 1976.
 - **Moderne** (`calibration_moderne.json`) : 4 928 unités de 216 auteurs nés
   de 1840 à 1919, du vers libre symboliste (Krysinska, Kahn, Laforgue,
   Apollinaire…) aux poètes de l'après-guerre. Sources : recueils et anthologies
-  imprimés (3 236), [Wikisource](https://fr.wikisource.org) (CC BY-SA 4.0),
+  imprimés (3 237), [Wikisource](https://fr.wikisource.org) (CC BY-SA 4.0),
   le corpus [Malherbə](https://git.unicaen.fr/malherbe/corpus) et des revues en
   ligne qui les reprennent. Aucun auteur n'y dépasse 7 %.
-- **Classique** (`calibration_classique.json`) : 43 571 unités de 562
+- **Classique** (`calibration_classique.json`) : 43 572 unités de 562
   auteurs, XVIe–XXe siècles (pour l'essentiel 1650–1920) : le corpus Malherbə
   (CRISCO, université de Caen ; CC BY-NC-SA ; dépôt du 28 novembre 2026),
-  33 651 unités, Wikisource, 9 052, et quelques anthologies et recueils
+  33 650 unités, Wikisource, 9 053, et quelques anthologies et recueils
   imprimés. Le théâtre en vers y entre (7 367 morceaux : Corneille, Molière,
   Racine…), ainsi que les poèmes rimés sur des mètres mêlés d'auteurs nés
   avant le vers libre (La Fontaine).
@@ -84,12 +84,12 @@ Même poème, trois calibrations (score calibré, en écarts-types) :
 
 | | contemporaine (référence) | moderne | classique |
 |---|---|---|---|
-| *dioptre4* (poème contemporain) | +0.81 | +0.78 | +0.82 |
-| *Phèdre*, bloc 10 | +0.29 | +0.03 | −0.32 |
-| *Châtiments*, poème 1 | +1.11 | +0.86 | +0.83 |
-| *Les Châtiments* entiers | +0.66 | +0.40 | +0.19 |
+| *dioptre4* (poème contemporain) | +0.80 | +0.77 | +0.81 |
+| *Phèdre*, bloc 10 | +0.28 | +0.01 | −0.34 |
+| *Châtiments*, poème 1 | +1.10 | +0.85 | +0.81 |
+| *Les Châtiments* entiers | +0.65 | +0.38 | +0.18 |
 
 Face à la poésie contemporaine, *Les Châtiments* ressortent surtout plus denses
-en rimes (z +1.61), moins en rythme (z +0.37) ; en échos de syllabes (z +0.05)
-et en insistances (z −0.05), ils sont dans la moyenne. Pour comparer des poèmes classiques entre
+en rimes (z +1.60), moins en rythme (z +0.36) ; en échos de syllabes (z +0.05)
+et en insistances (z −0.08), ils sont dans la moyenne. Pour comparer des poèmes classiques entre
 eux, prenez la calibration classique.

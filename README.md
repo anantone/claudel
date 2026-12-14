@@ -176,17 +176,17 @@ claudel --calibration cal.json poeme.txt     # score calibré
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.808  (plus dense que 93 % du corpus)
-  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.46  centile  74
-  echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.02  centile  97
-  insistances              poids  0.5  brut    20.835  densité 0.06146  z -0.43  centile  37
-  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.39  centile  68
+score de densité phonétique (calibré, en écarts-types) : +0.796  (plus dense que 93 % du corpus)
+  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.45  centile  73
+  echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
+  insistances              poids  0.5  brut    18.883  densité 0.05570  z -0.42  centile  38
+  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.36  centile  67
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.808
+Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.796
 ```
 
 #### Calibrations d'exemple livrées
@@ -237,7 +237,7 @@ vides ignorées) ; le rapport affiche le score global et le détail par critère
 ```sh
 claudel --version | --help
 claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
-        [--nombres prudente|tous]
+        [--nombres prudente|tous] [--diction]
         [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]...
         [--calibration cal.json|reference | --calibrer cal.json [--jobs N]]
         [--analyses DOSSIER] [--liste FICHIER]... <fichier...>
@@ -261,6 +261,11 @@ comme dans un texte récolté : restent muets un appel de note en fin de vers
 « 1852 »), le jour d'une date (« 3 janvier »), le 0 (souvent un « O » mal
 lu) et une ligne qui n'a pas d'autres mots. L'option vaut aussi pour
 `--calibrer`.
+`--diction` lit le poème avec les accents de diction de scansion (règle 3.6,
+à l'essai) : le rythme compte aussi les mesures que coupent les ˌ. Une
+calibration faite avec `--calibrer --diction` le note dans ses réglages : elle
+ne correspond qu'à des scores faits avec `--diction`, et inversement (les
+calibrations livrées sont faites sans).
 `--poids rimes=2.0,patterns_rythmiques=0.5` règle les poids des
 critères ; `--regler poids_positions.groupe=0.3` (notation pointée) règle n'importe
 quel paramètre imbriqué — voir le tableau des réglages ci-dessus ;
@@ -323,7 +328,7 @@ score de densité phonétique : 0.05344
 
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
-| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée, sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
+| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7 du vers de 14, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée, sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
 | Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** (sauf en fin de vers) et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
 | Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |

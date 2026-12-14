@@ -7,7 +7,7 @@ require_relative '../claudel' unless defined?(Claudel)
 # cli.rb — ligne de commande de claudel (via bin/claudel).
 #
 #   claudel --version | --help
-#   claudel [--mode auto|classique|contemporain] [--registre soutenu|parle] [--nombres prudente|tous]
+#   claudel [--mode auto|classique|contemporain] [--registre soutenu|parle] [--nombres prudente|tous] [--diction]
 #           [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]... <fichier...>
 #
 # Chaque fichier = un poème (un vers par ligne, lignes vides ignorées) ;
@@ -16,6 +16,9 @@ require_relative '../claudel' unless defined?(Claudel)
 # refusé à la lecture du fichier, avant toute scansion.
 # --nombres tous lit tous les nombres écrits en chiffres (poème tapé par son
 # auteur) ; sans l'option, la lecture prudente de scansion (textes récoltés).
+# --diction lit les accents de diction de scansion (Scansion.avec_diction,
+# règle 3.6, à l'essai) : le rythme en tient compte, et une calibration faite
+# avec (--calibrer) le note dans ses réglages.
 # --repetitions ajoute le détail de chaque répétition identifiée
 # (position, distance, proximité, pénalité de mot, contribution) ;
 # --poids / --regler règlent la pondération (ex. --poids rimes=2.0
@@ -35,7 +38,8 @@ module Claudel
     REGISTRES = %i[soutenu parle].freeze
     # Rappel des options (--help, erreur d'usage).
     USAGE = 'usage: claudel [--mode auto|classique|contemporain] [--registre soutenu|parle] ' \
-            '[--nombres prudente|tous] [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]... ' \
+            '[--nombres prudente|tous] [--diction] [--repetitions] [--moyenne] [--poids k=w,k=w] ' \
+            '[--regler clé=valeur]... ' \
             '[--calibration cal.json|reference | --calibrer cal.json [--jobs N]] [--analyses DOSSIER] ' \
             '[--liste FICHIER]... <fichier...>'
     # Critères abrégés du tableau « apport par vers ».
@@ -51,7 +55,11 @@ module Claudel
         return sortie_version if opts[:version]
         return sortie_aide if opts[:help]
 
-        rapport_fichiers(opts)
+        return rapport_fichiers(opts) unless opts[:diction]
+        return erreur_usage("--diction : cette version de scansion n'a pas d'accents de diction") unless
+          Scansion.respond_to?(:avec_diction)
+
+        Scansion.avec_diction { rapport_fichiers(opts) }
       end
 
       # @param argv [Array<String>]
@@ -181,6 +189,7 @@ module Claudel
         parser.on('--mode MODE', MODES.map(&:to_s)) { |v| opts[:mode] = v.to_sym }
         parser.on('--registre REGISTRE', REGISTRES.map(&:to_s)) { |v| opts[:registre] = v.to_sym }
         parser.on('--nombres LECTURE', Scansion::LECTURES_NOMBRES.map(&:to_s)) { |v| opts[:nombres] = v.to_sym }
+        parser.on('--diction') { opts[:diction] = true }
       end
 
       def definir_options_reglages(parser, opts)

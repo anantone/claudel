@@ -40,7 +40,9 @@ module Claudel
 
   class Calibration
     # Clés de config qui ne changent pas les densités (exclues de +reglages+).
-    CLES_NEUTRES = %i[poids_criteres calibration].freeze
+    # poids_diction ne change rien sans accents de diction (scansion, règle
+    # 3.6, à l'essai) : il n'entre dans +reglages+ qu'avec eux (reglages_de).
+    CLES_NEUTRES = %i[poids_criteres calibration poids_diction].freeze
 
     # Calibration de référence livrée avec le gem : vers libre d'auteurs nés
     # depuis 1920 (diverses revues en ligne de 2012 à 2026, recueils). Les z se lisent par
@@ -130,10 +132,17 @@ module Claudel
       # (ex. lambda_rime) rend donc une ancienne calibration incompatible.
       # Sous forme JSON (symboles -> chaînes) : comparables avant et après
       # #save/#load.
+      # Dans un bloc Scansion.avec_diction, les densités lisent les accents de
+      # diction : +reglages+ porte alors « diction: true » et poids_diction, si
+      # bien qu'une calibration faite avec eux ne correspond pas à un score fait
+      # sans eux, ni l'inverse. Sans eux, rien ne change (calibrations d'avant).
       # @return [Hash]
       # @private
       def reglages_de(config)
-        effective = Criteres.fusionner_reglages(Reglages.par_defaut, config.except(*CLES_NEUTRES))
+        diction = Scansion.respond_to?(:diction?) && Scansion.diction?
+        neutres = diction ? CLES_NEUTRES - %i[poids_diction] : CLES_NEUTRES
+        effective = Criteres.fusionner_reglages(Reglages.par_defaut, config).except(*neutres)
+        effective[:diction] = true if diction
         JSON.parse(JSON.generate(effective), symbolize_names: true)
       end
 
