@@ -101,11 +101,14 @@ RSpec.describe Claudel::Calibration do
     expect(Scansion.avec_diction { calibration.correspond?({}) }).to be(false)
   end
 
-  it 'la calibration de référence livrée correspond aux réglages par défaut' do
+  # Depuis la 0.9.1, les calibrations livrées sont faites avec les accents de
+  # diction (regenerer_calibrations.rb --diction).
+  it 'la calibration de référence livrée correspond aux réglages par défaut, accents de diction compris' do
     reference = described_class.reference
     expect(reference.n).to eq(13_564)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
-    expect(reference.correspond?({})).to be(true) # sinon : régénérer data/calibration.json
+    expect(Scansion.avec_diction { reference.correspond?({}) }).to be(true) # sinon : régénérer data/calibration.json
+    expect(reference.correspond?({})).to be(false)
   end
 
   it 'refuse un fichier de calibration invalide' do

@@ -174,19 +174,23 @@ claudel --calibrer cal.json corpus/*.txt    # enregistre les statistiques
 claudel --calibration cal.json poeme.txt     # score calibré
 ```
 
+Le rapport ci-dessous est celui de la calibration de référence, faite avec
+les accents de diction (`claudel --diction --calibration reference
+dioptre4.txt`, voir plus bas) :
+
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.796  (plus dense que 93 % du corpus)
+score de densité phonétique (calibré, en écarts-types) : +0.590  (plus dense que 87 % du corpus)
   rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.45  centile  73
   echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
   insistances              poids  0.5  brut    18.883  densité 0.05570  z -0.42  centile  38
-  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375  z +0.36  centile  67
+  patterns_rythmiques      poids  1.0  brut    27.100  densité 0.07994  z -0.26  centile  39
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score # => +0.796
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.590
 ```
 
 #### Calibrations d'exemple livrées
@@ -198,20 +202,26 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 571 poèmes ou morceaux, 2 714 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 564 poèmes ou morceaux, 2 712 auteurs |
 | `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 928 poèmes ou morceaux, 216 auteurs |
-| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 571 poèmes ou morceaux, 562 auteurs |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 572 poèmes ou morceaux, 562 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.66) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.82) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
+Depuis la 0.9.1, les trois sont faites avec les accents de diction de
+scansion (`--diction`, ci-dessous) : un score à comparer avec elles se fait
+avec eux aussi. Sans eux, la ligne de commande avertit que la calibration a
+d'autres réglages ; les calibrations sans accents de diction sont celles de la
+0.9.0.
+
 ```sh
-claudel --calibration reference poeme.txt   # = data/calibration.json (fichier local de ce nom : ./reference)
+claudel --diction --calibration reference poeme.txt   # = data/calibration.json (fichier local de ce nom : ./reference)
 ```
 ```ruby
-Claudel.score(lines, config: { calibration: Claudel::Calibration.reference })
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }) }
 ```
 
 **Centiles.** Une calibration retient aussi les centiles de chaque densité
@@ -265,7 +275,7 @@ lu) et une ligne qui n'a pas d'autres mots. L'option vaut aussi pour
 à l'essai) : le rythme compte aussi les mesures que coupent les ˌ. Une
 calibration faite avec `--calibrer --diction` le note dans ses réglages : elle
 ne correspond qu'à des scores faits avec `--diction`, et inversement (les
-calibrations livrées sont faites sans).
+calibrations livrées sont faites avec, depuis la 0.9.1).
 `--poids rimes=2.0,patterns_rythmiques=0.5` règle les poids des
 critères ; `--regler poids_positions.groupe=0.3` (notation pointée) règle n'importe
 quel paramètre imbriqué — voir le tableau des réglages ci-dessus ;

@@ -293,9 +293,14 @@ RSpec.describe 'CLI' do
         .to output(/calibré, en écarts-types\) : [+-]\d\.\d{3}.*z [+-]\d\.\d{2}/m).to_stdout
     end
 
-    it '--calibration reference utilise la calibration livrée, sans avertissement' do
-      expect { expect(Claudel.lancer(['--calibration', 'reference', poems.first])).to eq(0) }
+    it '--diction --calibration reference utilise la calibration livrée, sans avertissement' do
+      expect { expect(Claudel.lancer(['--diction', '--calibration', 'reference', poems.first])).to eq(0) }
         .to output(/calibré, en écarts-types/).to_stdout.and output('').to_stderr
+    end
+
+    it '--calibration reference sans --diction avertit : la calibration livrée est faite avec' do
+      expect { expect(Claudel.lancer(['--calibration', 'reference', poems.first])).to eq(0) }
+        .to output(/calibré, en écarts-types/).to_stdout.and output(/autres réglages/).to_stderr
     end
 
     it '--calibration avertit si les réglages diffèrent de ceux de la calibration' do

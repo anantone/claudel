@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.9.1 (2026-12-14)
+
+- **Calibrations livrées refaites avec les accents de diction** (`--diction`, scansion 4.11.0, règle 3.6), sur les textes préparés du 2026-12-13, les mêmes qu'en 0.9.0. Les calibrations de 0.9.0 avaient été faites juste avant l'arrivée de `--diction`, sans accents de diction : un score fait avec eux y lisait le rythme trop haut, d'environ 0,9 écart-type de la moyenne contemporaine. Unités : contemporaine 13 564, moderne 4 928, classique 43 572. Écarts aux moyennes de 0.9.0, en écarts-types de celles-ci : rythme +0,87 (contemporaine), +0,97 (moderne), +2,16 (classique) ; rimes, échos et insistances inchangés ; les normes des sons, refaites aussi, sont les mêmes à l'octet près. Le poème d'exemple du README passe de +0.796 à +0.590 sur la référence, avec `--diction` (rythme z +0.36 → −0.26) ; *Les Châtiments* entiers de +0.65 à +0.82 (`data/README.md`, « Lecture comparée »).
+- **Les calibrations livrées attendent des scores faits avec les accents de diction.** Leurs réglages portent `diction: true` et `poids_diction` (`Calibration.reglages_de`) : la ligne de commande avertit qu'une calibration livrée « a été calculée avec d'autres réglages » quand on l'emploie sans `--diction`, et `Claudel.score` hors de `Scansion.avec_diction` la lit sans rien dire, le rythme alors trop bas. Pour retrouver les calibrations sans accents de diction, garder la 0.9.0.
+- Dépendance : `scansion ~> 4.11` (`~> 4.10` jusqu'ici), la version avec laquelle les calibrations et les normes livrées sont faites et la première qui ait `Scansion.avec_diction` et `Rythme.echos_diction`. La 0.9.0 l'annonçait mais était parue avec `~> 4.10`.
+
 ## 0.9.0 (2026-12-14)
 
 - **Calibrations livrées et normes des sons refaites avec scansion 4.11.0** (2026-12-14), sur les mêmes textes préparés de nouveau (contemporaine 13 564 unités, moderne 4 928, classique 43 572), sans accents de diction. Écarts aux moyennes du 2026-12-07, en écarts-types de celles-ci : insistances −0,08 (contemporaine et moderne) et −0,13 (classique), rythme +0,03 à +0,05, rimes et échos à 0,01 près. Le poème d'exemple du README passe de +0.808 à +0.796 sur la référence ; *Les Châtiments* entiers de +0.66 à +0.65 (`data/README.md`, « Lecture comparée »). À la publication, la dépendance passe à `scansion ~> 4.11`.
