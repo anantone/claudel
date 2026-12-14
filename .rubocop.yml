@@ -1,6 +1,7 @@
 AllCops:
   TargetRubyVersion: 3.3 # le plancher du gemspec
   NewCops: enable
+  SuggestExtensions: false
 
 Style/Documentation:
   Enabled: false

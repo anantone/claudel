@@ -86,7 +86,7 @@ module Claudel
     # et répétitions détaillées si le critère expose .expliquer (calcul unique).
     # @return [Hash{Symbol => Hash}]
     def details_criteres(poem, total_phones, config)
-      weights = config[:poids_criteres] || {}
+      weights = Criteres.renommer_cles(config[:poids_criteres] || {})
       regime = regime_du_poeme(poem)
       Criteres.tous.to_h do |criterion|
         weight = weights.fetch(criterion.cle, criterion.poids_par_defaut(regime))

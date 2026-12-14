@@ -31,10 +31,10 @@ RSpec.describe 'CLI' do
 
   it '--poids et --regler construisent une config imbriquée' do
     opts = Claudel::CLI.analyser_arguments(
-      %w[--poids rimes=2.0,patterns_rythmiques=0.5 --regler poids_positions.groupe=0.3
+      %w[--poids rimes=2.0,motifs_rythmiques=0.5 --regler poids_positions.groupe=0.3
          --regler proximite_lambda=60 --regler ignorer_syllabes_fonctionnelles=false f.txt]
     )
-    expect(opts[:config]).to eq(poids_criteres: { rimes: 2.0, patterns_rythmiques: 0.5 },
+    expect(opts[:config]).to eq(poids_criteres: { rimes: 2.0, motifs_rythmiques: 0.5 },
                                 poids_positions: { groupe: 0.3 }, proximite_lambda: 60,
                                 ignorer_syllabes_fonctionnelles: false)
     expect(opts[:files]).to eq(['f.txt'])
@@ -61,11 +61,11 @@ RSpec.describe 'CLI' do
 
   it '--registre parle fait tomber davantage de e caducs (vers contemporain)' do
     Tempfile.create(['poeme', '.txt']) do |f|
-      f.write("correspondant parfaitement\n")
+      f.write("correspondant un samedi\n")
       f.flush
       soutenu = Claudel.analyser(File.readlines(f.path, chomp: true), mode: :contemporain)
       parle = Claudel.analyser(File.readlines(f.path, chomp: true), mode: :contemporain, registre: :parle)
-      expect(parle.first.syllabes.size).to eq(soutenu.first.syllabes.size - 1) # paʁ-fɛt-mɑ̃
+      expect(parle.first.syllabes.size).to eq(soutenu.first.syllabes.size - 1) # sam-di
       expect { expect(Claudel.lancer(['--mode', 'contemporain', '--registre', 'parle', f.path])).to eq(0) }
         .to output(/score/).to_stdout
     end
@@ -180,7 +180,7 @@ RSpec.describe 'CLI' do
       f.puts 'la mort du substance' # rime approximative en fin de vers
       f.flush
       expect { Claudel.lancer(['--repetitions', f.path]) }
-        .to output(/rimes et rimes internes.*échos.*insistances.*patterns rythmiques.*apport par vers/m).to_stdout
+        .to output(/rimes et rimes internes.*échos.*insistances.*motifs rythmiques.*apport par vers/m).to_stdout
     end
   end
 

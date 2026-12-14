@@ -37,7 +37,7 @@ RSpec.describe 'poèmes entiers' do
         r = scores[nom]
         expect(r.vers).to eq(vers[nom].size)
         expect(r.total_phones).to eq(analyses[nom].sum { |a| Claudel::Phonemes.nombre(a) })
-        expect(r.criteres.keys).to eq(%i[rimes echos insistances patterns_rythmiques])
+        expect(r.criteres.keys).to eq(%i[rimes echos insistances motifs_rythmiques])
         poids = r.criteres.values.sum { |d| d[:poids] }
         expect(r.score).to be_within(1e-12).of(r.criteres.values.sum { |d| d[:poids] * d[:densite] } / poids)
         expect(r.par_vers.size).to eq(r.vers)

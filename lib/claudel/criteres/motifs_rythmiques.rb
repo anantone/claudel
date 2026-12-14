@@ -4,7 +4,7 @@ require_relative '../criteres'
 
 module Claudel
   module Criteres
-    # Critère 3 — patterns rythmiques (notes §4) : la répétition a une valeur
+    # Critère 3 — motifs rythmiques (notes §4) : la répétition a une valeur
     # en soi. Par vers : Rythme.signature_mesures + Rythme.score (régularité
     # interne) ; une mesure va d'un accent au suivant, le e posttonique
     # ouvrant la suivante (scansion, règle 3.5 e).
@@ -22,8 +22,8 @@ module Claudel
     # ˌ vaut ainsi une fraction d'accent de groupe. Sauf pour un écho : une
     # répétition qu'un ˌ crée avec la mesure d'un autre groupe compte en
     # entier (Scansion::Rythme.echos_diction). Sans ˌ, rien ne change.
-    module PatternsRythmiques
-      NOM = :patterns_rythmiques
+    module MotifsRythmiques
+      NOM = :motifs_rythmiques
 
       # Points de départ — surchargeables via config.
       DEFAUTS = {
@@ -171,6 +171,9 @@ module Claudel
       end
     end
 
-    enregistrer(PatternsRythmiques)
+    enregistrer(MotifsRythmiques)
+
+    # Ancien nom du module (« patterns rythmiques », jusqu'à 0.9.1).
+    PatternsRythmiques = MotifsRythmiques
   end
 end

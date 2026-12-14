@@ -14,6 +14,26 @@ RSpec.describe Claudel::Calibration do
   let(:results) { corpus.map { |poem| Claudel.score(poem) } }
   let(:calibration) { described_class.ajuster(results) }
 
+  it 'lit une calibration d’avant 0.10 (clé patterns_rythmiques) sous motifs_rythmiques' do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'ancienne.json')
+      calibration.sauvegarder(path)
+      File.write(path, File.read(path).sub('"motifs_rythmiques"', '"patterns_rythmiques"'))
+      ancienne = described_class.charger(path)
+      expect(ancienne.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
+      expect(ancienne.stats[:motifs_rythmiques]).to eq(calibration.stats[:motifs_rythmiques])
+    end
+  end
+
+  it 'accepte encore l’ancienne clé patterns_rythmiques dans les poids' do
+    poem = corpus.first
+    ancien = Claudel.score(poem, config: { poids_criteres: { patterns_rythmiques: 0.0 } })
+    nouveau = Claudel.score(poem, config: { poids_criteres: { motifs_rythmiques: 0.0 } })
+    expect(ancien.criteres[:motifs_rythmiques][:poids]).to eq(0.0)
+    expect(ancien.score).to eq(nouveau.score)
+    expect(Claudel::Criteres::PatternsRythmiques).to eq(Claudel::Criteres::MotifsRythmiques)
+  end
+
   it 'retient moyenne et écart-type (population) de la densité de chaque critère' do
     densities = results.map { |r| r.criteres[:rimes][:densite] }
     mean = densities.sum / densities.size
@@ -71,7 +91,7 @@ RSpec.describe Claudel::Calibration do
 
   it 'se sauve et se recharge à l’identique, réglages compris (sous-réglages inclus)' do
     config = { proximite_lambda: 60.0, poids_positions: { groupe: 0.3 },
-               poids_criteres: { patterns_rythmiques: 2.0 } }
+               poids_criteres: { motifs_rythmiques: 2.0 } }
     cal = described_class.ajuster(results, config: config)
     expect(cal.reglages).not_to have_key(:poids_criteres) # les poids ne changent pas les densités
     Dir.mktmpdir do |dir|
@@ -134,7 +154,7 @@ RSpec.describe Claudel::Calibration do
     end
 
     it 'respecte les poids sur les z' do
-      config = { calibration: calibration, poids_criteres: { echos: 0.0, insistances: 0.0, patterns_rythmiques: 0.0 } }
+      config = { calibration: calibration, poids_criteres: { echos: 0.0, insistances: 0.0, motifs_rythmiques: 0.0 } }
       result = Claudel.score(corpus.first, config: config)
       expect(result.score).to be_within(1e-12).of(result.criteres[:rimes][:centre_reduit])
     end

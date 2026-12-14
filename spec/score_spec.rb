@@ -9,7 +9,7 @@ RSpec.describe Claudel do
     result = described_class.score(poem)
     expect(result.vers).to eq(2)
     expect(result.total_phones).to eq(10)
-    expect(result.criteres.keys).to contain_exactly(:rimes, :echos, :insistances, :patterns_rythmiques)
+    expect(result.criteres.keys).to contain_exactly(:rimes, :echos, :insistances, :motifs_rythmiques)
     expected = result.criteres.values.sum { |c| c[:poids] * c[:densite] } /
                result.criteres.values.sum { |c| c[:poids] }
     expect(result.score).to be_within(1e-9).of(expected)
@@ -23,13 +23,13 @@ RSpec.describe Claudel do
     end
 
     it 'vers classique (ou inconnu) : rimes 1.0, échos 0.5' do
-      attendu = { rimes: 1.0, echos: 0.5, insistances: 0.5, patterns_rythmiques: 1.0 }
+      attendu = { rimes: 1.0, echos: 0.5, insistances: 0.5, motifs_rythmiques: 1.0 }
       expect(poids(:classique)).to eq(attendu)
       expect(poids(nil)).to eq(attendu)
     end
 
     it 'vers contemporain : rimes 0.5, échos 1.0 (les autres inchangés)' do
-      expect(poids(:contemporain)).to eq(rimes: 0.5, echos: 1.0, insistances: 0.5, patterns_rythmiques: 1.0)
+      expect(poids(:contemporain)).to eq(rimes: 0.5, echos: 1.0, insistances: 0.5, motifs_rythmiques: 1.0)
     end
 
     it 'un poids donné en config l’emporte sur le défaut du régime' do
@@ -38,9 +38,9 @@ RSpec.describe Claudel do
   end
 
   it 'respecte les poids passés en config (poids 0 -> critère exclu)' do
-    config = { poids_criteres: { rimes: 0.0, echos: 0.0, insistances: 0.0, patterns_rythmiques: 0.0 } }
+    config = { poids_criteres: { rimes: 0.0, echos: 0.0, insistances: 0.0, motifs_rythmiques: 0.0 } }
     expect(described_class.score(poem, config: config).score).to eq(0.0)
-    only_rimes = { poids_criteres: { echos: 0.0, insistances: 0.0, patterns_rythmiques: 0.0 } }
+    only_rimes = { poids_criteres: { echos: 0.0, insistances: 0.0, motifs_rythmiques: 0.0 } }
     result = described_class.score(poem, config: only_rimes)
     expect(result.score).to be_within(1e-9).of(result.criteres[:rimes][:densite])
   end
@@ -56,8 +56,8 @@ RSpec.describe Claudel do
     result = described_class.score(poem)
     reps = result.criteres[:echos][:repetitions]
     expect(reps.sum(&:total)).to be_within(1e-9).of(result.criteres[:echos][:brut])
-    motifs = result.criteres[:patterns_rythmiques][:repetitions]
-    expect(motifs.sum(&:total)).to be_within(1e-9).of(result.criteres[:patterns_rythmiques][:brut])
+    motifs = result.criteres[:motifs_rythmiques][:repetitions]
+    expect(motifs.sum(&:total)).to be_within(1e-9).of(result.criteres[:motifs_rythmiques][:brut])
   end
 end
 
@@ -81,7 +81,7 @@ RSpec.describe 'Claudel.par_vers (apport de chaque vers)' do
   end
 
   it 'un vers sans écho ni motif n’apporte rien' do
-    result = Claudel.score(poem, config: { poids_criteres: { insistances: 0, patterns_rythmiques: 0 } })
+    result = Claudel.score(poem, config: { poids_criteres: { insistances: 0, motifs_rythmiques: 0 } })
     expect(result.par_vers[2][:valeur]).to eq(0.0)
     expect(result.par_vers[0][:criteres][:rimes]).to be_positive
   end

@@ -17,6 +17,10 @@ module Claudel
   module Criteres
     @registry = {}
 
+    # Anciennes clés de critères, encore acceptées dans les poids
+    # (poids_criteres, --poids) et les statistiques d'une calibration.
+    ANCIENNES_CLES = { patterns_rythmiques: :motifs_rythmiques }.freeze
+
     class << self
       # Enregistre un critère (module répondant à .cle / .poids_par_defaut / .score_brut).
       # @param criterion [Module]
@@ -32,7 +36,29 @@ module Claudel
       # @param name [Symbol]
       # @return [Module, nil] le critère nommé +name+
       def [](name)
-        @registry[name]
+        @registry[cle_actuelle(name)]
+      end
+
+      # @private
+      # @param name [Symbol, String] clé d'un critère, éventuellement ancienne
+      # @return [Symbol, String] la clé d'aujourd'hui, du même genre
+      def cle_actuelle(name)
+        nouvelle = ANCIENNES_CLES[name.to_s.to_sym]
+        return name unless nouvelle
+
+        name.is_a?(String) ? nouvelle.to_s : nouvelle
+      end
+
+      # @private
+      # +hash+ dont les clés de critères anciennes sont remplacées par celles
+      # d'aujourd'hui (une clé d'aujourd'hui déjà présente l'emporte).
+      # @param hash [Hash]
+      # @return [Hash]
+      def renommer_cles(hash)
+        hash.each_with_object({}) do |(k, v), acc|
+          nouvelle = cle_actuelle(k)
+          acc[nouvelle] = v unless nouvelle != k && hash.key?(nouvelle)
+        end
       end
 
       # Fusionne +config+ sur les +defaults+ d'un critère, en fusionnant aussi

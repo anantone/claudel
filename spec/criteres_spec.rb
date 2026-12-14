@@ -4,7 +4,7 @@ require 'spec_helper'
 
 RSpec.describe Claudel::Criteres do
   it 'enregistre les quatre critères' do
-    expect(described_class.tous.map(&:cle)).to contain_exactly(:rimes, :echos, :insistances, :patterns_rythmiques)
+    expect(described_class.tous.map(&:cle)).to contain_exactly(:rimes, :echos, :insistances, :motifs_rythmiques)
   end
 
   it 'laisse Module#name intact (la clé du critère est .cle)' do
@@ -377,7 +377,7 @@ RSpec.describe Claudel::Criteres::Rimes do
   end
 end
 
-RSpec.describe Claudel::Criteres::PatternsRythmiques do
+RSpec.describe Claudel::Criteres::MotifsRythmiques do
   it 'cumul score de régularité par vers + récurrence de la signature dominante' do
     # 2 mesures de 2 syllabes -> signature [2,2], score Rythme = 2 par vers
     verse = fake_analysis(%w[la bɛ ʁo zi], %w[pa bel ro zi], groupes: [[0, 1, 1], [2, 3, 3]])
@@ -418,7 +418,7 @@ RSpec.describe Claudel::Criteres::PatternsRythmiques do
   end
 end
 
-RSpec.describe Claudel::Criteres::PatternsRythmiques do
+RSpec.describe Claudel::Criteres::MotifsRythmiques do
   let(:poem) do
     %w[a b c d].map { |w| fake_analysis([w], [w]) }
   end

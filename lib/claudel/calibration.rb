@@ -36,7 +36,14 @@ module Claudel
   # - +reglages+ : réglages des critères au moment de la calibration
   # - +centiles_score+ : centiles du score calibré des poèmes du corpus, chacun
   #                aux poids par défaut de son régime (nil si absents)
-  Calibration = Struct.new(:stats, :n, :reglages, :centiles_score, keyword_init: true)
+  Calibration = Struct.new(:stats, :n, :reglages, :centiles_score, keyword_init: true) do
+    # Une calibration d'avant 0.10 nomme encore patterns_rythmiques le
+    # critère motifs_rythmiques (Criteres::ANCIENNES_CLES).
+    def initialize(**)
+      super
+      self.stats = Criteres.renommer_cles(stats) if stats.is_a?(Hash)
+    end
+  end
 
   class Calibration
     # Clés de config qui ne changent pas les densités (exclues de +reglages+).

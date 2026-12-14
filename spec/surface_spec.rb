@@ -31,7 +31,8 @@ surface = {
     internes: %i[rang_centile reglages_de]
   },
   Claudel::Criteres => {
-    api: %i[[] enregistrer fusionner_reglages tous]
+    api: %i[[] enregistrer fusionner_reglages tous],
+    internes: %i[cle_actuelle renommer_cles]
   },
   Claudel::Criteres::Rimes => {
     api: %i[cle expliquer poids_par_defaut score_brut],
@@ -45,7 +46,7 @@ surface = {
     api: %i[cle expliquer poids_par_defaut score_brut],
     internes: %i[facteur_mot]
   },
-  Claudel::Criteres::PatternsRythmiques => {
+  Claudel::Criteres::MotifsRythmiques => {
     api: %i[cle expliquer poids_par_defaut score_brut],
     labo: %i[recurrence scores_vers]
   },
@@ -110,7 +111,7 @@ RSpec.describe 'surface publique' do
   it 'l’API répond, et une méthode interne privée ne répond plus de l’extérieur' do
     expect(Claudel).to respond_to(:analyser, :score, :lancer)
     expect(Claudel::Calibration).to respond_to(:ajuster, :charger, :reference)
-    expect(Claudel::Criteres.tous.map(&:cle)).to eq(%i[rimes echos insistances patterns_rythmiques])
+    expect(Claudel::Criteres.tous.map(&:cle)).to eq(%i[rimes echos insistances motifs_rythmiques])
     expect(Claudel::Criteres.tous).to all(respond_to(:cle, :poids_par_defaut, :score_brut, :expliquer))
     expect(Claudel).not_to respond_to(:combiner)
     expect { Claudel::Calibration.quantile([1.0, 2.0], 0.5) }.to raise_error(NoMethodError, /private method/)

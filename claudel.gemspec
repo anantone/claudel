@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
                        'scansion (syllabes IPA, groupes rythmiques, accents, signature ' \
                        'rythmique) et calcule un score global de densité phonétique ' \
                        'par poème : rimes, échos de syllabes, assonances et allitérations, ' \
-                       'patterns rythmiques, calibrés sur des corpus de référence.'
+                       'motifs rythmiques, calibrés sur des corpus de référence.'
   spec.homepage      = 'https://github.com/anantone/claudel'
   spec.license       = 'AGPL-3.0-or-later'
   spec.required_ruby_version = '>= 3.3'

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.9.2 (2026-12-14)
+
+- **« Patterns rythmiques » devient « motifs rythmiques »**, le mot de la prosodie française. Le critère s'appelle `:motifs_rythmiques` (`result.criteres[:motifs_rythmiques]`, `poids_criteres`, `--poids motifs_rythmiques=…`), son module `Claudel::Criteres::MotifsRythmiques` (`lib/claudel/criteres/motifs_rythmiques.rb`), et la ligne de commande l'affiche « motifs rythmiques ». Les calibrations livrées portent la nouvelle clé ; leurs valeurs ne changent pas. L'ancien nom est encore accepté : `patterns_rythmiques` dans les poids et dans les statistiques d'une calibration (`Calibration.charger`, `Calibration.new`), et `Claudel::Criteres::PatternsRythmiques` reste un autre nom du module. Les clés du résultat, elles, changent : un code qui lit `result.criteres[:patterns_rythmiques]` doit lire `:motifs_rythmiques`.
+
 ## 0.9.1 (2026-12-14)
 
 - **Calibrations livrées refaites avec les accents de diction** (`--diction`, scansion 4.11.0, règle 3.6), sur les textes préparés du 2026-12-13, les mêmes qu'en 0.9.0. Les calibrations de 0.9.0 avaient été faites juste avant l'arrivée de `--diction`, sans accents de diction : un score fait avec eux y lisait le rythme trop haut, d'environ 0,9 écart-type de la moyenne contemporaine. Unités : contemporaine 13 564, moderne 4 928, classique 43 572. Écarts aux moyennes de 0.9.0, en écarts-types de celles-ci : rythme +0,87 (contemporaine), +0,97 (moderne), +2,16 (classique) ; rimes, échos et insistances inchangés ; les normes des sons, refaites aussi, sont les mêmes à l'octet près. Le poème d'exemple du README passe de +0.796 à +0.590 sur la référence, avec `--diction` (rythme z +0.36 → −0.26) ; *Les Châtiments* entiers de +0.65 à +0.82 (`data/README.md`, « Lecture comparée »).

@@ -13,7 +13,7 @@ au suivant, score de régularité), temps et mesures.
 À partir de ces caractéristiques, claudel calcule un **score global de
 « densité phonétique » par poème**, combinaison pondérée de plusieurs
 critères : les échos sonores (rimes et rimes internes, échos de syllabes,
-assonances et allitérations) et les patterns rythmiques. Les poids et les
+assonances et allitérations) et les motifs rythmiques. Les poids et les
 réglages par défaut sont des points de départ : tous se règlent (voir
 « Pondération configurable »).
 
@@ -101,7 +101,7 @@ score brut de chaque critère (la somme sur les vers redonne le brut) ;
 `valeur`, la part du score dans son unité (sans calibration, les valeurs des
 vers font le score). Chaque critère expose aussi le détail de son score
 (`result.criteres[:rimes][:repetitions]`, `.expliquer`) : répétitions pour
-les échos sonores, motifs (`PatternsRythmiques::Motif` : vers réguliers,
+les échos sonores, motifs (`MotifsRythmiques::Motif` : vers réguliers,
 signature dominante reprise) pour le rythme.
 
 `Claudel.score` accepte aussi un poème déjà analysé
@@ -117,7 +117,7 @@ réglages et de leur rôle :
 
 | Clé de config | Défaut | Rôle |
 |---|---|---|
-| `poids_criteres: { <critère>: w }` | rimes 1.0, echos 0.5, insistances 0.5, patterns_rythmiques 1.0 ; en vers contemporain, rimes 0.5 et echos 1.0 | poids relatif de chaque critère dans le score global : en vers classique, les rimes font la moitié des échos sonores, échos libres et insistances un quart chacun, et le rythme pèse autant que les rimes ; en vers contemporain, où la rime est rare, rimes et échos libres échangent leurs poids (le défaut suit le régime du poème ; un poids donné l'emporte) |
+| `poids_criteres: { <critère>: w }` | rimes 1.0, echos 0.5, insistances 0.5, motifs_rythmiques 1.0 ; en vers contemporain, rimes 0.5 et echos 1.0 | poids relatif de chaque critère dans le score global : en vers classique, les rimes font la moitié des échos sonores, échos libres et insistances un quart chacun, et le rythme pèse autant que les rimes ; en vers contemporain, où la rime est rare, rimes et échos libres échangent leurs poids (le défaut suit le régime du poème ; un poids donné l'emporte) |
 | `insistances: { valeur:, debord:, fenetre_min:, pas_min:, t_min:, z0:, entrelacs:, poids_richesse:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 20 / 8 / 1.0 / 0.5 / 2.0 / 0.25 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min`, prises sur autant de vers qu'il faut ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; surprise d'une suite dont les occurrences ne sont pas des essais pour un autre son (insistances entrelacées) ; poids ajouté à une occurrence par partie de syllabe partagée avec une autre (richesse) ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
 | `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité des échos `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
 | `saturation` | 0.5 | échos : la k-ième paire d'une chaîne proche de même forme vaut ×k^(−saturation) (un préfixe répété devient un procédé) ; 0 = aucune |
@@ -128,14 +128,14 @@ réglages et de leur rôle :
 | `phones_min` | 2 | rime et écho = voyelle et ce qui suit, ≥ 2 phones |
 | `valeur_rime_pauvre` | 1.0 | rime pauvre (voyelle seule : « aimé »/« pensé », « ami »/« fini »), en fin de vers seulement, pas sur un e caduc ; `nil` ou 0 : ignorée |
 | `plateau_rime`, `lambda_rime` | 3, 4.0 | rimes : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `lambda_rime: nil` = pas de décroissance |
-| `bonus_vers`, `bonus_recurrence`, `pas_min` | 1.0, 1.0, 6 | poids du score de vers et de la récurrence de signature (patterns rythmiques) ; un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que des vers d'un mot ne fassent pas un rythme (`nil` ou 0 : en entier) |
+| `bonus_vers`, `bonus_recurrence`, `pas_min` | 1.0, 1.0, 6 | poids du score de vers et de la récurrence de signature (motifs rythmiques) ; un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que des vers d'un mot ne fassent pas un rythme (`nil` ou 0 : en entier) |
 
 Chaque critère accepte aussi ses propres réglages (voir `DEFAUTS` dans
 `lib/claudel/criteres/*.rb`) :
 
 ```ruby
 Claudel.score(lines, mode: :contemporain, config: {
-  poids_criteres: { rimes: 2.0, patterns_rythmiques: 0.5 }
+  poids_criteres: { rimes: 2.0, motifs_rythmiques: 0.5 }
 })
 
 Claudel.score(lines, mode: :contemporain, config: {
@@ -184,7 +184,7 @@ score de densité phonétique (calibré, en écarts-types) : +0.590  (plus dense
   rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.45  centile  73
   echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
   insistances              poids  0.5  brut    18.883  densité 0.05570  z -0.42  centile  38
-  patterns_rythmiques      poids  1.0  brut    27.100  densité 0.07994  z -0.26  centile  39
+  motifs_rythmiques        poids  1.0  brut    27.100  densité 0.07994  z -0.26  centile  39
 ```
 
 ```ruby
@@ -276,7 +276,7 @@ lu) et une ligne qui n'a pas d'autres mots. L'option vaut aussi pour
 calibration faite avec `--calibrer --diction` le note dans ses réglages : elle
 ne correspond qu'à des scores faits avec `--diction`, et inversement (les
 calibrations livrées sont faites avec, depuis la 0.9.1).
-`--poids rimes=2.0,patterns_rythmiques=0.5` règle les poids des
+`--poids rimes=2.0,motifs_rythmiques=0.5` règle les poids des
 critères ; `--regler poids_positions.groupe=0.3` (notation pointée) règle n'importe
 quel paramètre imbriqué — voir le tableau des réglages ci-dessus ;
 `--regler lambda_rime=nil` désactive un réglage qui le permet. Un réglage
@@ -302,7 +302,7 @@ score de densité phonétique : 0.05174
   rimes                    poids  0.5  brut    15.763  densité 0.04650
   echos                    poids  1.0  brut    10.913  densité 0.03219
   insistances              poids  0.5  brut    17.648  densité 0.05206
-  patterns_rythmiques      poids  1.0  brut    25.000  densité 0.07375
+  motifs_rythmiques        poids  1.0  brut    25.000  densité 0.07375
 ```
 
 ```
@@ -341,7 +341,7 @@ score de densité phonétique : 0.05344
 | Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7 du vers de 14, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée, sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
 | Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** (sauf en fin de vers) et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
-| Patterns rythmiques | `:patterns_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |
+| Motifs rythmiques | `:motifs_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |
 
 ### Insistances (assonance, allitération)
 
@@ -437,7 +437,7 @@ lib/claudel/reglages.rb                     Claudel::Reglages  — réglages con
 lib/claudel/criteres/rimes.rb               rimes et rimes internes
 lib/claudel/criteres/echos.rb               échos de syllabes et inversions
 lib/claudel/criteres/insistances.rb         assonances et allitérations
-lib/claudel/criteres/patterns_rythmiques.rb patterns rythmiques
+lib/claudel/criteres/motifs_rythmiques.rb motifs rythmiques
 lib/claudel/calibration.rb                  Claudel::Calibration — densités centrées-réduites
 lib/claudel/score.rb, par_vers.rb           Claudel.score -> ResultatScore (apport de chaque vers compris)
 lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel), mis en œuvre par Claudel::CLI
@@ -456,7 +456,7 @@ protocole d'un critère (`cle`, `poids_par_defaut`, `score_brut`, `expliquer`) ;
 `Claudel::Insistance::Normes` (`comptes`, `construire_depuis_comptes`,
 `reglages_de`) ; et les objets rendus (`ResultatScore`, `Repetition`, `Unite`,
 `Criteres::Rimes::Repetition` et `OccurrencePosition`,
-`Criteres::PatternsRythmiques::Motif`, `Insistance::Cas`). Le reste est privé,
+`Criteres::MotifsRythmiques::Motif`, `Insistance::Cas`). Le reste est privé,
 ou caché de la documentation générée quand il doit rester appelable d'un
 module du gem à l'autre ; `spec/surface_spec.rb` en tient la liste.
 

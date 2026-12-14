@@ -43,7 +43,7 @@ module Claudel
             '[--calibration cal.json|reference | --calibrer cal.json [--jobs N]] [--analyses DOSSIER] ' \
             '[--liste FICHIER]... <fichier...>'
     # Critères abrégés du tableau « apport par vers ».
-    ABREGES = { rimes: 'rim', echos: 'éch', insistances: 'ins', patterns_rythmiques: 'ryt' }.freeze
+    ABREGES = { rimes: 'rim', echos: 'éch', insistances: 'ins', motifs_rythmiques: 'ryt' }.freeze
 
     class << self
       # Voir Claudel.lancer.
@@ -358,13 +358,13 @@ module Claudel
         afficher_positionnel(result.criteres[:rimes][:repetitions])
         afficher_general('échos', result.criteres[:echos][:repetitions], top)
         afficher_general('insistances (assonances, allitérations)', result.criteres[:insistances][:repetitions], top)
-        afficher_rythme(result.criteres[:patterns_rythmiques][:repetitions], poem)
+        afficher_rythme(result.criteres[:motifs_rythmiques][:repetitions], poem)
         afficher_par_vers(result, poem)
       end
 
       # Motifs du critère rythmique : vers réguliers, signature dominante reprise.
       def afficher_rythme(motifs, poem)
-        puts format('-- patterns rythmiques : brut %<t>.3f ; signatures : %<sigs>s --',
+        puts format('-- motifs rythmiques : brut %<t>.3f ; signatures : %<sigs>s --',
                     t: motifs.sum(&:total), sigs: signatures(poem))
         motifs.each { |m| puts bloc_motif(m) }
       end

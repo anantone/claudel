@@ -18,7 +18,7 @@
 #   criteres.rb   Claudel::Criteres — registre des critères (notes §5)
 #   reglages.rb   Claudel::Reglages — réglages connus, vérifiés (ReglageInvalide)
 #   rime.rb       Claudel::Rime — forme d'une rime ou d'un écho (voyelle et ce qui suit)
-#   criteres/*.rb les critères : Rimes, Echos, Insistances, PatternsRythmiques
+#   criteres/*.rb les critères : Rimes, Echos, Insistances, MotifsRythmiques
 #   calibration.rb Claudel::Calibration — standardisation des densités sur un corpus
 #   portee.rb     Claudel::Portee — poèmes hors de portée, refusés (HorsDePortee)
 #   score.rb      Claudel.score — score global de densité phonétique par poème ;
@@ -45,7 +45,7 @@ require_relative 'claudel/reglages'
 require_relative 'claudel/criteres/rimes'
 require_relative 'claudel/criteres/echos'
 require_relative 'claudel/criteres/insistances'
-require_relative 'claudel/criteres/patterns_rythmiques'
+require_relative 'claudel/criteres/motifs_rythmiques'
 require_relative 'claudel/calibration'
 require_relative 'claudel/parallele'
 require_relative 'claudel/cache_analyses'
