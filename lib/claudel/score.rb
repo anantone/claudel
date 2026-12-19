@@ -6,7 +6,9 @@ require_relative 'par_vers'
 
 module Claudel
   # Résultat du scoring d'un poème (voir Claudel.score).
-  # - +score+        : score global de densité phonétique (combinaison pondérée)
+  # - +score+        : score global de densité phonétique (combinaison pondérée) ;
+  #   nil pour un poème sans aucun son (vide, ou fait de ponctuation : « *** »),
+  #   qui n'a rien à mesurer
   # - +total_phones+ : longueur du poème en phones (normalisation, notes §5)
   # - +vers+         : nombre de vers
   # - +criteres+     : { nom => { brut:, densite:, poids:, poids_defaut:, repetitions:, centre_reduit:,
@@ -15,10 +17,12 @@ module Claudel
   #   de le recalculer côté CLI ; +poids_defaut+ = true si le poids est celui
   #   du critère pour ce régime ; +centre_reduit+ = densité centrée réduite,
   #   nil sans calibration ; +centile+ = rang centile de la densité dans le
-  #   corpus de calibration, 0 à 100, nil sans calibration ou sans centiles)
+  #   corpus de calibration, 0 à 100, nil sans calibration ou sans centiles ;
+  #   tous deux nil pour un poème sans son)
   # - +calibre+      : true si +score+ combine des densités centrées réduites
   # - +centile+      : rang centile du score dans le corpus de calibration ;
-  #   nil sans calibration, sans centiles ou si un poids n'est pas le défaut
+  #   nil sans calibration, sans centiles, si un poids n'est pas le défaut
+  #   ou si le poème n'a pas de son
   # - +par_vers+     : apport de chaque vers, un Hash par vers dans l'ordre du
   #   poème : +criteres+ = { critère => part du score brut }, +valeur+ = part
   #   du score dans son unité (voir par_vers.rb)
@@ -46,6 +50,11 @@ module Claudel
     #   ou :tous (si vers donnés ; voir Claudel.analyser)
     # @param config [Hash] ex. { poids_criteres: { rimes: 2.0 }, proximite_lambda: 60 }
     #   (réglages connus et leurs valeurs : voir Reglages)
+    # Un poème sans aucun son (vide, ou de la ponctuation seule) n'a pas de
+    # score : +score+ et les centres-réduits valent nil. Centrées-réduites,
+    # ses densités nulles le donnaient très en dessous de tout corpus (−2σ
+    # face à la calibration de référence) ; Calibration.ajuster l'écarte déjà.
+    #
     # @return [ResultatScore]
     # @raise [ReglageInvalide] réglage inconnu ou d'un autre genre que celui attendu
     # @raise [ArgumentError] si +input+ n'est pas une liste
@@ -73,13 +82,19 @@ module Claudel
     # @param calibration [Calibration, nil]
     # @return [ResultatScore]
     def construire_resultat(poem, total_phones, details, calibration)
-      centrer_reduire(details, calibration) if calibration
-      calibrated = !calibration.nil?
-      score = combiner(details, calibre: calibrated)
-      centile = calibration&.centile_score(score) if details.values.all? { |d| d[:poids_defaut] }
+      score, centile = total_phones.positive? ? score_et_centile(details, calibration) : [nil, nil]
       ResultatScore.new(score: score, total_phones: total_phones, vers: poem.size, criteres: details,
-                        calibre: calibrated, centile: centile,
+                        calibre: !calibration.nil?, centile: centile,
                         par_vers: par_vers(details, poem.size, total_phones, calibration))
+    end
+
+    # [score, centile] d'un poème qui a des sons ; centre-réduit ses densités
+    # s'il y a une calibration.
+    def score_et_centile(details, calibration)
+      centrer_reduire(details, calibration) if calibration
+      score = combiner(details, calibre: !calibration.nil?)
+      centile = calibration&.centile_score(score) if details.values.all? { |d| d[:poids_defaut] }
+      [score, centile]
     end
 
     # Détail par critère : score brut, densité (brut / phones du poème), poids,
@@ -98,7 +113,8 @@ module Claudel
     def detail_critere(criterion, poem, config, total_phones)
       reps = criterion.respond_to?(:expliquer) ? criterion.expliquer(poem, config) : nil
       raw = reps ? reps.sum(&:total) : criterion.score_brut(poem, config)
-      density = total_phones.positive? ? raw / total_phones : 0.0
+      # fdiv : un critère ajouté (Criteres.enregistrer) peut rendre un brut entier
+      density = total_phones.positive? ? raw.fdiv(total_phones) : 0.0
       { brut: raw, densite: density, repetitions: reps, centre_reduit: nil, centile: nil }
     end
 

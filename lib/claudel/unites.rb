@@ -65,7 +65,7 @@ module Claudel
     end
 
     # Index des occurrences par unité : { [type, forme] => [Unite, ...] }.
-    # C'est la matière du critère 1 (répétitions) et du critère 2 (positions).
+    # Plus aucun critère ne s'en sert (les échos lisent Inversions depuis 0.8.1) ; les specs, si.
     # @param poem [Array<Scansion::Accents::Analyse>]
     # @return [Hash{Array => Array<Unite>}]
     # @private
@@ -195,7 +195,7 @@ module Claudel
 
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
     # normalisation : casse et diacritiques ignorées, « aimer »/« aimés »)
-    # — pénalité de mot du critère 1 (répétitions et insistances).
+    # — pénalité de mot des rimes et des insistances (Racines.meme_racine? pour les échos).
     # @private
     def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?

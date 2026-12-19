@@ -30,6 +30,7 @@ module AvantPublication
 
   def etapes_du_depot
     { 'specs' => -> { suite(/examples?, /, 'bundle', 'exec', 'rspec') },
+      'specs sous la scansion publiée' => -> { specs_scansion_publiee },
       'specs sous les autres Ruby' => -> { AutresRuby.verifier },
       'RuboCop' => -> { suite(/inspected/, 'bundle', 'exec', 'rubocop') },
       'dépôt' => -> { verifier_depot },
@@ -43,9 +44,32 @@ module AvantPublication
     [nom, false, e.message]
   end
 
+  # Les specs avec le gem scansion installé (le plus récent : publiez-le et
+  # installez-le d'abord), celui qu'aura qui installe claudel, et non la
+  # source voisine que charge spec_helper.rb (SCANSION=publiee) ; hors de
+  # Bundler, dont le Gemfile prend ../scansion. Le détail dit quelle version.
+  def specs_scansion_publiee
+    env = { 'SCANSION' => 'publiee' }
+    Paquet.hors_bundler do
+      version = commande(RbConfig.ruby, '-e', 'require "scansion"; print Scansion::VERSION', env: env)
+      bilan = suite(/examples?, /, RbConfig.ruby, Gem.bin_path('rspec-core', 'rspec'), env: env)
+      "scansion #{version}#{note_scansion_du_depot(version)} : #{bilan}"
+    end
+  end
+
+  # Le dépôt voisin plus récent que le gem installé : la version publiée
+  # n'est peut-être pas celle qu'on vient d'essayer.
+  def note_scansion_du_depot(installee)
+    fichier = File.expand_path('../scansion/lib/scansion/version.rb', RACINE)
+    du_depot = File.exist?(fichier) && File.read(fichier)[/VERSION = '([^']+)'/, 1]
+    return '' unless du_depot && Gem::Version.new(du_depot) > Gem::Version.new(installee)
+
+    " (le dépôt voisin est en #{du_depot} : `gem install scansion` si elle est publiée)"
+  end
+
   # Specs ou RuboCop : la ligne de bilan (celle qui porte +motif+), en succès comme en échec.
-  def suite(motif, *)
-    sortie, statut = Open3.capture2e(*, chdir: RACINE)
+  def suite(motif, *, env: {})
+    sortie, statut = Open3.capture2e(env, *, chdir: RACINE)
     bilan = sortie.lines.grep(motif).last.to_s.strip
     raise Echec, bilan.empty? ? sortie.lines.last.to_s.strip : bilan unless statut.success?
 

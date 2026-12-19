@@ -27,4 +27,18 @@ RSpec.describe SplitCorpus do
       expect(File.read(File.join(out, 'piece-002.txt'))).to eq("v3\nv4\n")
     end
   end
+
+  it 'refuse deux sources de même nom (leurs unités s’écraseraient) et un N nul' do
+    Dir.mktmpdir do |dir|
+      sources = %w[a b].map do |sous|
+        FileUtils.mkdir_p(File.join(dir, sous))
+        File.join(dir, sous, 'phedre.txt').tap { |f| File.write(f, "v1\nv2\n") }
+      end
+      out = File.join(dir, 'out')
+      expect { described_class.analyser(['-o', out, *sources]) }
+        .to raise_error(SystemExit).and output(/sources de même nom.*phedre/).to_stderr
+      expect { described_class.analyser(['--blocs', '0', '-o', out, sources.first]) }
+        .to raise_error(OptionParser::InvalidArgument, /--blocs 0/)
+    end
+  end
 end

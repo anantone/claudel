@@ -116,6 +116,53 @@ RSpec.describe 'expliquer (rapport détaillé des répétitions)' do
   end
 end
 
+RSpec.describe Claudel do
+  let(:poem) { [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[la bɛl], %w[pa bel])] }
+
+  describe 'poème sans aucun son' do
+    it 'n’a pas de score, calibré ou non (ni z ni centile), mais ses densités nulles et ses vers' do
+      calibration = Claudel::Calibration.reference
+      vides = [[], [fake_analysis([], [], groupes: []), fake_analysis([], [], groupes: [])]]
+      vides.each do |poeme|
+        [{}, { calibration: calibration }].each do |config|
+          r = described_class.score(poeme, config: config)
+          expect(r.score).to be_nil
+          expect(r.centile).to be_nil
+          expect(r.total_phones).to eq(0)
+          expect(r.vers).to eq(poeme.size)
+          expect(r.calibre).to eq(config.key?(:calibration))
+          expect(r.criteres.values.map { |d| d[:densite] }).to all(eq(0.0))
+          expect(r.criteres.values.flat_map { |d| [d[:centre_reduit], d[:centile]] }).to all(be_nil)
+          expect(r.par_vers.map { |pv| pv[:valeur] }).to all(eq(0.0))
+        end
+      end
+    end
+  end
+
+  describe 'critère ajouté (Criteres.enregistrer)' do
+    entier = Module.new do
+      def self.cle = :entier_essai
+      def self.poids_par_defaut(_regime = nil) = 0.0
+      # un Integer
+      def self.score_brut(poem, _config = {}) = poem.size * 3
+    end
+    entier.const_set(:DEFAUTS, {}.freeze)
+
+    around do |example|
+      Claudel::Criteres.enregistrer(entier)
+      example.run
+    ensure
+      Claudel::Criteres.instance_variable_get(:@registry).delete(:entier_essai)
+    end
+
+    it 'garde une densité décimale quand son score brut est un entier' do
+      r = described_class.score(poem)
+      expect(r.criteres[:entier_essai][:brut]).to eq(6)
+      expect(r.criteres[:entier_essai][:densite]).to eq(6.0 / 10)
+    end
+  end
+end
+
 # poems/lab/corpus/personnel/samples (hors dépôt)
 samples_dir = File.expand_path('../../../lab/corpus/personnel/samples', __dir__)
 

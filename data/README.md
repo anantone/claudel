@@ -17,9 +17,9 @@ faites la vôtre.
 
 Les trois se distinguent surtout par les rimes (0.037, 0.046, 0.069 : en vers
 contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
-de rimes de fin de vers) ; le vers libre moderne fait en plus davantage de
-motifs rythmiques (0.072), avec ses lignes courtes et ses retours de
-formules. Échos de syllabes et insistances varient peu d'une époque à l'autre,
+de rimes de fin de vers) ; les motifs rythmiques montent de la contemporaine
+à la moderne puis à la classique (0.087, 0.098, 0.105 : lignes courtes et retours de
+formules du vers libre moderne, mètre du vers mesuré). Échos de syllabes et insistances varient peu d'une époque à l'autre,
 mais beaucoup plus d'un poème à l'autre en vers libre (moderne et contemporain).
 
 `normes_sons.json` n'est pas une calibration : ce sont les **normes de

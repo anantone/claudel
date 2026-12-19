@@ -14,7 +14,7 @@ RSpec.describe Claudel::Calibration do
   let(:results) { corpus.map { |poem| Claudel.score(poem) } }
   let(:calibration) { described_class.ajuster(results) }
 
-  it 'lit une calibration d’avant 0.10 (clé patterns_rythmiques) sous motifs_rythmiques' do
+  it 'lit une calibration d’avant 0.9.2 (clé patterns_rythmiques) sous motifs_rythmiques' do
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'ancienne.json')
       calibration.sauvegarder(path)
@@ -138,6 +138,41 @@ RSpec.describe Claudel::Calibration do
       expect { described_class.charger(path) }.to raise_error(ArgumentError, /calibration invalide/)
       File.write(path, 'pas du json')
       expect { described_class.charger(path) }.to raise_error(ArgumentError, /calibration invalide/)
+    end
+  end
+
+  it 'refuse une calibration mal formée au chargement, en disant ce qui ne va pas' do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'cal.json')
+      calibration.sauvegarder(path)
+      bonne = JSON.parse(File.read(path))
+      rimes_a_rebours = bonne.dig('stats', 'rimes').merge('centiles' => bonne.dig('stats', 'rimes', 'centiles').reverse)
+      {
+        [1, 2] => /un objet JSON/,
+        bonne.merge('n' => 0) => /n : un entier positif/,
+        bonne.merge('stats' => [1, 2]) => /stats : un objet/,
+        bonne.merge('stats' => {}) => /stats : un objet/,
+        bonne.merge('stats' => bonne['stats'].merge('rimes' => { 'moyenne' => 0.1 })) => /rimes.ecart_type/,
+        bonne.merge('stats' => bonne['stats'].merge('rimes' => { 'moyenne' => 'x', 'ecart_type' => 1 })) =>
+          /rimes.moyenne/,
+        bonne.merge('stats' => bonne['stats'].merge('rimes' => { 'moyenne' => 0.1, 'ecart_type' => -1 })) =>
+          /rimes.ecart_type/,
+        bonne.merge('stats' => bonne['stats'].merge('rimes' => rimes_a_rebours)) =>
+          /rimes.centiles : 101 nombres croissants/,
+        bonne.merge('centiles_score' => [1, 2]) => /centiles_score/,
+        bonne.merge('reglages' => [1]) => /reglages : un objet/
+      }.each do |contenu, message|
+        File.write(path, JSON.generate(contenu))
+        expect { described_class.charger(path) }.to raise_error(ArgumentError, /calibration invalide.*#{message}/)
+      end
+      File.write(path, JSON.generate(bonne))
+      expect(described_class.charger(path).stats).to eq(calibration.stats)
+    end
+  end
+
+  it 'charge les trois calibrations livrées' do
+    Dir[File.join(File.dirname(described_class::CHEMIN_REFERENCE), 'calibration*.json')].each do |chemin|
+      expect(described_class.charger(chemin).n).to be_positive
     end
   end
 

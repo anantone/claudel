@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
-# Charge la source locale de scansion (en avance sur la version publiée sur rubygems) si elle est
-# présente (dépôt voisin gems/scansion), sinon le gem installé.
-scansion_local = File.expand_path('../../scansion/lib', __dir__)
-$LOAD_PATH.unshift(scansion_local) if File.directory?(scansion_local)
+# Charge la source locale de scansion (souvent en avance sur la version publiée sur rubygems) si elle
+# est présente (dépôt voisin gems/scansion), sinon le gem installé. SCANSION=publiee force le gem
+# installé, celui qu'aura qui installe claudel (rake avant_publication, étape « specs sous la
+# scansion publiée »).
+SCANSION_LOCALE = File.expand_path('../../scansion/lib', __dir__)
+SCANSION_DU_DEPOT = ENV['SCANSION'] != 'publiee' && File.directory?(SCANSION_LOCALE)
+$LOAD_PATH.unshift(SCANSION_LOCALE) if SCANSION_DU_DEPOT
 $LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
 
 require 'claudel'

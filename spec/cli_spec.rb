@@ -317,3 +317,79 @@ RSpec.describe 'CLI' do
     end
   end
 end
+
+RSpec.describe 'CLI : cas limites' do
+  around do |example|
+    Dir.mktmpdir do |dir|
+      @dir = dir
+      example.run
+    end
+  end
+
+  def fichier(nom, texte)
+    File.join(@dir, nom).tap { |chemin| File.write(chemin, texte) }
+  end
+
+  it 'un poème sans son n’a pas de score, calibré ou non, et ne compte pas dans --moyenne' do
+    vide = fichier('vide.txt', "***\n—\n")
+    poeme = fichier('p.txt', "la substance de mort\n")
+    expect { expect(Claudel.lancer([vide])).to eq(0) }.to output(/score de densité phonétique : aucun/).to_stdout
+    expect { expect(Claudel.lancer(['--diction', '--calibration', 'reference', vide])).to eq(0) }
+      .to output(/score de densité phonétique : aucun.*rimes/m).to_stdout
+    expect { Claudel.lancer(['--moyenne', vide, poeme]) }.to output(/== moyenne : 1 fichiers/).to_stdout
+  end
+
+  it '--moyenne : la médiane d’un nombre pair de scores est la moyenne des deux du milieu' do
+    a = fichier('a.txt', "la substance de mort\n")
+    b = fichier('b.txt', "Pour qui sont ces serpents qui sifflent sur vos têtes ?\n")
+    expect { Claudel.lancer(['--moyenne', a, b]) }.to output(/score ([\d.]+) \(médiane \1,/).to_stdout
+  end
+
+  it '--liste ignore les espaces en fin de ligne' do
+    poeme = fichier('p.txt', "la substance de mort\n")
+    liste = fichier('liste.txt', "#{poeme}  \r\n\n")
+    expect { expect(Claudel.lancer(['--liste', liste])).to eq(0) }.to output(/score de densité/).to_stdout
+  end
+
+  it '--regler lit aussi « .5 » et « 1e-3 »' do
+    opts = Claudel::CLI.analyser_arguments(%w[--regler proximite_lambda=.5 --regler saturation=1e-3 f.txt])
+    expect(opts[:config]).to eq(proximite_lambda: 0.5, saturation: 0.001)
+  end
+
+  it '--jobs sans --calibrer avertit ; --analyses sert aussi aux rapports' do
+    poeme = fichier('p.txt', "la substance de mort\n")
+    analyses = File.join(@dir, 'analyses')
+    sorties = Array.new(2) do
+      sortie = nil
+      expect { sortie = capture_stdout { Claudel.lancer(['--jobs', '2', '--analyses', analyses, poeme]) } }
+        .to output(/--jobs ne sert qu’à --calibrer/).to_stderr
+      sortie
+    end
+    expect(sorties.uniq.size).to eq(1)
+    expect(Dir[File.join(analyses, '*.marshal')].size).to eq(1)
+  end
+
+  it '--calibrer sans aucun poème qui ait des sons n’écrit rien et le dit' do
+    vide = fichier('vide.txt', "***\n")
+    cal = File.join(@dir, 'cal.json')
+    expect { expect(Claudel.lancer(['--calibrer', cal, '--jobs', '1', vide])).to eq(1) }
+      .to output(/aucun poème n'a pu être scoré/).to_stderr
+    expect(File.exist?(cal)).to be(false)
+  end
+
+  it '--calibration refuse un fichier mal formé sans planter (exit 1, message)' do
+    poeme = fichier('p.txt', "la substance de mort\n")
+    cal = fichier('cal.json', '[1, 2]')
+    expect { expect(Claudel.lancer(['--calibration', cal, poeme])).to eq(1) }
+      .to output(/calibration invalide.*un objet JSON/).to_stderr
+  end
+
+  def capture_stdout
+    ancienne = $stdout
+    $stdout = StringIO.new
+    yield
+    $stdout.string
+  ensure
+    $stdout = ancienne
+  end
+end

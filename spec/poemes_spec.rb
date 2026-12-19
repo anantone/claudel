@@ -87,7 +87,7 @@ RSpec.describe 'poèmes entiers' do
         expect(rapport).to include("(#{vers[nom].size} vers, #{scores[nom].total_phones} phones)")
         expect(rapport).to match(/score de densité phonétique : #{format('%.5f', scores[nom].score)}/)
         scores[nom].criteres.each_key { |cle| expect(rapport).to match(/^  #{cle}\s+poids/) }
-        code, detail = sortie_de('--repetitions', '--calibration', 'reference', chemin)
+        code, detail = sortie_de('--diction', '--repetitions', '--calibration', 'reference', chemin)
         expect(code).to eq(0)
         expect(detail).to match(/calibré, en écarts-types.*rimes et rimes internes.*apport par vers/m)
       end

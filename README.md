@@ -20,7 +20,7 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.3 (essayé sous 3.3, 3.4 et 4.0)
-- le gem **scansion** (`~> 4.10`), qui phonétise par espeak-ng (gem
+- le gem **scansion** (`~> 4.11`), qui phonétise par espeak-ng (gem
   `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
   être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
   `brew install espeak-ng`)
@@ -59,9 +59,11 @@ choix** (0 = poème moyen du corpus). Détails :
    ruby script/split_corpus.rb --blocs 20 --sans-titre -o /tmp/unites pieces/*.txt
    claudel --calibrer ma_cal.json /tmp/unites/*.txt
    ```
-2. **Scorer avec cette calibration** — mêmes réglages (`--regler`, `--mode`)
-   qu'au calibrage, sinon le CLI avertit ; les poids (`--poids`) sont
-   libres :
+2. **Scorer avec cette calibration** — avec les mêmes options qu'au
+   calibrage. Le CLI avertit si les réglages (`--regler`) ou les accents
+   de diction (`--diction`) diffèrent ; il ne vérifie pas `--mode`,
+   `--registre` ni `--nombres` : gardez-les aussi. Les poids (`--poids`)
+   sont libres :
    ```sh
    claudel --calibration ma_cal.json poeme.txt
    ```
@@ -87,12 +89,16 @@ result = Claudel.score(lines, mode: :contemporain)
 # nombres: :tous lit tous les nombres écrits en chiffres (poème tapé par son
 # auteur) ; par défaut, la lecture prudente de scansion (textes récoltés)
 
-result.score         # => 0.05344  score global de densité phonétique
+result.score         # => 0.05235  score global de densité phonétique
 result.total_phones  # => 339      longueur du poème en phones (normalisation)
-result.vers        # => 17
-result.criteres      # => { rimes: { brut: 18.189, densite: 0.05365, poids: 1.0 }, ... }
-result.par_vers      # => [{ criteres: { rimes: 1.0, echos: 0.62, ... }, valeur: 0.0031 }, ...]
+result.vers          # => 17
+result.criteres      # => { rimes: { brut: 15.763, densite: 0.04650, poids: 0.5 }, ... }
+result.par_vers      # => [{ criteres: { rimes: 0.70, echos: 0.01, ... }, valeur: 0.0004 }, ...]
 ```
+
+Un poème sans aucun son (vide, ou fait de ponctuation : « *** ») n'a pas de
+score : `result.score` vaut `nil`, calibré ou non, comme les z et les
+centiles ; ses densités valent 0.
 
 `result.par_vers` dit ce que chaque vers apporte : chaque paire d'un écho ou
 d'une rime compte pour moitié à chacun de ses deux vers ; une insistance, ou
@@ -129,6 +135,7 @@ réglages et de leur rôle :
 | `valeur_rime_pauvre` | 1.0 | rime pauvre (voyelle seule : « aimé »/« pensé », « ami »/« fini »), en fin de vers seulement, pas sur un e caduc ; `nil` ou 0 : ignorée |
 | `plateau_rime`, `lambda_rime` | 3, 4.0 | rimes : poids plein jusqu'à 3 vers d'écart (abba, règle classique), puis `e^(−(Δv−3)/(λ·phones/2))` — une rime épaisse porte plus loin ; `lambda_rime: nil` = pas de décroissance |
 | `bonus_vers`, `bonus_recurrence`, `pas_min` | 1.0, 1.0, 6 | poids du score de vers et de la récurrence de signature (motifs rythmiques) ; un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que des vers d'un mot ne fassent pas un rythme (`nil` ou 0 : en entier) |
+| `poids_diction` | 0.3 | avec les accents de diction (`--diction`, `Scansion.avec_diction`) : part du rythme comptée sur les mesures fines, que coupent aussi les ˌ (le reste sur les mesures des groupes) ; un écho qu'un ˌ crée avec la mesure d'un autre groupe compte en entier. Provisoire. Sans accents de diction, sans effet |
 
 Chaque critère accepte aussi ses propres réglages (voir `DEFAUTS` dans
 `lib/claudel/criteres/*.rb`) :
@@ -158,7 +165,7 @@ positif ou nul ; `calibration` est une `Claudel::Calibration`.
 Les densités brutes des critères n'ont pas la même échelle ni la même
 dispersion : sur le corpus contemporain de référence, les rimes tournent
 autour de 0.037 (écart-type 0.021), les échos de 0.015 (0.009), les insistances de
-0.104 (0.100) et le rythme de 0.064 (0.025). Sans calibration, un poids de 1.0
+0.096 (0.097) et le rythme de 0.087 (0.027). Sans calibration, un poids de 1.0
 ne veut donc pas dire la même chose d'un critère à l'autre.
 
 Une **calibration** retient, par critère, la moyenne et l'écart-type de la
@@ -257,10 +264,14 @@ claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
 ligne : pour un corpus trop grand pour une ligne de commande.
 `--calibrer` répartit les poèmes sur tous les cœurs (`--jobs N` pour en
 choisir le nombre, `--jobs 1` en série) ; le résultat est le même qu'en série.
+Les rapports, eux, se font en série (`--jobs` sans `--calibrer` est signalé).
 `--analyses DOSSIER` garde les analyses de scansion dans ce dossier et les y
-relit : utile pour enchaîner `script/normes_sons.rb --analyses DOSSIER` et
-plusieurs `--calibrer` sur les mêmes poèmes. La clé est le texte et la version
-de scansion, pas son code : videz le dossier après un changement de scansion.
+relit, pour les rapports comme pour `--calibrer` : utile pour enchaîner
+`script/normes_sons.rb --analyses DOSSIER` et plusieurs calculs sur les mêmes
+poèmes. La clé est le texte et la version de scansion, pas son code : videz le
+dossier après un changement de scansion. Les analyses y sont gardées par
+`Marshal`, qui peut exécuter du code en relisant : ne donnez à `--analyses`
+qu'un dossier à vous.
 
 `--registre parle` lit un poème contemporain au ton de la conversation : les e
 caducs y tombent davantage (règle 1.2 c de scansion ; `soutenu` par défaut).
@@ -283,10 +294,12 @@ quel paramètre imbriqué — voir le tableau des réglages ci-dessus ;
 inconnu ou d'un autre genre que celui attendu est une erreur d'usage (code de
 sortie 1), avant la lecture du premier fichier. `--moyenne`
 affiche la moyenne des scores sur tous les fichiers donnés (comparaison de
-corpus) :
+corpus), sans les poèmes sans son, qui n'ont pas de score (« aucun » dans
+leur rapport).
 
 Un fichier illisible ou introuvable est signalé sur stderr sans interrompre
-les fichiers suivants ; le code de sortie est alors 1.
+les fichiers suivants ; le code de sortie est alors 1. Un fichier de
+calibration mal formé est refusé avant le premier poème, avec la raison.
 
 `--repetitions` ajoute le détail de chaque répétition identifiée : pour une
 insistance, le son, ses occurrences sur l'étendue (en syllabes), le vers
@@ -298,10 +311,10 @@ Exemple (`claudel --mode contemporain dioptre4.txt`) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.05174
+score de densité phonétique : 0.05235
   rimes                    poids  0.5  brut    15.763  densité 0.04650
   echos                    poids  1.0  brut    10.913  densité 0.03219
-  insistances              poids  0.5  brut    17.648  densité 0.05206
+  insistances              poids  0.5  brut    18.883  densité 0.05570
   motifs_rythmiques        poids  1.0  brut    25.000  densité 0.07375
 ```
 
@@ -314,24 +327,30 @@ $ claudel --moyenne mes_poemes/*.txt
 ```
 $ claudel --repetitions --mode contemporain dioptre4.txt
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.05344
+score de densité phonétique : 0.05235
   ...
--- rimes et rimes internes : 9 formes, brut 18.189 --
+-- rimes et rimes internes : 9 formes, brut 15.763 --
   [rime ɛʁ] valeur 2, 5 occ., total 6.958
-    v3 groupe -> v4 fin_de_vers : poids min 0.7, Δv=1 prox=1.000, contrib=1.400
-    v4 fin_de_vers -> v5 fin_de_vers : poids min 1.0, Δv=1 prox=1.000, contrib=2.000
+    v3 groupe -> v4 fin_de_vers : poids min 0.7, Δv=1 prox=1.000 mot×1.0, contrib=1.400
+    v4 fin_de_vers -> v5 fin_de_vers : poids min 1.0, Δv=1 prox=1.000 mot×1.0, contrib=2.000
     ...
--- échos : 15 unités, brut 11.490 (top 15) --
+-- échos : 15 unités, brut 10.913 (top 15) --
   [inversee lɛst↔stɛl] valeur 4, 3 occ., total 2.396
     v1@29 "lestes" -> v7@161 "stèle" : valeur 4 d=132 prox=0.036 mot×1.0 contrib=0.145
     v7@161 "stèle" -> v8@180 "célestes" : valeur 4 d=19 prox=0.563 mot×1.0 contrib=2.251
-  [syllabe ɛʁ] valeur 2, 7 occ., total 2.147
     ...
--- insistances (assonances, allitérations) : 9 unités, brut 17.648 (top 9) --
-  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.39, poids 1.06, total 5.503 : suivie virevoltantes virevoltantes
-  [insistance consonne l] ×8 sur 17 syll. (v2), surprise 3.10, poids 1.20, total 2.092 : les alouettes lestes mélangent l’œil l’ombre le soleil
+-- insistances (assonances, allitérations) : 10 unités, brut 18.883 (top 10) --
+  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.40, poids 1.06, total 5.348 : suivie virevoltantes virevoltantes
+  [insistance voyelle ɔ̃] ×3 sur 12 syll. (v16), surprise 1.89, poids 1.22, total 3.147 : d’ombres ton nom
   ...
--- signatures rythmiques : [4, 3, 2] [4, 2, 3] ...
+-- motifs rythmiques : brut 25.000 ; signatures : [3, 4, 2] [4, 2, 4] [3, 4] ... --
+  [vers régulier 2+2+2] v8, régularité 4, total 4.000
+  [vers régulier 2+2+2+3] v13, régularité 4, total 4.000
+  ...
+-- apport par vers (densité) --
+  v0    +0.0004  rim 0.70 éch 0.01 ins 0.00 ryt 0.00  étrangères à ton nom, miroir
+  v1    +0.0020  rim 0.00 éch 0.41 ins 1.15 ryt 1.00  les alouettes lestes qui mélangent
+  ...
 ```
 
 ## Les critères (état actuel)
@@ -438,7 +457,7 @@ lib/claudel/criteres/rimes.rb               rimes et rimes internes
 lib/claudel/criteres/echos.rb               échos de syllabes et inversions
 lib/claudel/criteres/insistances.rb         assonances et allitérations
 lib/claudel/criteres/motifs_rythmiques.rb motifs rythmiques
-lib/claudel/calibration.rb                  Claudel::Calibration — densités centrées-réduites
+lib/claudel/calibration.rb, forme_calibration.rb  Claudel::Calibration — densités centrées-réduites ; forme d’un fichier lu
 lib/claudel/score.rb, par_vers.rb           Claudel.score -> ResultatScore (apport de chaque vers compris)
 lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel), mis en œuvre par Claudel::CLI
 data/*.json                                 calibrations d'exemple (provenance : data/README.md)

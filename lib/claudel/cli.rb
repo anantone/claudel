@@ -70,7 +70,8 @@ module Claudel
         opts = { mode: :auto, registre: :soutenu, verbose: false, version: false, help: false, moyenne: false,
                  config: {} }
         opts[:files] = analyseur_options(opts).parse(argv)
-        opts[:files] += opts.delete(:listes).to_a.flat_map { |l| lire_lignes(l).reject(&:empty?) }
+        # strip : une espace en fin de ligne rendait le fichier « introuvable »
+        opts[:files] += opts.delete(:listes).to_a.flat_map { |l| lire_lignes(l).map(&:strip).reject(&:empty?) }
         Reglages.verifier(opts[:config])
         opts
       rescue OptionParser::ParseError, SystemCallError, ReglageInvalide => e
@@ -91,8 +92,10 @@ module Claudel
 
       # @return [Integer] code de sortie (1 si un fichier a échoué)
       def rapport_tous(opts)
+        warn 'claudel: --jobs ne sert qu’à --calibrer : les rapports se font en série' if opts[:jobs]
         results = opts[:files].filter_map { |f| rapport_fichier(f, opts) }
-        afficher_moyenne(results) if opts[:moyenne] && results.any?
+        scores = results.filter_map(&:score) # un poème sans son n'a pas de score
+        afficher_moyenne(scores) if opts[:moyenne] && scores.any?
         results.size == opts[:files].size ? 0 : 1
       end
 
@@ -102,15 +105,23 @@ module Claudel
       # @return [Integer] code de sortie
       # Un poème hors de portée (HorsDePortee) est écarté, pas un échec.
       def calibrer(opts)
-        tous = scorer_corpus(opts)
-        ecartes = tous.count(:hors_de_portee)
+        tous = scorer_corpus(opts) # sans les poèmes en échec
         results = tous - [:hors_de_portee]
-        return 1 if results.empty?
+        sortie = opts[:calibrer]
+        return rien_a_calibrer(sortie) if results.none? { |r| r.total_phones.positive? }
 
-        calibration = Calibration.ajuster(results, config: opts[:config])
-        calibration.sauvegarder(opts[:calibrer])
-        afficher_calibration(calibration, opts[:calibrer])
-        results.size + ecartes == opts[:files].size ? 0 : 1
+        Calibration.ajuster(results, config: opts[:config]).tap do |calibration|
+          calibration.sauvegarder(sortie)
+          afficher_calibration(calibration, sortie)
+        end
+        tous.size == opts[:files].size ? 0 : 1
+      end
+
+      # Aucun poème scoré, ou aucun qui ait des sons : rien à calibrer.
+      # @return [Integer] code de sortie
+      def rien_a_calibrer(path)
+        warn "claudel: aucun poème n'a pu être scoré : #{path} n'est pas écrite"
+        1
       end
 
       def afficher_calibration(calibration, path)
@@ -142,12 +153,19 @@ module Claudel
       end
 
       # Moyenne des scores sur plusieurs fichiers (comparaison de corpus).
-      def afficher_moyenne(results)
-        scores = results.map(&:score)
+      # @param scores [Array<Float>] au moins un
+      def afficher_moyenne(scores)
         puts format('== moyenne : %<n>d fichiers, score %<moyenne>.5f ' \
                     '(médiane %<med>.5f, min %<min>.5f, max %<max>.5f)',
-                    n: results.size, moyenne: scores.sum / results.size, med: scores.sort[scores.size / 2],
+                    n: scores.size, moyenne: scores.sum / scores.size, med: mediane(scores),
                     min: scores.min, max: scores.max)
+      end
+
+      # Médiane ; d'un nombre pair de valeurs, la moyenne des deux du milieu.
+      def mediane(valeurs)
+        tries = valeurs.sort
+        milieu = tries.size / 2
+        tries.size.odd? ? tries[milieu] : (tries[milieu - 1] + tries[milieu]) / 2.0
       end
 
       def sortie_version
@@ -220,12 +238,13 @@ module Claudel
         opts[:config] = Criteres.fusionner_reglages(opts[:config], parsed)
       end
 
-      # « 2 » -> 2, « 0.5 » -> 0.5, « true » -> true, « nil » -> nil (désactive
-      # un réglage qui le permet, ex. lambda_rime), sinon String.
+      # « 2 » -> 2, « 0.5 », « .5 », « 1e-3 » -> Float, « true » -> true,
+      # « nil » -> nil (désactive un réglage qui le permet, ex. lambda_rime),
+      # sinon String.
       def analyser_valeur(val)
         case val
         when /\A-?\d+\z/ then val.to_i
-        when /\A-?\d+\.\d+\z/ then val.to_f
+        when /\A-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\z/i then val.to_f
         when 'true' then true
         when 'false' then false
         when 'nil' then nil
@@ -237,8 +256,7 @@ module Claudel
       # sur stderr sans interrompre les fichiers suivants.
       # @return [ResultatScore, false] le résultat, ou false en cas d'échec
       def rapport_fichier(path, opts)
-        rapport(path, opts[:mode], verbose: opts[:verbose], config: opts[:config], registre: opts[:registre],
-                                   nombres: opts[:nombres])
+        rapport(path, opts)
       rescue StandardError => e
         warn "claudel: #{path} : #{e.message}"
         false
@@ -309,22 +327,20 @@ module Claudel
         File.readlines(path, chomp: true, encoding: Encoding::UTF_8)
       end
 
-      # Rapport de densité phonétique d'un fichier de poème.
+      # Rapport de densité phonétique d'un fichier de poème : analyses lues
+      # dans le cache --analyses s'il y en a un (voir .poeme), détail des
+      # répétitions avec --repetitions.
       # @param path [String]
-      # @param mode [Symbol]
-      # @param verbose [Boolean] détail des répétitions (--repetitions)
-      # @param config [Hash] réglages (--poids / --regler)
-      # @param lecture [Hash] registre: (:soutenu ou :parle, --registre) et
-      #   nombres: (:prudente ou :tous, --nombres), passés à Claudel.analyser
+      # @param opts [Hash] options de la ligne de commande
       # @return [ResultatScore]
       # @raise [HorsDePortee] avant toute scansion (voir lire_poeme)
-      def rapport(path, mode, verbose: false, config: {}, **lecture)
-        poem = Claudel.analyser(lire_poeme(path), mode: mode, **lecture)
-        result = Claudel.score(poem, config: config)
+      def rapport(path, opts)
+        poem = poeme(path, opts)
+        result = Claudel.score(poem, config: opts[:config])
         puts entete(path, result)
         puts ligne_score(result)
         result.criteres.each { |name, detail| puts ligne_critere(name, detail) }
-        afficher_repetitions(result, poem) if verbose
+        afficher_repetitions(result, poem) if opts[:verbose]
         result
       end
 
@@ -334,6 +350,7 @@ module Claudel
       end
 
       def ligne_score(result)
+        return 'score de densité phonétique : aucun (poème sans son)' if result.score.nil?
         return format('score de densité phonétique : %<score>.5f', score: result.score) unless result.calibre
 
         line = format('score de densité phonétique (calibré, en écarts-types) : %<score>+.3f', score: result.score)

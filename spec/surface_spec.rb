@@ -30,6 +30,9 @@ surface = {
     api: %i[ajuster charger reference],
     internes: %i[rang_centile reglages_de]
   },
+  Claudel::FormeCalibration => {
+    internes: %i[verifier]
+  },
   Claudel::Criteres => {
     api: %i[[] enregistrer fusionner_reglages tous],
     internes: %i[cle_actuelle renommer_cles]

@@ -5,9 +5,10 @@ require 'json'
 #
 # calibration.rb — standardisation des densités sur un corpus (notes §5).
 #
-# Les densités brutes des critères n'ont pas la même échelle (sur les
-# échantillons : générale ≈ 0.22, positionnelle ≈ 0.03, rythme ≈ 0.06) :
-# à poids égaux, la répétition générale pèse ~70 % du score. Une calibration
+# Les densités brutes des critères n'ont ni la même échelle ni la même
+# dispersion (corpus contemporain de référence : échos ≈ 0.015, rimes ≈
+# 0.037, rythme ≈ 0.087, insistances ≈ 0.096, d'écart-type aussi grand que
+# leur moyenne) : à poids égaux, les plus grandes l'emporteraient. Une calibration
 # retient, par critère, la moyenne et l'écart-type de la densité sur un
 # corpus ; chaque densité est alors centrée-réduite avant pondération
 #     z = (densité − moyenne) / écart-type
@@ -37,7 +38,7 @@ module Claudel
   # - +centiles_score+ : centiles du score calibré des poèmes du corpus, chacun
   #                aux poids par défaut de son régime (nil si absents)
   Calibration = Struct.new(:stats, :n, :reglages, :centiles_score, keyword_init: true) do
-    # Une calibration d'avant 0.10 nomme encore patterns_rythmiques le
+    # Une calibration d'avant 0.9.2 nomme encore patterns_rythmiques le
     # critère motifs_rythmiques (Criteres::ANCIENNES_CLES).
     def initialize(**)
       super
@@ -124,13 +125,18 @@ module Claudel
         haut + ((value - cents[haut]) / (cents[bas] - cents[haut]))
       end
 
-      # @param path [String] fichier JSON écrit par #save
+      # @param path [String] fichier JSON écrit par #sauvegarder
       # @return [Calibration]
+      # @raise [ArgumentError] fichier qui n'est pas une calibration : JSON mal
+      #   formé, clé manquante, statistique d'un autre genre (voir FormeCalibration)
       def charger(path)
         data = JSON.parse(File.read(path, encoding: Encoding::UTF_8), symbolize_names: true)
+        raise ArgumentError, 'un objet JSON { "stats", "n", … } est attendu' unless data.is_a?(Hash)
+
+        FormeCalibration.verifier(data)
         new(stats: data.fetch(:stats), n: data.fetch(:n), reglages: data.fetch(:reglages, {}),
             centiles_score: data[:centiles_score])
-      rescue KeyError, JSON::ParserError => e
+      rescue KeyError, JSON::ParserError, ArgumentError => e
         raise ArgumentError, "calibration invalide (#{path}) : #{e.message}"
       end
 
