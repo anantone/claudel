@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'json'
+require_relative 'ajustement_longueur'
 
 #
 # calibration.rb — standardisation des densités sur un corpus (notes §5).
@@ -24,6 +25,25 @@ require 'json'
 # ne servent qu'à l'affichage : le score combine toujours des z. Une
 # calibration sans centiles (antérieure à claudel 0.6) reste valable.
 #
+# RYTHME ET LONGUEUR DES VERS. La densité des motifs rythmiques suit la
+# longueur des vers : un vers n'est comparé qu'à lui-même (mesures égales en
+# son sein), et un vers long a plus de mesures qui peuvent se répondre. Sur
+# des échantillons des trois corpus (2026-12-19), poèmes de vers médians de
+# moins de 6 syllabes : z de rythme −2,5 (classique), −1,3 (moderne), −1,1
+# (contemporain) ; de 15 et plus : +1,3. Pour les critères de
+# AJUSTES_LONGUEUR, la calibration retient donc aussi la pente de la densité
+# sur le logarithme de la longueur médiane des vers (+ajustement_longueur+ :
+# { pente:, log_moyen: }, moindres carrés sur le corpus), et centre-réduit
+# la densité AJUSTÉE
+#     densité − pente · (ln longueur − log_moyen)
+# moyenne, écart-type et centiles compris : le z compare le poème à ce
+# qu'on attend d'un poème du corpus à vers de même longueur. Il reste au
+# plus 0,6 σ entre classes de longueur sur les échantillons. Les rimes
+# suivent aussi la longueur, en sens inverse, mais c'est une densité réelle
+# (une rime revient plus souvent) : elles ne sont pas ajustées. Une
+# calibration sans +ajustement_longueur+ (d'avant claudel 0.11) se lit
+# comme avant.
+#
 # Les densités dépendent des réglages des critères (proximite_lambda, etc.) :
 # la calibration enregistre ceux utilisés (+reglages+) pour pouvoir signaler
 # une calibration appliquée avec d'autres réglages.
@@ -31,8 +51,9 @@ require 'json'
 
 module Claudel
   # Statistiques de calibration (voir en-tête).
-  # - +stats+    : { critère => { moyenne:, ecart_type:, centiles: } }
-  #                (+centiles+ absent des calibrations d'avant claudel 0.6)
+  # - +stats+    : { critère => { moyenne:, ecart_type:, centiles:, ajustement_longueur: } }
+  #                (+centiles+ absent des calibrations d'avant claudel 0.6 ;
+  #                +ajustement_longueur+ : critères de AJUSTES_LONGUEUR, voir l'en-tête)
   # - +n+        : nombre de poèmes du corpus
   # - +reglages+ : réglages des critères au moment de la calibration
   # - +centiles_score+ : centiles du score calibré des poèmes du corpus, chacun
@@ -51,6 +72,10 @@ module Claudel
     # poids_diction ne change rien sans accents de diction (scansion, règle
     # 3.6, à l'essai) : il n'entre dans +reglages+ qu'avec eux (reglages_de).
     CLES_NEUTRES = %i[poids_criteres calibration poids_diction].freeze
+
+    # Critères rapportés à la longueur médiane des vers (voir l'en-tête et
+    # AjustementLongueur).
+    AJUSTES_LONGUEUR = %i[motifs_rythmiques].freeze
 
     # Calibration de référence livrée avec le gem : vers libre d'auteurs nés
     # depuis 1920 (diverses revues en ligne de 2012 à 2026, recueils). Les z se lisent par
@@ -81,12 +106,28 @@ module Claudel
         cal
       end
 
-      # @return [Hash{Symbol => Hash}] { critère => { moyenne:, ecart_type:, centiles: } }
+      # @return [Hash{Symbol => Hash}] { critère => { moyenne:, ecart_type:, centiles: } }, plus
+      #   +ajustement_longueur+ pour les critères de AJUSTES_LONGUEUR (voir l'en-tête)
       def stats_densite(results)
+        longueurs = results.map(&:longueur_vers)
         results.first.criteres.keys.to_h do |key|
-          values = results.map { |r| r.criteres[key][:densite] }
-          [key, { moyenne: moyenne(values), ecart_type: ecart_type(values), centiles: centiles(values) }]
+          [key, stats_critere(key, results.map { |r| r.criteres[key][:densite] }, longueurs)]
         end
+      end
+
+      # Statistiques d'un critère, sur ses densités ajustées à la longueur des
+      # vers s'il est de AJUSTES_LONGUEUR et que le corpus s'y prête.
+      def stats_critere(key, values, longueurs)
+        ajustement = AJUSTES_LONGUEUR.include?(key) && AjustementLongueur.ajuster(longueurs, values)
+        return stats_valeurs(values) unless ajustement
+
+        ajustement = ajustement.transform_values { |v| arrondi(v) }
+        ajustees = longueurs.zip(values).map { |lg, v| AjustementLongueur.densite(v, ajustement, lg) }
+        stats_valeurs(ajustees).merge(ajustement_longueur: ajustement)
+      end
+
+      def stats_valeurs(values)
+        { moyenne: moyenne(values), ecart_type: ecart_type(values), centiles: centiles(values) }
       end
 
       # Centiles 0 à 100 de +values+ (interpolation linéaire entre les rangs),
@@ -169,23 +210,32 @@ module Claudel
     end
 
     # Densité centrée-réduite ; 0.0 si le critère est constant sur le corpus.
+    # Ajustée à la longueur des vers si la calibration le fait pour ce critère.
     # @param key [Symbol] critère
     # @param density [Float]
+    # @param longueur [Float, nil] longueur médiane des vers du poème
+    #   (ResultatScore#longueur_vers) ; nil : densité non ajustée
     # @return [Float]
     # @raise [ArgumentError] si le critère est absent de la calibration
-    def centrer_reduire(key, density)
+    def centrer_reduire(key, density, longueur = nil)
       stat = stats[key] or raise ArgumentError, "calibration : critère #{key} absent"
-      stat[:ecart_type].positive? ? (density - stat[:moyenne]) / stat[:ecart_type] : 0.0
+      return 0.0 unless stat[:ecart_type].positive?
+
+      (AjustementLongueur.densite(density, stat[:ajustement_longueur], longueur) - stat[:moyenne]) / stat[:ecart_type]
     end
 
     # Écart-type de la densité d'un critère sur le corpus (0.0 si absent).
     def ecart_type(key) = stats.dig(key, :ecart_type).to_f
 
     # Rang centile d'une densité dans le corpus (0 à 100) ; nil sans centiles.
+    # Densité ajustée à la longueur des vers comme dans #centrer_reduire.
     # @return [Float, nil]
-    def centile(key, density)
+    def centile(key, density, longueur = nil)
       cents = stats.dig(key, :centiles)
-      cents && Calibration.rang_centile(cents, density)
+      return nil unless cents
+
+      Calibration.rang_centile(cents,
+                               AjustementLongueur.densite(density, stats.dig(key, :ajustement_longueur), longueur))
     end
 
     # Rang centile d'un score calibré aux poids par défaut ; nil sans centiles.
@@ -202,7 +252,7 @@ module Claudel
       total = result.criteres.values.sum { |d| d[:poids] }
       return 0.0 unless total.positive?
 
-      result.criteres.sum { |key, d| d[:poids] * centrer_reduire(key, d[:densite]) } / total
+      result.criteres.sum { |key, d| d[:poids] * centrer_reduire(key, d[:densite], result.longueur_vers) } / total
     end
 
     # @return [Boolean] +config+ a les mêmes réglages de critères que la calibration
@@ -216,6 +266,7 @@ module Claudel
     end
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-    private_class_method :stats_densite, :centiles, :quantile, :arrondi, :moyenne, :ecart_type
+    private_class_method :stats_densite, :stats_critere, :stats_valeurs, :centiles, :quantile, :arrondi, :moyenne,
+                         :ecart_type
   end
 end

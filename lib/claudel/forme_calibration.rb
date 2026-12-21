@@ -9,7 +9,8 @@ module Claudel
   # Attendu : +n+ entier positif ; +stats+ non vide, chaque critère avec une
   # +moyenne+ finie, un +ecart_type+ fini, positif ou nul, et s'il y en a, 101
   # +centiles+ croissants ; +centiles_score+ absent, ou 101 nombres
-  # croissants ; +reglages+ absent ou un objet. Un critère que la calibration
+  # croissants ; +reglages+ absent ou un objet ; +ajustement_longueur+ d’un
+  # critère absent, ou { pente, log_moyen } finis. Un critère que la calibration
   # ignore n'est pas une faute ici : Calibration#centrer_reduire le dit au
   # score (un critère ajouté peut venir avec sa propre calibration).
   # @private
@@ -47,7 +48,21 @@ module Claudel
         raise ArgumentError, "stats.#{cle}.ecart_type : un nombre positif ou nul est attendu"
       end
 
+      verifier_facultatifs(cle, stat)
+    end
+
+    # Centiles et ajustement à la longueur des vers (Calibration::AJUSTES_LONGUEUR).
+    def verifier_facultatifs(cle, stat)
       verifier_centiles("stats.#{cle}.centiles", stat[:centiles]) unless stat[:centiles].nil?
+      verifier_ajustement("stats.#{cle}.ajustement_longueur", stat[:ajustement_longueur])
+    end
+
+    # Facultatif : { pente, log_moyen } finis.
+    def verifier_ajustement(nom, ajustement)
+      return if ajustement.nil?
+      return if ajustement.is_a?(Hash) && fini?(ajustement[:pente]) && fini?(ajustement[:log_moyen])
+
+      raise ArgumentError, "#{nom} : un objet { pente, log_moyen } de nombres est attendu"
     end
 
     def verifier_centiles(nom, valeurs)
@@ -59,6 +74,7 @@ module Claudel
     def fini?(valeur) = valeur.is_a?(Numeric) && valeur.real? && valeur.finite?
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-    private_class_method :verifier_n, :verifier_stats, :verifier_stat, :verifier_centiles, :fini?
+    private_class_method :verifier_n, :verifier_stats, :verifier_stat, :verifier_facultatifs, :verifier_centiles,
+                         :verifier_ajustement, :fini?
   end
 end

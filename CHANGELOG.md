@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.0.0
+
+- **Le rythme rapporté à la longueur des vers.** La densité des motifs rythmiques suit la longueur des vers : un vers n'est comparé qu'à lui-même, et un vers long a plus de mesures qui peuvent se répondre. Sur des échantillons des trois corpus (2026-12-19), poèmes en vers médians de moins de 6 syllabes : z de rythme −2,5 (classique), −1,3 (moderne), −1,1 (contemporain) ; octosyllabes classiques −0,6, alexandrins +0,4 ; vers libre de 15 syllabes et plus +1,3. Une calibration retient désormais, pour le rythme, la pente de la densité sur le logarithme de la longueur médiane des vers (`stats.motifs_rythmiques.ajustement_longueur` : `pente`, `log_moyen`), et ses moyenne, écart-type et centiles sont ceux de la densité ajustée ; il reste au plus 0,6 écart-type entre classes de longueur sur les échantillons. Il faut 30 poèmes au moins, de longueurs assez différentes (`Claudel::AjustementLongueur`). Une calibration sans ajustement (toutes celles d'avant, livrées comprises jusqu'à leur régénération) se lit comme avant. Les rimes, qui suivent la longueur en sens inverse, ne sont pas ajustées : leur densité est réelle.
+- `ResultatScore#longueur_vers` : longueur médiane des vers non vides, en syllabes (nil sans vers). `Calibration#centrer_reduire` et `#centile` prennent cette longueur en troisième argument, facultatif.
+- `Claudel::FormeCalibration` vérifie `ajustement_longueur` s'il y en a un.
+
 ## 0.10.0 (2026-12-19)
 
 

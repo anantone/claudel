@@ -84,6 +84,61 @@ RSpec.describe Claudel::Calibration do
     expect { cal.centrer_reduire(:zzz, 0.1) }.to raise_error(ArgumentError, /zzz absent/)
   end
 
+  describe 'rythme rapporté à la longueur des vers' do
+    # Résultats factices : densité de rythme = 0.02 + 0.04·ln(longueur) ± 0.005.
+    def resultat(longueur, rythme)
+      criteres = Claudel::Criteres.tous.to_h do |c|
+        [c.cle, { densite: c.cle == :motifs_rythmiques ? rythme : 0.05, poids: 1.0, poids_defaut: true }]
+      end
+      Claudel::ResultatScore.new(total_phones: 100, criteres: criteres, longueur_vers: longueur)
+    end
+
+    let(:longueurs) { [4, 6, 8, 10, 12, 14] * 6 }
+    let(:factices) do
+      longueurs.each_with_index.map do |l, i|
+        resultat(l.to_f, 0.02 + (0.04 * Math.log(l)) + ((i / 6).even? ? 0.005 : -0.005))
+      end
+    end
+    let(:ajustee) { described_class.ajuster(factices) }
+
+    it 'retient la pente sur ln(longueur) et centre-réduit la densité ajustée' do
+      ajustement = ajustee.stats[:motifs_rythmiques][:ajustement_longueur]
+      expect(ajustement[:pente]).to be_within(1e-3).of(0.04)
+      expect(ajustement[:log_moyen]).to be_within(1e-4).of(longueurs.sum { |l| Math.log(l) } / longueurs.size)
+      expect(ajustee.stats[:motifs_rythmiques][:ecart_type]).to be_within(2e-4).of(0.005)
+      expect(ajustee.stats[:rimes]).not_to have_key(:ajustement_longueur)
+      # vers courts et longs, chacun à la densité attendue pour sa longueur : z ≈ 0
+      [4.0, 14.0].each do |l|
+        expect(ajustee.centrer_reduire(:motifs_rythmiques, 0.02 + (0.04 * Math.log(l)), l)).to be_within(0.1).of(0.0)
+      end
+      expect(ajustee.centile(:motifs_rythmiques, 0.02 + (0.04 * Math.log(4)), 4.0)).to be_between(30, 70)
+    end
+
+    it 'sans longueur, ou sur un corpus trop petit ou d’une seule longueur, la densité telle quelle' do
+      stat = ajustee.stats[:motifs_rythmiques]
+      expect(ajustee.centrer_reduire(:motifs_rythmiques, 0.1)).to be_within(1e-12)
+        .of((0.1 - stat[:moyenne]) / stat[:ecart_type])
+      expect(described_class.ajuster(factices.first(29)).stats[:motifs_rythmiques])
+        .not_to have_key(:ajustement_longueur)
+      memes = Array.new(40) { |i| resultat(12.0, 0.1 + (i * 0.001)) }
+      expect(described_class.ajuster(memes).stats[:motifs_rythmiques]).not_to have_key(:ajustement_longueur)
+      expect(calibration.stats[:motifs_rythmiques]).not_to have_key(:ajustement_longueur) # 3 poèmes
+    end
+
+    it 'le score se sert de la longueur médiane des vers du poème' do
+      vide = Scansion::Accents::Analyse.new(texte: '', syllabes: [], tokens: [], groupes: [], temps: [],
+                                            accents_mots: [], avertissements: [])
+      poeme = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl ʁo], %w[ʁo bel ro]),
+               vide, fake_analysis(%w[mi nu ʁo zi], %w[mi nu ro zi])]
+      result = Claudel.score(poeme, config: { calibration: ajustee })
+      expect(result.longueur_vers).to eq(3.0)
+      d = result.criteres[:motifs_rythmiques][:densite]
+      expect(result.criteres[:motifs_rythmiques][:centre_reduit])
+        .to be_within(1e-12).of(ajustee.centrer_reduire(:motifs_rythmiques, d, 3.0))
+      expect(Claudel.score([]).longueur_vers).to be_nil
+    end
+  end
+
   it 'refuse à l’ajustement un réglage inconnu' do
     expect { described_class.ajuster(results, config: { proximite_lambdaa: 60 }) }
       .to raise_error(Claudel::ReglageInvalide, /réglage inconnu : proximite_lambdaa/)
@@ -146,6 +201,7 @@ RSpec.describe Claudel::Calibration do
       path = File.join(dir, 'cal.json')
       calibration.sauvegarder(path)
       bonne = JSON.parse(File.read(path))
+      rythme_mal_ajuste = bonne.dig('stats', 'motifs_rythmiques').merge('ajustement_longueur' => { 'pente' => 'x' })
       rimes_a_rebours = bonne.dig('stats', 'rimes').merge('centiles' => bonne.dig('stats', 'rimes', 'centiles').reverse)
       {
         [1, 2] => /un objet JSON/,
@@ -160,7 +216,9 @@ RSpec.describe Claudel::Calibration do
         bonne.merge('stats' => bonne['stats'].merge('rimes' => rimes_a_rebours)) =>
           /rimes.centiles : 101 nombres croissants/,
         bonne.merge('centiles_score' => [1, 2]) => /centiles_score/,
-        bonne.merge('reglages' => [1]) => /reglages : un objet/
+        bonne.merge('reglages' => [1]) => /reglages : un objet/,
+        bonne.merge('stats' => bonne['stats'].merge('motifs_rythmiques' => rythme_mal_ajuste)) =>
+          /motifs_rythmiques.ajustement_longueur/
       }.each do |contenu, message|
         File.write(path, JSON.generate(contenu))
         expect { described_class.charger(path) }.to raise_error(ArgumentError, /calibration invalide.*#{message}/)

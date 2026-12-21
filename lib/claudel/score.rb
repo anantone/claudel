@@ -11,6 +11,9 @@ module Claudel
   #   qui n'a rien à mesurer
   # - +total_phones+ : longueur du poème en phones (normalisation, notes §5)
   # - +vers+         : nombre de vers
+  # - +longueur_vers+ : longueur médiane des vers, en syllabes (vers vides
+  #   exclus ; nil s'il n'y en a aucun) : la calibration y rapporte le rythme
+  #   (Calibration::AJUSTES_LONGUEUR)
   # - +criteres+     : { nom => { brut:, densite:, poids:, poids_defaut:, repetitions:, centre_reduit:,
   #   centile: } }
   #   (+repetitions+ = détail (.expliquer) du critère, nil s'il n'en a pas — évite
@@ -27,7 +30,7 @@ module Claudel
   #   poème : +criteres+ = { critère => part du score brut }, +valeur+ = part
   #   du score dans son unité (voir par_vers.rb)
   ResultatScore = Struct.new(:score, :total_phones, :vers, :criteres, :calibre, :centile, :par_vers,
-                             keyword_init: true)
+                             :longueur_vers, keyword_init: true)
 
   class << self
     # Score global de « densité phonétique » d'un poème (notes §5).
@@ -82,16 +85,25 @@ module Claudel
     # @param calibration [Calibration, nil]
     # @return [ResultatScore]
     def construire_resultat(poem, total_phones, details, calibration)
-      score, centile = total_phones.positive? ? score_et_centile(details, calibration) : [nil, nil]
+      longueur = longueur_vers(poem)
+      score, centile = total_phones.positive? ? score_et_centile(details, calibration, longueur) : [nil, nil]
       ResultatScore.new(score: score, total_phones: total_phones, vers: poem.size, criteres: details,
-                        calibre: !calibration.nil?, centile: centile,
+                        calibre: !calibration.nil?, centile: centile, longueur_vers: longueur,
                         par_vers: par_vers(details, poem.size, total_phones, calibration))
+    end
+
+    # Longueur médiane des vers non vides, en syllabes ; nil sans vers.
+    def longueur_vers(poem)
+      tailles = poem.map { |analysis| analysis.syllabes.to_a.size }.reject(&:zero?).sort
+      return nil if tailles.empty?
+
+      (tailles[(tailles.size - 1) / 2] + tailles[tailles.size / 2]) / 2.0
     end
 
     # [score, centile] d'un poème qui a des sons ; centre-réduit ses densités
     # s'il y a une calibration.
-    def score_et_centile(details, calibration)
-      centrer_reduire(details, calibration) if calibration
+    def score_et_centile(details, calibration, longueur)
+      centrer_reduire(details, calibration, longueur) if calibration
       score = combiner(details, calibre: !calibration.nil?)
       centile = calibration&.centile_score(score) if details.values.all? { |d| d[:poids_defaut] }
       [score, centile]
@@ -125,12 +137,14 @@ module Claudel
     end
 
     # Ajoute à chaque critère sa densité centrée réduite (+centre_reduit+) et
-    # son rang centile dans le corpus (+centile+, nil sans centiles).
+    # son rang centile dans le corpus (+centile+, nil sans centiles), le
+    # rythme rapporté à la longueur des vers si la calibration l'ajuste.
     # @param calibration [Calibration]
-    def centrer_reduire(details, calibration)
+    # @param longueur [Float, nil] longueur médiane des vers
+    def centrer_reduire(details, calibration, longueur)
       details.each do |key, detail|
-        detail[:centre_reduit] = calibration.centrer_reduire(key, detail[:densite])
-        detail[:centile] = calibration.centile(key, detail[:densite])
+        detail[:centre_reduit] = calibration.centrer_reduire(key, detail[:densite], longueur)
+        detail[:centile] = calibration.centile(key, detail[:densite], longueur)
       end
     end
 

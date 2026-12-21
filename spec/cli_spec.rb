@@ -226,6 +226,21 @@ RSpec.describe 'CLI' do
       expect(Dir[File.join(analyses, '*.marshal')].size).to eq(poems.size)
     end
 
+    it '--calibrer rapporte le rythme à la longueur des vers, en série comme réparti' do
+      vers = ['la mer', 'le vent se lève', 'il faut tenter de vivre encore', 'le vent se lève il faut tenter de vivre']
+      corpus = Array.new(Claudel::AjustementLongueur::N_MIN) do |i|
+        File.join(@dir, "p#{i}.txt").tap { |path| File.write(path, "#{vers[i % 4]}\n#{vers[(i / 4) % 4]}\n") }
+      end
+      calibrer = lambda do |nom, jobs|
+        File.join(@dir, "#{nom}.json").tap do |sortie|
+          expect { Claudel.lancer(['--calibrer', sortie, '--jobs', jobs, *corpus]) }.to output.to_stdout
+        end
+      end
+      serie = calibrer.call('serie', '1')
+      expect(Claudel::Calibration.charger(serie).stats[:motifs_rythmiques]).to have_key(:ajustement_longueur)
+      expect(File.read(calibrer.call('reparti', '3'))).to eq(File.read(serie))
+    end
+
     it '--calibrer --nombres tous calibre en lisant tous les nombres, en série comme réparti' do
       annee = File.join(@dir, 'annee.txt')
       File.write(annee, "en 1852 nous partions\nen 1852 nous restions\n")

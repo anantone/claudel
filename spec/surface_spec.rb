@@ -30,6 +30,9 @@ surface = {
     api: %i[ajuster charger reference],
     internes: %i[rang_centile reglages_de]
   },
+  Claudel::AjustementLongueur => {
+    internes: %i[ajuster densite]
+  },
   Claudel::FormeCalibration => {
     internes: %i[verifier]
   },

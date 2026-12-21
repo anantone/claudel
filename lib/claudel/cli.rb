@@ -284,6 +284,8 @@ module Claudel
 
       # Ce que la calibration garde d'un résultat (les densités) : léger à
       # renvoyer d'un processus de calcul à l'autre. nil si le poème a échoué.
+      # La longueur médiane des vers sert à l’ajustement du rythme
+      # (Calibration::AJUSTES_LONGUEUR).
       # @return [ResultatScore, nil]
       def densites(result)
         return result if result == :hors_de_portee
@@ -292,7 +294,7 @@ module Claudel
         # le poids sert aux centiles du score (Calibration#score_par_defaut)
         criteres = result.criteres.transform_values { |d| { densite: d[:densite], poids: d[:poids] } }
         ResultatScore.new(score: result.score, total_phones: result.total_phones, vers: result.vers,
-                          criteres: criteres, calibre: result.calibre)
+                          criteres: criteres, calibre: result.calibre, longueur_vers: result.longueur_vers)
       end
 
       # Analyses d'un fichier, relues dans le cache --analyses s'il y en a un.

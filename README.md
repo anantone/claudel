@@ -241,6 +241,20 @@ poèmes à 0. Les centiles ne servent qu'à la lecture ; le score combine
 toujours des z. Une calibration d'avant claudel 0.6 n'a pas de centiles
 (`centile` vaut alors nil) : refaites-la pour les avoir.
 
+**Rythme et longueur des vers.** La densité du rythme suit la longueur des
+vers : chaque vers n'est comparé qu'à lui-même (des mesures égales en son
+sein), et un vers long a plus de mesures qui peuvent se répondre. Des poèmes
+en vers de moins de 6 syllabes sortaient à −1 à −2,5 écarts-types sur le
+rythme, ceux de 15 syllabes et plus à +1,3. Une calibration retient donc
+aussi, pour le rythme, la pente de sa densité sur le logarithme de la
+longueur médiane des vers du poème (`ajustement_longueur`), et le z du rythme
+compare un poème à ce qu'on attend, dans le corpus, de vers de même
+longueur (`result.longueur_vers` donne cette longueur). Il faut pour cela 30
+poèmes au moins, de longueurs différentes ; sinon, et pour une calibration
+d'avant claudel 0.11, le rythme se lit sans ajustement. Les rimes suivent
+aussi la longueur des vers, en sens inverse, mais leur densité est réelle
+(une rime revient plus souvent) : elles ne sont pas ajustées.
+
 Les densités dépendent des réglages des critères (`proximite_lambda`…) : la
 calibration enregistre ceux utilisés, et le CLI avertit si on l'applique avec
 d'autres réglages (les poids, eux, peuvent changer librement). Une
