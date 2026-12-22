@@ -126,8 +126,17 @@ module Claudel
 
       def afficher_calibration(calibration, path)
         puts format('== calibration : %<n>d poèmes -> %<path>s', n: calibration.n, path: path)
-        calibration.stats.each do |key, stat|
-          puts format('  %<key>-24s moyenne %<moyenne>.5f  écart-type %<ecart_type>.5f', key: key, **stat)
+        afficher_stats(calibration.stats)
+        calibration.classes&.each do |classe, c|
+          puts format('  vers %<classe>s : %<n>d poèmes', classe: classe, n: c[:n])
+          afficher_stats(c[:stats], '  ')
+        end
+      end
+
+      def afficher_stats(stats, retrait = '')
+        stats.each do |key, stat|
+          puts format('%<r>s  %<key>-24s moyenne %<moyenne>.5f  écart-type %<ecart_type>.5f', r: retrait, key: key,
+                                                                                              **stat)
         end
       end
 

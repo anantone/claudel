@@ -92,7 +92,7 @@ module Claudel
       ResultatScore.new(score: score, total_phones: total_phones, vers: poem.size, criteres: details,
                         calibre: !calibration.nil?, centile: centile, longueur_vers: longueur,
                         regime: regime_du_poeme(poem),
-                        par_vers: par_vers(details, poem.size, total_phones, calibration))
+                        par_vers: par_vers(details, poem.size, total_phones, calibration, longueur))
     end
 
     # Longueur médiane des vers non vides, en syllabes ; nil sans vers.

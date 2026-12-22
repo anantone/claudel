@@ -18,9 +18,9 @@ module Claudel
     # @param details [Hash] détail par critère (voir ResultatScore#criteres)
     # @param calibration [Calibration, nil]
     # @return [Array<Hash>] un par vers, dans l'ordre du poème
-    def par_vers(details, nb_vers, total_phones, calibration = nil)
+    def par_vers(details, nb_vers, total_phones, calibration = nil, longueur = nil)
       parts = details.transform_values { |d| repartir(d[:repetitions], nb_vers) }
-      echelles = echelles_par_vers(details, total_phones, calibration)
+      echelles = echelles_par_vers(details, total_phones, calibration, longueur)
       Array.new(nb_vers) do |i|
         criteres = parts.transform_values { |p| p[i] }
         { criteres: criteres, valeur: criteres.sum { |key, brut| brut * echelles[key] } }
@@ -43,10 +43,10 @@ module Claudel
     end
 
     # Facteur brut -> score de chaque critère : poids / (phones · écart-type · Σ poids).
-    def echelles_par_vers(details, total_phones, calibration)
+    def echelles_par_vers(details, total_phones, calibration, longueur = nil)
       total_weight = details.values.sum { |d| d[:poids] }
       details.to_h do |key, d|
-        ecart = calibration ? calibration.ecart_type(key) : 1.0
+        ecart = calibration ? calibration.ecart_type(key, longueur) : 1.0
         ok = ecart.positive? && total_phones.positive? && total_weight.positive?
         [key, ok ? d[:poids] / (total_phones * ecart * total_weight) : 0.0]
       end

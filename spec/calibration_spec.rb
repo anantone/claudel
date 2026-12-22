@@ -125,6 +125,41 @@ RSpec.describe Claudel::Calibration do
       expect(described_class.ajuster(regimes.call(18)).stats[:motifs_rythmiques]).to have_key(:ajustement_longueur)
     end
 
+    describe 'normes par classe de mètre (vers classique)' do
+      # 40 poèmes en octosyllabes (rythme 0.08 ± 0.01), 40 en alexandrins (0.12 ± 0.01)
+      def corpus(n_courts, regime = :classique)
+        courts = Array.new(n_courts) { |i| resultat(8.0, i.even? ? 0.09 : 0.07, regime) }
+        courts + Array.new(40) { |i| resultat(12.0, i.even? ? 0.13 : 0.11, regime) }
+      end
+      let(:par_classe) { described_class.ajuster(corpus(40)) }
+
+      it 'garde les statistiques de chaque classe, et lit un poème face à la sienne' do
+        expect(par_classe.classes.transform_values { _1[:n] }).to eq(courts: 40, longs: 40)
+        expect(par_classe.classes.dig(:courts, :stats, :motifs_rythmiques, :moyenne)).to be_within(1e-12).of(0.08)
+        expect(par_classe.stats[:motifs_rythmiques][:moyenne]).to be_within(1e-12).of(0.10) # corpus entier
+        # une ode dans la moyenne des odes, des alexandrins dans celle des alexandrins
+        expect(par_classe.centrer_reduire(:motifs_rythmiques, 0.08, 8.0)).to be_within(1e-9).of(0.0)
+        expect(par_classe.centrer_reduire(:motifs_rythmiques, 0.13, 12.0)).to be_within(1e-9).of(1.0)
+        expect(par_classe.centrer_reduire(:motifs_rythmiques, 0.08))
+          .to be_within(1e-9).of(-0.02 / Math.sqrt(0.0005)) # sans longueur : le corpus entier
+        expect(par_classe.centile(:motifs_rythmiques, 0.09, 6.0)).to be > 70
+        expect(par_classe.ecart_type(:motifs_rythmiques, 10.0)).to be_within(1e-12).of(0.01)
+      end
+
+      it 'se garde et se relit' do
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, 'cal.json')
+          par_classe.sauvegarder(path)
+          expect(described_class.charger(path).classes).to eq(par_classe.classes)
+        end
+      end
+
+      it 'pas de classes hors du vers classique, ni avec une classe de moins de 30 poèmes' do
+        expect(described_class.ajuster(corpus(29)).classes).to be_nil
+        expect(described_class.ajuster(corpus(40, :contemporain)).classes).to be_nil
+      end
+    end
+
     it 'sans longueur, ou sur un corpus trop petit ou d’une seule longueur, la densité telle quelle' do
       stat = ajustee.stats[:motifs_rythmiques]
       expect(ajustee.centrer_reduire(:motifs_rythmiques, 0.1)).to be_within(1e-12)
@@ -228,6 +263,9 @@ RSpec.describe Claudel::Calibration do
           /rimes.centiles : 101 nombres croissants/,
         bonne.merge('centiles_score' => [1, 2]) => /centiles_score/,
         bonne.merge('reglages' => [1]) => /reglages : un objet/,
+        bonne.merge('classes' => { 'courts' => { 'n' => 3, 'stats' => bonne['stats'] } }) => /classes : un objet/,
+        bonne.merge('classes' => { 'courts' => { 'n' => 3, 'stats' => bonne['stats'] }, 'longs' => { 'n' => 0 } }) =>
+          /n : un entier positif/,
         bonne.merge('stats' => bonne['stats'].merge('motifs_rythmiques' => rythme_mal_ajuste)) =>
           /motifs_rythmiques.ajustement_longueur/
       }.each do |contenu, message|

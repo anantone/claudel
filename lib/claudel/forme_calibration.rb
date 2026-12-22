@@ -10,7 +10,8 @@ module Claudel
   # +moyenne+ finie, un +ecart_type+ fini, positif ou nul, et s'il y en a, 101
   # +centiles+ croissants ; +centiles_score+ absent, ou 101 nombres
   # croissants ; +reglages+ absent ou un objet ; +ajustement_longueur+ d’un
-  # critère absent, ou { pente, log_moyen } finis. Un critère que la calibration
+  # critère absent, ou { pente, log_moyen } finis ; +classes+ absent, ou deux
+  # classes +courts+ et +longs+, chacune { n, stats } de même forme. Un critère que la calibration
   # ignore n'est pas une faute ici : Calibration#centrer_reduire le dit au
   # score (un critère ajouté peut venir avec sa propre calibration).
   # @private
@@ -25,6 +26,22 @@ module Claudel
       verifier_stats(data.fetch(:stats))
       verifier_centiles('centiles_score', data[:centiles_score]) unless data[:centiles_score].nil?
       raise ArgumentError, 'reglages : un objet est attendu' unless data.fetch(:reglages, {}).is_a?(Hash)
+
+      verifier_classes(data[:classes]) unless data[:classes].nil?
+    end
+
+    # Facultatif (vers classique) : { courts: { n:, stats: }, longs: { n:, stats: } }.
+    def verifier_classes(classes)
+      unless classes.is_a?(Hash) && classes.keys.sort == %i[courts longs]
+        raise ArgumentError, 'classes : un objet { courts, longs } est attendu'
+      end
+
+      classes.each do |nom, classe|
+        raise ArgumentError, "classes.#{nom} : un objet { n, stats } est attendu" unless classe.is_a?(Hash)
+
+        verifier_n(classe[:n])
+        verifier_stats(classe[:stats])
+      end
     end
 
     def verifier_n(nombre)
@@ -75,6 +92,6 @@ module Claudel
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
     private_class_method :verifier_n, :verifier_stats, :verifier_stat, :verifier_facultatifs, :verifier_centiles,
-                         :verifier_ajustement, :fini?
+                         :verifier_ajustement, :fini?, :verifier_classes
   end
 end

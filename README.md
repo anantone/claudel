@@ -257,7 +257,12 @@ aussi la longueur des vers, en sens inverse, mais leur densité est réelle
 calibration de vers classique (la majorité de ses poèmes de régime
 classique, comme `calibration_classique.json`) n'ajuste pas non plus le
 rythme : la longueur du vers y est le mètre, et l'alexandrin garde le
-rythme de ses mesures.
+rythme de ses mesures. Elle garde en revanche des normes par classe de
+mètre (`classes`) : vers courts (odes, chansons, moins de 10 syllabes de
+longueur médiane) et vers longs (décasyllabe et alexandrin). Un poème
+classique se lit face à sa classe, sur les quatre critères : une ode face
+aux odes, des alexandrins face aux alexandrins. Sans longueur de vers, ou
+avec une calibration sans `classes`, il se lit face au corpus entier.
 
 Les densités dépendent des réglages des critères (`proximite_lambda`…) : la
 calibration enregistre ceux utilisés, et le CLI avertit si on l'applique avec

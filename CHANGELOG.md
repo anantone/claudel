@@ -1,6 +1,10 @@
 # Journal des modifications
 
-## 1.0.0
+## 1.1.0 (Non publié)
+
+- **Normes par classe de mètre en vers classique.** Une calibration classique garde aussi les statistiques de deux classes de poèmes (`classes` : `courts`, `longs`, chacune `n` et `stats`), selon la longueur médiane des vers : moins de 10 syllabes (odes, chansons), 10 et plus (décasyllabe et alexandrin). `Calibration#centrer_reduire`, `#centile` et `#ecart_type` lisent un poème face à sa classe (`#stats_pour`, `Claudel::ClassesMetre`), et l'apport par vers suit. Sur le corpus classique entier (43 590 poèmes), les vers courts ont plus de rimes et d'insistances, les vers longs plus de rythme ; la corrélation du score avec la longueur des vers passe de −0,17 à −0,07, la part des poèmes de 7-8 syllabes dans les 10 % du haut de 14 % à 7 %, celle des alexandrins de 7 % à 10 % ; les classements bougent peu (corrélation 0,95, aucun poème de plus de 20 centiles). Il faut 30 poèmes au moins par classe. Une calibration sans `classes` se lit comme avant ; `FormeCalibration` les vérifie s'il y en a.
+
+## 1.0.0 (2026-12-22)
 
 - Demande scansion 5 (`~> 5.0`, était `~> 4.11`) : liaison en -ant, emprunts en -ing, accents de diction en début de vers.
 - Calibrations livrées refaites avec scansion 5.0.0, accents de diction compris, le rythme ajusté à la longueur des vers sauf en classique (n 13 512, 4 943, 43 590) ; normes des sons refaites.

@@ -16,5 +16,6 @@ Metrics/ModuleLength:
   Exclude:
     - 'lib/claudel/cli.rb'
 Metrics/ClassLength:
+  Max: 120 # Calibration : normes par classe de mètre (2026-12-22)
   Exclude:
     - 'lib/claudel/cli.rb'
