@@ -20,7 +20,7 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.3 (essayé sous 3.3, 3.4 et 4.0)
-- le gem **scansion** (`~> 4.11`), qui phonétise par espeak-ng (gem
+- le gem **scansion** (`~> 5.0`), qui phonétise par espeak-ng (gem
   `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
   être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
   `brew install espeak-ng`)
@@ -187,17 +187,17 @@ dioptre4.txt`, voir plus bas) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.590  (plus dense que 87 % du corpus)
-  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.45  centile  73
+score de densité phonétique (calibré, en écarts-types) : +0.482  (plus dense que 83 % du corpus)
+  rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.46  centile  74
   echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
-  insistances              poids  0.5  brut    18.883  densité 0.05570  z -0.42  centile  38
-  motifs_rythmiques        poids  1.0  brut    27.100  densité 0.07994  z -0.26  centile  39
+  insistances              poids  0.5  brut    18.957  densité 0.05592  z -0.42  centile  37
+  motifs_rythmiques        poids  1.0  brut    28.600  densité 0.08437  z -0.58  centile  27
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.590
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.482
 ```
 
 #### Calibrations d'exemple livrées
@@ -209,9 +209,9 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 564 poèmes ou morceaux, 2 712 auteurs |
-| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 928 poèmes ou morceaux, 216 auteurs |
-| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 572 poèmes ou morceaux, 562 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 512 poèmes ou morceaux, 2 712 auteurs |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 943 poèmes ou morceaux, 216 auteurs |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 590 poèmes ou morceaux, 562 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
@@ -253,7 +253,11 @@ longueur (`result.longueur_vers` donne cette longueur). Il faut pour cela 30
 poèmes au moins, de longueurs différentes ; sinon, et pour une calibration
 d'avant claudel 0.11, le rythme se lit sans ajustement. Les rimes suivent
 aussi la longueur des vers, en sens inverse, mais leur densité est réelle
-(une rime revient plus souvent) : elles ne sont pas ajustées.
+(une rime revient plus souvent) : elles ne sont pas ajustées. Une
+calibration de vers classique (la majorité de ses poèmes de régime
+classique, comme `calibration_classique.json`) n'ajuste pas non plus le
+rythme : la longueur du vers y est le mètre, et l'alexandrin garde le
+rythme de ses mesures.
 
 Les densités dépendent des réglages des critères (`proximite_lambda`…) : la
 calibration enregistre ceux utilisés, et le CLI avertit si on l'applique avec

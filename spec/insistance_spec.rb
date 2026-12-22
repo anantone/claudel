@@ -41,7 +41,7 @@ RSpec.describe Claudel::Insistance do
     expect(t.poids).to be > 0.9
   end
 
-  it 'étend l’allitération en /t/ par une liaison imposée (« brillant‿à travers »)' do
+  it 'étend l’allitération en /t/ par la liaison (« brillant‿à travers »), pas sans elle' do
     lines = ['Mon enfant, ma sœur,', 'Songe à la douceur', 'D’aller là-bas vivre ensemble !', 'Aimer à loisir,',
              'Aimer et mourir', 'Au pays qui te ressemble !', 'Les soleils mouillés', 'De ces ciels brouillés',
              'Pour mon esprit ont les charmes', 'Si mystérieux', 'De tes traîtres yeux,',
@@ -50,11 +50,14 @@ RSpec.describe Claudel::Insistance do
       described_class.du_poeme(Claudel.analyser(lines, transcriptions: transcriptions), cfg, factor)
                      .find { |x| x.forme == 't' }
     end
-    sans = t_de.call({})
-    avec = t_de.call({ 11 => 'bʁi-jɑ̃-ˈta | tʁa-vɛʁ-lœʁ-ˈlaʁm' })
+    # scansion 5 fait la liaison en -ant ; la lecture imposée la retire
+    sans = t_de.call({ 11 => 'bʁi-ˈjɑ̃ | a-tʁa-vɛʁ-lœʁ-ˈlaʁm' })
+    avec = t_de.call({})
     expect(sans.occurrences.map(&:mot)).not_to include('à')
     expect(avec.occurrences.map(&:mot)).to include('tes', 'traîtres', 'à', 'travers')
     expect(avec.total).to be > sans.total
+    imposee = t_de.call({ 11 => 'bʁi-jɑ̃-ˈta | tʁa-vɛʁ-lœʁ-ˈlaʁm' })
+    expect(imposee.occurrences.map(&:mot)).to include('à', 'travers')
   end
 
   it 'ne compte pas les lettres isolées comme positions (« j j j »), mais « a », « à », « y » oui' do

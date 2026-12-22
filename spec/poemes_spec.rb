@@ -66,14 +66,16 @@ RSpec.describe 'poèmes entiers' do
         expect(scores[nom].criteres.values.map { |d| d[:poids_defaut] }).to all(be(true))
       end
 
-      it 'se calibre : z = (densité − moyenne) / écart-type du corpus, centiles entre 0 et 100' do
+      it 'se calibre : z = (densité ajustée − moyenne) / écart-type du corpus, centiles entre 0 et 100' do
         calibration = Claudel::Calibration.reference
         r = Claudel.score(analyses[nom], config: { calibration: calibration })
         expect(r.calibre).to be(true)
         r.criteres.each do |cle, d|
           stat = calibration.stats.fetch(cle)
           expect(d[:densite]).to eq(scores[nom].criteres[cle][:densite])
-          expect(d[:centre_reduit]).to be_within(1e-9).of((d[:densite] - stat[:moyenne]) / stat[:ecart_type])
+          # densité ajustée à la longueur des vers pour les critères qui en ont une (rythme)
+          ajustee = Claudel::AjustementLongueur.densite(d[:densite], stat[:ajustement_longueur], r.longueur_vers)
+          expect(d[:centre_reduit]).to be_within(1e-9).of((ajustee - stat[:moyenne]) / stat[:ecart_type])
           expect(d[:centile]).to be_between(0, 100)
         end
         poids = r.criteres.values.sum { |d| d[:poids] }

@@ -44,6 +44,14 @@ require_relative 'ajustement_longueur'
 # calibration sans +ajustement_longueur+ (d'avant claudel 0.11) se lit
 # comme avant.
 #
+# Sauf en vers classique (corpus dont la majorité des poèmes de régime
+# connu est de régime classique ; utilisateur, 2026-12-22) : la longueur du
+# vers y est le mètre, et l'alexandrin, roi du vers classique, garde le
+# rythme de ses mesures. Le rythme brut y compense aussi les rimes, plus
+# denses en vers courts : ajusté seul, il faisait pencher le score d'ensemble
+# vers les vers courts (corrélation avec ln longueur −0,04 → −0,36 sur un
+# échantillon).
+#
 # Les densités dépendent des réglages des critères (proximite_lambda, etc.) :
 # la calibration enregistre ceux utilisés (+reglages+) pour pouvoir signaler
 # une calibration appliquée avec d'autres réglages.
@@ -109,7 +117,7 @@ module Claudel
       # @return [Hash{Symbol => Hash}] { critère => { moyenne:, ecart_type:, centiles: } }, plus
       #   +ajustement_longueur+ pour les critères de AJUSTES_LONGUEUR (voir l'en-tête)
       def stats_densite(results)
-        longueurs = results.map(&:longueur_vers)
+        longueurs = classique?(results) ? Array.new(results.size) : results.map(&:longueur_vers)
         results.first.criteres.keys.to_h do |key|
           [key, stats_critere(key, results.map { |r| r.criteres[key][:densite] }, longueurs)]
         end
@@ -125,6 +133,10 @@ module Claudel
         ajustees = longueurs.zip(values).map { |lg, v| AjustementLongueur.densite(v, ajustement, lg) }
         stats_valeurs(ajustees).merge(ajustement_longueur: ajustement)
       end
+
+      # Corpus de vers classique : plus de la moitié de ses poèmes de régime
+      # connu sont de régime classique (voir l'en-tête).
+      def classique?(results) = results.filter_map(&:regime).then { |r| r.count(:classique) * 2 > r.size }
 
       def stats_valeurs(values)
         { moyenne: moyenne(values), ecart_type: ecart_type(values), centiles: centiles(values) }
@@ -267,6 +279,6 @@ module Claudel
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
     private_class_method :stats_densite, :stats_critere, :stats_valeurs, :centiles, :quantile, :arrondi, :moyenne,
-                         :ecart_type
+                         :ecart_type, :classique?
   end
 end

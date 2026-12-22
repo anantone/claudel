@@ -86,11 +86,11 @@ RSpec.describe Claudel::Calibration do
 
   describe 'rythme rapporté à la longueur des vers' do
     # Résultats factices : densité de rythme = 0.02 + 0.04·ln(longueur) ± 0.005.
-    def resultat(longueur, rythme)
+    def resultat(longueur, rythme, regime = nil)
       criteres = Claudel::Criteres.tous.to_h do |c|
         [c.cle, { densite: c.cle == :motifs_rythmiques ? rythme : 0.05, poids: 1.0, poids_defaut: true }]
       end
-      Claudel::ResultatScore.new(total_phones: 100, criteres: criteres, longueur_vers: longueur)
+      Claudel::ResultatScore.new(total_phones: 100, criteres: criteres, longueur_vers: longueur, regime: regime)
     end
 
     let(:longueurs) { [4, 6, 8, 10, 12, 14] * 6 }
@@ -112,6 +112,17 @@ RSpec.describe Claudel::Calibration do
         expect(ajustee.centrer_reduire(:motifs_rythmiques, 0.02 + (0.04 * Math.log(l)), l)).to be_within(0.1).of(0.0)
       end
       expect(ajustee.centile(:motifs_rythmiques, 0.02 + (0.04 * Math.log(4)), 4.0)).to be_between(30, 70)
+    end
+
+    it 'en vers classique (majorité de poèmes de régime classique), le rythme n’est pas ajusté' do
+      regimes = lambda do |n_classiques|
+        factices.each_with_index.map { |r, i| r.dup.tap { _1.regime = i < n_classiques ? :classique : :contemporain } }
+      end
+      classique = described_class.ajuster(regimes.call(19))
+      expect(classique.stats[:motifs_rythmiques]).not_to have_key(:ajustement_longueur)
+      densites = factices.map { |r| r.criteres[:motifs_rythmiques][:densite] }
+      expect(classique.stats[:motifs_rythmiques][:moyenne]).to be_within(1e-12).of(densites.sum / densites.size)
+      expect(described_class.ajuster(regimes.call(18)).stats[:motifs_rythmiques]).to have_key(:ajustement_longueur)
     end
 
     it 'sans longueur, ou sur un corpus trop petit ou d’une seule longueur, la densité telle quelle' do
@@ -180,7 +191,7 @@ RSpec.describe Claudel::Calibration do
   # diction (regenerer_calibrations.rb --diction).
   it 'la calibration de référence livrée correspond aux réglages par défaut, accents de diction compris' do
     reference = described_class.reference
-    expect(reference.n).to eq(13_564)
+    expect(reference.n).to eq(13_512)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(Scansion.avec_diction { reference.correspond?({}) }).to be(true) # sinon : régénérer data/calibration.json
     expect(reference.correspond?({})).to be(false)
