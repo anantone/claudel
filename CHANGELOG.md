@@ -1,8 +1,10 @@
 # Journal des modifications
 
-## 1.1.0 (Non publié)
+## 1.1.0 (2026-12-22)
 
 - **Normes par classe de mètre en vers classique.** Une calibration classique garde aussi les statistiques de deux classes de poèmes (`classes` : `courts`, `longs`, chacune `n` et `stats`), selon la longueur médiane des vers : moins de 10 syllabes (odes, chansons), 10 et plus (décasyllabe et alexandrin). `Calibration#centrer_reduire`, `#centile` et `#ecart_type` lisent un poème face à sa classe (`#stats_pour`, `Claudel::ClassesMetre`), et l'apport par vers suit. Sur le corpus classique entier (43 590 poèmes), les vers courts ont plus de rimes et d'insistances, les vers longs plus de rythme ; la corrélation du score avec la longueur des vers passe de −0,17 à −0,07, la part des poèmes de 7-8 syllabes dans les 10 % du haut de 14 % à 7 %, celle des alexandrins de 7 % à 10 % ; les classements bougent peu (corrélation 0,95, aucun poème de plus de 20 centiles). Il faut 30 poèmes au moins par classe. Une calibration sans `classes` se lit comme avant ; `FormeCalibration` les vérifie s'il y en a.
+- Calibrations livrées et normes des sons refaites avec scansion 5.1.0 (liaison d'un vers au suivant), accents de diction compris, sur les textes préparés de nouveau ; mêmes nombres d'unités (13 512, 4 943, 43 590). Les moyennes bougent de moins de 0,01 écart-type ; la nouveauté est dans la classique, qui porte ses deux classes (`courts` 12 299 poèmes, `longs` 31 291). Le poème d'exemple du README passe de +0.482 à +0.483 sur la référence ; *Les Châtiments* entiers de +0.12 à +0.25 sur la classique, leur premier poème de +0.60 à +0.83 (`data/README.md`, « Lecture comparée »).
+- Documentation : moyennes de la calibration de référence et score des *Châtiments* remis à jour dans le README, rythme moyen des trois corpus dans `data/README.md`.
 
 ## 1.0.0 (2026-12-22)
 

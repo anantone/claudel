@@ -165,7 +165,7 @@ positif ou nul ; `calibration` est une `Claudel::Calibration`.
 Les densités brutes des critères n'ont pas la même échelle ni la même
 dispersion : sur le corpus contemporain de référence, les rimes tournent
 autour de 0.037 (écart-type 0.021), les échos de 0.015 (0.009), les insistances de
-0.096 (0.097) et le rythme de 0.087 (0.027). Sans calibration, un poids de 1.0
+0.097 (0.097) et le rythme de 0.091 (0.022). Sans calibration, un poids de 1.0
 ne veut donc pas dire la même chose d'un critère à l'autre.
 
 Une **calibration** retient, par critère, la moyenne et l'écart-type de la
@@ -187,17 +187,17 @@ dioptre4.txt`, voir plus bas) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.482  (plus dense que 83 % du corpus)
+score de densité phonétique (calibré, en écarts-types) : +0.483  (plus dense que 83 % du corpus)
   rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.46  centile  74
   echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
-  insistances              poids  0.5  brut    18.957  densité 0.05592  z -0.42  centile  37
+  insistances              poids  0.5  brut    18.967  densité 0.05595  z -0.42  centile  37
   motifs_rythmiques        poids  1.0  brut    28.600  densité 0.08437  z -0.58  centile  27
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.482
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.483
 ```
 
 #### Calibrations d'exemple livrées
@@ -215,7 +215,7 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.82) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.64) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
 Depuis la 0.9.1, les trois sont faites avec les accents de diction de
@@ -251,7 +251,7 @@ longueur médiane des vers du poème (`ajustement_longueur`), et le z du rythme
 compare un poème à ce qu'on attend, dans le corpus, de vers de même
 longueur (`result.longueur_vers` donne cette longueur). Il faut pour cela 30
 poèmes au moins, de longueurs différentes ; sinon, et pour une calibration
-d'avant claudel 0.11, le rythme se lit sans ajustement. Les rimes suivent
+d'avant claudel 1.0, le rythme se lit sans ajustement. Les rimes suivent
 aussi la longueur des vers, en sens inverse, mais leur densité est réelle
 (une rime revient plus souvent) : elles ne sont pas ajustées. Une
 calibration de vers classique (la majorité de ses poèmes de régime

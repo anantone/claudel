@@ -8,9 +8,9 @@ faites la vôtre.
 
 | Fichier | Corpus | Unités | rimes (moy. ± é.-t.) | échos | insistances | rythme |
 |---|---|---|---|---|---|---|
-| `calibration.json` | **contemporaine** : auteurs nés depuis 1920 (revues en ligne 2012–2026, recueils) | 13 512 poèmes ou morceaux, 2 712 auteurs | 0.0369 ± 0.0209 | 0.0150 ± 0.0085 | 0.0964 ± 0.0968 | 0.0907 ± 0.0223 |
-| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919 | 4 943 poèmes ou morceaux, 216 auteurs | 0.0458 ± 0.0237 | 0.0140 ± 0.0075 | 0.0955 ± 0.0959 | 0.1020 ± 0.0228 |
-| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s.), théâtre compris | 43 590 poèmes ou morceaux, 562 auteurs | 0.0695 ± 0.0176 | 0.0158 ± 0.0058 | 0.0798 ± 0.0676 | 0.1101 ± 0.0205 |
+| `calibration.json` | **contemporaine** : auteurs nés depuis 1920 (revues en ligne 2012–2026, recueils) | 13 512 poèmes ou morceaux, 2 712 auteurs | 0.0369 ± 0.0209 | 0.0150 ± 0.0085 | 0.0967 ± 0.0969 | 0.0907 ± 0.0223 |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919 | 4 943 poèmes ou morceaux, 216 auteurs | 0.0458 ± 0.0237 | 0.0140 ± 0.0075 | 0.0956 ± 0.0960 | 0.1020 ± 0.0228 |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s.), théâtre compris | 43 590 poèmes ou morceaux, 562 auteurs | 0.0695 ± 0.0176 | 0.0158 ± 0.0058 | 0.0798 ± 0.0677 | 0.1101 ± 0.0205 |
 
 `calibration.json` est celle qu'utilise `--calibration reference`
 (`Claudel::Calibration.reference`).
@@ -18,7 +18,7 @@ faites la vôtre.
 Les trois se distinguent surtout par les rimes (0.037, 0.046, 0.069 : en vers
 contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
 de rimes de fin de vers) ; les motifs rythmiques montent de la contemporaine
-à la moderne puis à la classique (0.087, 0.098, 0.105 : lignes courtes et retours de
+à la moderne puis à la classique (0.091, 0.102, 0.110 : lignes courtes et retours de
 formules du vers libre moderne, mètre du vers mesuré). Échos de syllabes et insistances varient peu d'une époque à l'autre,
 mais beaucoup plus d'un poème à l'autre en vers libre (moderne et contemporain).
 
@@ -33,7 +33,7 @@ leur somme (400 fenêtres tirées selon les normes, tirage reproductible),
 pour les `t_min` et `entrelacs` par défaut ; avec d'autres, elle est
 recalculée au chargement.
 
-Faites le 2026-12-22 avec scansion 5.0.0 et claudel 1.0.0, avec les
+Faites le 2026-12-22 avec scansion 5.1.0 et claudel 1.1.0, avec les
 accents de diction (`--diction`) : un score à comparer avec elles se fait
 avec `--diction` aussi. Elles valent pour la version de scansion
 et les réglages par défaut des critères avec lesquels elles ont été faites (le
@@ -85,10 +85,15 @@ Même poème, trois calibrations (score calibré, en écarts-types) :
 
 | | contemporaine (référence) | moderne | classique |
 |---|---|---|---|
-| *dioptre4* (poème contemporain) | +0.48 | +0.48 | +0.24 |
+| *dioptre4* (poème contemporain) | +0.48 | +0.48 | +0.42 |
 | *Phèdre*, bloc 10 | +0.30 | +0.08 | −0.29 |
-| *Châtiments*, poème 1 | +1.03 | +0.82 | +0.60 |
-| *Les Châtiments* entiers | +0.64 | +0.42 | +0.12 |
+| *Châtiments*, poème 1 | +1.03 | +0.82 | +0.83 |
+| *Les Châtiments* entiers | +0.64 | +0.42 | +0.25 |
+
+La calibration classique lit chaque poème face à sa classe de mètre, vers
+courts (moins de 10 syllabes de longueur médiane, 12 299 unités) ou longs
+(31 291). *Phèdre* et *Les Châtiments* sont lus face aux vers longs, qui
+riment moins souvent et ont plus de rythme que l'ensemble du corpus.
 
 Face à la poésie contemporaine, *Les Châtiments* ressortent surtout plus denses
 en rimes (z +1.61), puis en rythme (z +0.33) ; en échos de syllabes (z +0.05)
