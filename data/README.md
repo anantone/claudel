@@ -18,15 +18,16 @@ faites la vôtre.
 Les trois se distinguent surtout par les rimes (0.037, 0.046, 0.069 : en vers
 contemporain, les fins de groupe y pèsent 0.7 et compensent en partie l'absence
 de rimes de fin de vers) ; les motifs rythmiques montent de la contemporaine
-à la moderne puis à la classique (0.091, 0.102, 0.110 : lignes courtes et retours de
-formules du vers libre moderne, mètre du vers mesuré). Échos de syllabes et insistances varient peu d'une époque à l'autre,
-mais beaucoup plus d'un poème à l'autre en vers libre (moderne et contemporain).
+à la moderne puis à la classique (0.091, 0.102, 0.110 : lignes courtes et
+retours de formules du vers libre moderne, mètre du vers mesuré). Échos de
+syllabes et insistances varient peu d'une époque à l'autre, mais beaucoup plus
+d'un poème à l'autre en vers libre (moderne et contemporain).
 
 `normes_sons.json` n'est pas une calibration : ce sont les **normes de
 fréquence des sons** des insistances (voir le README). Pour
 chaque corpus de calibration, la part des syllabes dont la voyelle est
-chaque son, ou dont l'attaque contient chaque consonne ; les corpus sont moyennés à poids
-égaux (corpus mixte). Le fichier contient aussi la **loi nulle** : pour une
+chaque son, ou dont l'attaque contient chaque consonne ; les corpus sont
+moyennés à poids égaux (corpus mixte). Le fichier contient aussi la **loi nulle** : pour une
 fenêtre de 3 à 40 syllabes, la moyenne et l'écart-type de la surprise que
 donne le seul hasard, pour la meilleure voyelle, la meilleure consonne et
 leur somme (400 fenêtres tirées selon les normes, tirage reproductible),
@@ -41,9 +42,10 @@ CLI avertit si les réglages diffèrent).
 
 ## Les corpus
 
-Une calibration ne garde que des statistiques (moyenne et écart-type de chaque
-critère, nombre d'unités, réglages) : les textes ne sont pas livrés. Toutes
-sont en mode `auto`, avec les réglages par défaut des critères.
+Une calibration ne garde que des statistiques (moyenne, écart-type et centiles
+de chaque critère, centiles du score, nombre d'unités, réglages ; la pente du
+rythme sur la longueur des vers en vers libre, les deux classes de mètre en
+classique) : les textes ne sont pas livrés. Toutes sont en mode `auto`, avec les réglages par défaut des critères.
 
 Depuis le 2026-12-07, les trois viennent d'un même fonds : tous les poèmes en
 vers réunis pour le projet, nettoyés (codages, numérisation, numéros, titres,
@@ -71,7 +73,7 @@ traductions, sans prose ni versets, sans les *Calligrammes* d'Apollinaire
 - **Classique** (`calibration_classique.json`) : 43 590 unités de 562
   auteurs, XVIe–XXe siècles (pour l'essentiel 1650–1920) : le corpus Malherbə
   (CRISCO, université de Caen ; CC BY-NC-SA ; dépôt du 28 novembre 2026),
-  33 661 unités, Wikisource, 9 053, et quelques anthologies et recueils
+  33 661 unités, Wikisource, 9 325, et quelques anthologies et recueils
   imprimés. Le théâtre en vers y entre (7 367 morceaux : Corneille, Molière,
   Racine…), ainsi que les poèmes rimés sur des mètres mêlés d'auteurs nés
   avant le vers libre (La Fontaine).
@@ -97,5 +99,5 @@ riment moins souvent et ont plus de rythme que l'ensemble du corpus.
 
 Face à la poésie contemporaine, *Les Châtiments* ressortent surtout plus denses
 en rimes (z +1.61), puis en rythme (z +0.33) ; en échos de syllabes (z +0.05)
-et en insistances (z −0.08), ils sont dans la moyenne. Pour comparer des poèmes classiques entre
-eux, prenez la calibration classique.
+et en insistances (z −0.08), ils sont dans la moyenne. Pour comparer des
+poèmes classiques entre eux, prenez la calibration classique.

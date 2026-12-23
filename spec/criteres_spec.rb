@@ -25,8 +25,8 @@ RSpec.describe Claudel::Criteres::Echos do
     (distance / (distance + 2.0)) * Math.exp(-distance / 40.0)
   end
 
-  # vers de 5 syllabes (impair : pas de césure) ; seule la dernière est en
-  # position, les syllabes 0 à 3 sont libres
+  # vers de 5 syllabes (pas de césure hors de 8, 12 et 14 syllabes) ; seule la
+  # dernière est en position, les syllabes 0 à 3 sont libres
   def vers(syllabes, mots) = fake_analysis(syllabes, mots)
 
   it 'sature une chaîne proche de la même forme (préfixe « dé- » répété)' do
@@ -158,8 +158,8 @@ end
 
 RSpec.describe Claudel::Criteres::Rimes do
   describe 'proximité en vers (règle des deux couleurs, puis rime distante)' do
-    # Une rime de 3 phones par lettre du schéma ; vers de 3 syllabes (impair :
-    # pas de césure), premières syllabes toutes distinctes -> seules les fins
+    # Une rime de 3 phones par lettre du schéma ; vers de 3 syllabes (trop
+    # courts pour une césure), premières syllabes toutes distinctes -> seules les fins
     # de vers peuvent se répéter.
     rhymes = { 'A' => 'bɛl', 'B' => 'ʁoz', 'C' => 'mɔʁ', 'D' => 'nɥi', 'E' => 'ʒuʁ' }
     scheme_poem = lambda do |scheme|
@@ -207,7 +207,7 @@ RSpec.describe Claudel::Criteres::Rimes do
   it 'compte la rime de fin de vers (poids 1.0) entre deux vers' do
     poem = [fake_analysis(%w[la bɛl], %w[pa bel]), fake_analysis(%w[ʁɛ bɛl], %w[ʁo pel])]
     # fin de vers 'bɛl' dans les deux vers -> 1 paire, valeur 3 phones × min(1.0, 1.0)
-    # césures (vers pairs -> milieu) : 'la' vs 'ʁɛ', formes différentes -> 0
+    # 'la' et 'ʁɛ' ne sont pas en position (pas de césure dans 2 syllabes) -> 0
     expect(described_class.score_brut(poem)).to be_within(0.001).of(3.0)
   end
 
@@ -269,7 +269,7 @@ RSpec.describe Claudel::Criteres::Rimes do
   end
 
   it 'pondère la césure (0.7) sous la fin de vers et le groupe (0.4) sous la césure (vers classique)' do
-    # vers de 3 syllabes (impair -> pas de césure), accent de mot ˌ en position 1
+    # vers de 3 syllabes (pas de césure : voir « césure » plus bas), accent de mot ˌ en position 1
     v = ->(mots) { fake_analysis(%w[la bɛl ʁo], mots, accents_mots: [1]) }
     poem = [v.call(%w[pa bel ro]), v.call(%w[ta pel trop])]
     # fin de vers 'ʁo' : 2 phones × 1.0 = 2.0 ; groupe 'ɛl' (mot « bel » : 3 phones communs) × 0.4 = 1.2
@@ -323,9 +323,14 @@ RSpec.describe Claudel::Criteres::Rimes do
   end
 
   it 'ignore une position dont la forme reste sous phones_min (syllabe d’un phone en début de vers)' do
-    # 2 syllabes -> césure sur 'a' (1 phone, rien avant pour compléter)
-    occ = described_class.occurrences_positionnelles([fake_analysis(%w[a bɛl], %w[xa bel])], described_class::DEFAUTS)
-    expect(occ.map { |o| [o.forme, o.classe] }).to eq([['ɛl', :fin_de_vers]])
+    # 'a', accentué : 1 phone, rien avant pour compléter
+    poem = [fake_analysis(%w[a bɛl], %w[xa bel], accents_mots: [0])]
+    formes = lambda do |phones_min|
+      cfg = described_class::DEFAUTS.merge(phones_min: phones_min)
+      described_class.occurrences_positionnelles(poem, cfg).map(&:forme)
+    end
+    expect(formes.call(2)).to eq(['ɛl'])
+    expect(formes.call(1)).to contain_exactly('a', 'ɛl')
   end
 
   it 'ignore un vers sans syllabes (ex. ligne mal phonétisée)' do

@@ -8,7 +8,7 @@ require_relative 'echos'
 module Claudel
   module Criteres
     # Assonances et allitérations : insistances locales (Claudel::Insistance,
-    # voir insistance.rb) — un son, voyelle ou première consonne d'attaque, qui
+    # voir insistance.rb) — un son, voyelle ou consonne de l'attaque, qui
     # revient plus souvent que prévu dans la fenêtre d'un vers. Chaque insistance
     # compte pour sa part de l'excédent de surprise de sa fenêtre,
     # × insistances[:valeur]. Un son isolé répété dans le poème ne compte pas.

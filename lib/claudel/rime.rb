@@ -3,10 +3,11 @@
 require_relative 'phonemes'
 
 module Claudel
-  # La rime d'une position (critère 2), au sens du vers français : la voyelle
-  # de la syllabe et ce qui la suit, sans l'attaque (« âtre » et « grisâtres » :
-  # /atʁ/). Une voyelle finale seule prend la consonne qui la précède
-  # (« blés »/« mêlés » : /le/), pour atteindre le minimum de phones.
+  # La rime d'une position (critères :rimes et :echos), au sens du vers
+  # français : la voyelle de la syllabe et ce qui la suit, sans l'attaque
+  # (« âtre » et « grisâtres » : /atʁ/). Une voyelle finale seule prend la
+  # consonne qui la précède (« blés »/« mêlés » : /le/), pour atteindre le
+  # minimum de phones.
   # @private
   module Rime
     module_function

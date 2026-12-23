@@ -17,11 +17,13 @@ module Claudel
     # /atʁ/ ; « amour » et « toujours » : /uʁ/), l'attaque n'y entre pas.
     # Elle compte au moins phones_min = 2 phones : une voyelle finale seule
     # prend la consonne qui la précède (« blés » et « mêlés » : /le/), si bien
-    # qu'une rime pauvre (voyelle seule : « ami »/« fini ») ne compte pas.
+    # qu'une voyelle seule en commun (« ami »/« fini ») n'y suffit pas ; la rime
+    # pauvre de fin de vers est comptée à part (voir plus bas).
     # Poids par classe de position, selon le régime du vers
     # (Scansion::Accents::Analyse#regime) : en vers classique, fin de vers
     # 1.0, césure 0.7, fin de groupe 0.4 ; en vers contemporain, pas de
-    # césure, et la fin de groupe, qui en tient lieu, pèse 0.7. Une paire de positions de même forme contribue
+    # césure, et la fin de groupe, qui en tient lieu, pèse 0.7.
+    # Une paire de positions de même forme contribue
     # valeur × min(poids des deux positions) × proximité en vers, où la valeur
     # est le nombre de phones communs à la fin des deux mots, au moins ceux de
     # la forme : une rime riche (« chanté »/« enchanté » : /ʃɑ̃te/) vaut plus
@@ -189,7 +191,7 @@ module Claudel
           ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
                            debuts: Rime.debuts_syllabes(phones_syl), phones: phones_syl.flatten,
                            indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),
-                           contemporain: analysis.respond_to?(:regime) && analysis.regime == :contemporain)
+                           contemporain: analysis.regime == :contemporain)
         end
 
         # Occurrence positionnelle à la syllabe +syl_idx+.

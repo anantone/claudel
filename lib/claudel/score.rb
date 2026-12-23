@@ -15,7 +15,8 @@ module Claudel
   #   exclus ; nil s'il n'y en a aucun) : la calibration y rapporte le rythme
   #   (Calibration::AJUSTES_LONGUEUR)
   # - +regime+       : régime du poème (:classique, :contemporain ; nil si
-  #   inconnu) : une calibration de vers classique n'ajuste pas le rythme
+  #   inconnu) : Calibration.ajuster y reconnaît un corpus classique, dont
+  #   le rythme n'est pas ajusté à la longueur des vers
   # - +criteres+     : { nom => { brut:, densite:, poids:, poids_defaut:, repetitions:, centre_reduit:,
   #   centile: } }
   #   (+repetitions+ = détail (.expliquer) du critère, nil s'il n'en a pas — évite
@@ -48,6 +49,11 @@ module Claudel
     # alors en écarts-types (0 = poème moyen du corpus), et les poids ont le
     # même sens pour tous les critères (voir calibration.rb).
     #
+    # Un poème sans aucun son (vide, ou de la ponctuation seule) n'a pas de
+    # score : +score+ et les centres-réduits valent nil. Centrées-réduites,
+    # ses densités nulles le donnaient très en dessous de tout corpus (−2σ
+    # face à la calibration de référence) ; Calibration.ajuster l'écarte déjà.
+    #
     # @param input [Array<String>, Array<Scansion::Accents::Analyse>] vers ou analyses
     # @param mode [Symbol] :auto (défaut), :classique ou :contemporain (si vers donnés)
     # @param registre [Symbol] :soutenu (défaut) ou :parle (si vers donnés)
@@ -55,10 +61,6 @@ module Claudel
     #   ou :tous (si vers donnés ; voir Claudel.analyser)
     # @param config [Hash] ex. { poids_criteres: { rimes: 2.0 }, proximite_lambda: 60 }
     #   (réglages connus et leurs valeurs : voir Reglages)
-    # Un poème sans aucun son (vide, ou de la ponctuation seule) n'a pas de
-    # score : +score+ et les centres-réduits valent nil. Centrées-réduites,
-    # ses densités nulles le donnaient très en dessous de tout corpus (−2σ
-    # face à la calibration de référence) ; Calibration.ajuster l'écarte déjà.
     #
     # @return [ResultatScore]
     # @raise [ReglageInvalide] réglage inconnu ou d'un autre genre que celui attendu
@@ -136,7 +138,7 @@ module Claudel
     # Régime du poème (celui de ses vers, que scansion résout pour tout le
     # poème) : :contemporain ou :classique ; nil si inconnu.
     def regime_du_poeme(poem)
-      poem.find { |analysis| analysis.respond_to?(:regime) && analysis.regime }&.regime
+      poem.find(&:regime)&.regime
     end
 
     # Ajoute à chaque critère sa densité centrée réduite (+centre_reduit+) et

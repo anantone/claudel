@@ -9,10 +9,11 @@ require_relative 'classes_metre'
 #
 # Les densités brutes des critères n'ont ni la même échelle ni la même
 # dispersion (corpus contemporain de référence : échos ≈ 0.015, rimes ≈
-# 0.037, rythme ≈ 0.087, insistances ≈ 0.096, d'écart-type aussi grand que
-# leur moyenne) : à poids égaux, les plus grandes l'emporteraient. Une calibration
-# retient, par critère, la moyenne et l'écart-type de la densité sur un
-# corpus ; chaque densité est alors centrée-réduite avant pondération
+# 0.037, rythme ≈ 0.091, insistances ≈ 0.097 ; écart-type égal à la moyenne
+# pour les insistances, du quart à la moitié environ pour les autres) : à poids
+# égaux, les plus grandes l'emporteraient. Une calibration retient, par
+# critère, la moyenne et l'écart-type de la densité sur un corpus ; chaque
+# densité est alors centrée-réduite avant pondération
 #     z = (densité − moyenne) / écart-type
 # si bien qu'un poids de 1.0 a le même sens pour tous les critères, et que le
 # score se lit en écarts-types : 0 = poème moyen du corpus, > 0 = plus dense.
@@ -20,11 +21,12 @@ require_relative 'classes_metre'
 # Pour la LECTURE, une calibration retient aussi les centiles de chaque
 # densité (+centiles+ : 101 valeurs, du minimum au maximum du corpus) et ceux
 # du score combiné aux poids par défaut (+centiles_score+) : certaines
-# densités sont très asymétriques (insistances : écart-type plus grand que la
-# moyenne, beaucoup de poèmes à 0), si bien qu'un z ne dit pas la même chose
-# d'un critère à l'autre ; « plus dense que 85 % du corpus » si. Les centiles
-# ne servent qu'à l'affichage : le score combine toujours des z. Une
-# calibration sans centiles (antérieure à claudel 0.6) reste valable.
+# densités sont très asymétriques (insistances : écart-type égal à la
+# moyenne en vers libre, environ 4 % de poèmes à 0), si bien qu'un z
+# ne dit pas la même chose d'un critère à l'autre ; « plus dense que 85 % du
+# corpus » si. Les centiles ne servent qu'à l'affichage : le score combine
+# toujours des z. Une calibration sans centiles (antérieure à claudel 0.6)
+# reste valable.
 #
 # RYTHME ET LONGUEUR DES VERS. La densité des motifs rythmiques suit la
 # longueur des vers : un vers n'est comparé qu'à lui-même (mesures égales en
@@ -42,7 +44,7 @@ require_relative 'classes_metre'
 # plus 0,6 σ entre classes de longueur sur les échantillons. Les rimes
 # suivent aussi la longueur, en sens inverse, mais c'est une densité réelle
 # (une rime revient plus souvent) : elles ne sont pas ajustées. Une
-# calibration sans +ajustement_longueur+ (d'avant claudel 0.11) se lit
+# calibration sans +ajustement_longueur+ (d'avant claudel 1.0) se lit
 # comme avant.
 #
 # Sauf en vers classique (corpus dont la majorité des poèmes de régime
@@ -232,7 +234,7 @@ module Claudel
       # ceux qui influent sur les densités : un défaut modifié dans le code
       # (ex. lambda_rime) rend donc une ancienne calibration incompatible.
       # Sous forme JSON (symboles -> chaînes) : comparables avant et après
-      # #save/#load.
+      # #sauvegarder/.charger.
       # Dans un bloc Scansion.avec_diction, les densités lisent les accents de
       # diction : +reglages+ porte alors « diction: true » et poids_diction, si
       # bien qu'une calibration faite avec eux ne correspond pas à un score fait
@@ -240,7 +242,7 @@ module Claudel
       # @return [Hash]
       # @private
       def reglages_de(config)
-        diction = Scansion.respond_to?(:diction?) && Scansion.diction?
+        diction = Scansion.diction?
         neutres = diction ? CLES_NEUTRES - %i[poids_diction] : CLES_NEUTRES
         effective = Criteres.fusionner_reglages(Reglages.par_defaut, config).except(*neutres)
         effective[:diction] = true if diction

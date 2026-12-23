@@ -8,8 +8,13 @@
 #                               qui doit rester le nom du module Ruby)
 #   .poids_par_defaut(regime)  -> poids par défaut (selon le régime du poème)
 #   .score_brut(poem, config) -> score BRUT (non normalisé)
-# Le poids effectif se règle via config[:poids_criteres][cle] : ajouter un critère
-# ou modifier les pondérations ne demande AUCUN changement de code (notes §5).
+#   ::DEFAUTS                -> Hash de ses réglages et de leurs valeurs par
+#                               défaut, {} s'il n'en a pas : sans la constante,
+#                               tout score avec une config lève NameError
+#   .expliquer(poem, config) -> facultatif : ses répétitions, dont les +total+
+#                               font le score brut (détail et apport par vers)
+# Le poids effectif se règle via config[:poids_criteres][cle] ; un critère
+# s'ajoute par Criteres.enregistrer, sans toucher au code du gem (notes §5).
 #
 
 module Claudel
@@ -22,7 +27,7 @@ module Claudel
     ANCIENNES_CLES = { patterns_rythmiques: :motifs_rythmiques }.freeze
 
     class << self
-      # Enregistre un critère (module répondant à .cle / .poids_par_defaut / .score_brut).
+      # Enregistre un critère (module répondant au protocole de l'en-tête).
       # @param criterion [Module]
       def enregistrer(criterion)
         @registry[criterion.cle] = criterion

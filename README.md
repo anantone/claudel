@@ -89,7 +89,7 @@ result = Claudel.score(lines, mode: :contemporain)
 # nombres: :tous lit tous les nombres écrits en chiffres (poème tapé par son
 # auteur) ; par défaut, la lecture prudente de scansion (textes récoltés)
 
-result.score         # => 0.05235  score global de densité phonétique
+result.score         # => 0.05239  score global de densité phonétique
 result.total_phones  # => 339      longueur du poème en phones (normalisation)
 result.vers          # => 17
 result.criteres      # => { rimes: { brut: 15.763, densite: 0.04650, poids: 0.5 }, ... }
@@ -116,10 +116,9 @@ registre:, nombres:)`).
 
 ### Pondération configurable
 
-Chaque critère a un poids par défaut, réglable via `config[:poids_criteres]` — aucun
-changement de code nécessaire ; chaque critère accepte aussi ses propres
-réglages (voir `DEFAUTS` dans `lib/claudel/criteres/*.rb`). Récapitulatif des
-réglages et de leur rôle :
+Chaque critère a un poids par défaut, réglable via `config[:poids_criteres]`,
+et ses propres réglages (voir `DEFAUTS` dans `lib/claudel/criteres/*.rb`).
+Récapitulatif des réglages et de leur rôle :
 
 | Clé de config | Défaut | Rôle |
 |---|---|---|
@@ -127,8 +126,8 @@ réglages et de leur rôle :
 | `insistances: { valeur:, debord:, fenetre_min:, pas_min:, t_min:, z0:, entrelacs:, poids_richesse:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 20 / 8 / 1.0 / 0.5 / 2.0 / 0.25 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min`, prises sur autant de vers qu'il faut ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; surprise d'une suite dont les occurrences ne sont pas des essais pour un autre son (insistances entrelacées) ; poids ajouté à une occurrence par partie de syllabe partagée avec une autre (richesse) ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
 | `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité des échos `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
 | `saturation` | 0.5 | échos : la k-ième paire d'une chaîne proche de même forme vaut ×k^(−saturation) (un préfixe répété devient un procédé) ; 0 = aucune |
-| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4 ; aux échos, aussi un mot préfixé : « armée »/« désarmée ») ; vaut aussi pour les rimes : un mot qui rime avec lui-même est une reprise, pas une rime |
-| `ignorer_syllabes_fonctionnelles` | true | ignore les rimes et échos portés par des mots fonctionnels, sauf en fin de vers (toujours accentuée : « tout comme » rime avec « pomme ») |
+| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4 ; aux échos, aussi un mot préfixé : « armée »/« désarmée ») ; vaut aussi pour les rimes (un mot qui rime avec lui-même est une reprise, pas une rime) et, pour `penalite_mot`, aux insistances |
+| `ignorer_syllabes_fonctionnelles` | true | ignore les rimes et échos portés par des mots fonctionnels, sauf en fin de vers (toujours accentuée : « tout comme » rime avec « pomme ») ; les inversions les ignorent aussi en fin de vers |
 | `poids_positions: { fin_de_vers:, cesure:, groupe: }` | 1.0 / 0.7 / 0.4 | poids des positions en vers classique (rimes) |
 | `poids_positions_contemporain: { fin_de_vers:, groupe: }` | 1.0 / 0.7 | en vers contemporain : pas de césure, la fin de groupe en tient lieu |
 | `phones_min` | 2 | rime et écho = voyelle et ce qui suit, ≥ 2 phones |
@@ -137,8 +136,7 @@ réglages et de leur rôle :
 | `bonus_vers`, `bonus_recurrence`, `pas_min` | 1.0, 1.0, 6 | poids du score de vers et de la récurrence de signature (motifs rythmiques) ; un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que des vers d'un mot ne fassent pas un rythme (`nil` ou 0 : en entier) |
 | `poids_diction` | 0.3 | avec les accents de diction (`--diction`, `Scansion.avec_diction`) : part du rythme comptée sur les mesures fines, que coupent aussi les ˌ (le reste sur les mesures des groupes) ; un écho qu'un ˌ crée avec la mesure d'un autre groupe compte en entier. Provisoire. Sans accents de diction, sans effet |
 
-Chaque critère accepte aussi ses propres réglages (voir `DEFAUTS` dans
-`lib/claudel/criteres/*.rb`) :
+Par exemple :
 
 ```ruby
 Claudel.score(lines, mode: :contemporain, config: {
@@ -236,8 +234,8 @@ Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Cal
 aussi en rang : `result.criteres[:insistances][:centile]` (« plus dense que
 85 % du corpus »), et `result.centile` pour le poème, si aucun poids n'a été
 changé. C'est plus juste que le z pour un critère asymétrique : les
-insistances ont un écart-type plus grand que leur moyenne, et beaucoup de
-poèmes à 0. Les centiles ne servent qu'à la lecture ; le score combine
+insistances ont en vers libre un écart-type égal à leur moyenne, et quelques
+poèmes à 0 (environ 4 %). Les centiles ne servent qu'à la lecture ; le score combine
 toujours des z. Une calibration d'avant claudel 0.6 n'a pas de centiles
 (`centile` vaut alors nil) : refaites-la pour les avoir.
 
@@ -291,8 +289,9 @@ Les rapports, eux, se font en série (`--jobs` sans `--calibrer` est signalé).
 `--analyses DOSSIER` garde les analyses de scansion dans ce dossier et les y
 relit, pour les rapports comme pour `--calibrer` : utile pour enchaîner
 `script/normes_sons.rb --analyses DOSSIER` et plusieurs calculs sur les mêmes
-poèmes. La clé est le texte et la version de scansion, pas son code : videz le
-dossier après un changement de scansion. Les analyses y sont gardées par
+poèmes. La clé est le texte, la façon de le lire (mode, registre, nombres,
+accents de diction) et la version de scansion, pas son code : videz le dossier
+après un changement non publié de scansion. Les analyses y sont gardées par
 `Marshal`, qui peut exécuter du code en relisant : ne donnez à `--analyses`
 qu'un dossier à vous.
 
@@ -334,23 +333,23 @@ Exemple (`claudel --mode contemporain dioptre4.txt`) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.05235
+score de densité phonétique : 0.05239
   rimes                    poids  0.5  brut    15.763  densité 0.04650
   echos                    poids  1.0  brut    10.913  densité 0.03219
-  insistances              poids  0.5  brut    18.883  densité 0.05570
+  insistances              poids  0.5  brut    18.967  densité 0.05595
   motifs_rythmiques        poids  1.0  brut    25.000  densité 0.07375
 ```
 
 ```
 $ claudel --moyenne mes_poemes/*.txt
 ...
-== moyenne : 104 fichiers, score 0.04496 (médiane 0.04435, min 0.01481, max 0.16587)
+== moyenne : 104 fichiers, score 0.05996 (médiane 0.05453, min 0.02551, max 0.28372)
 ```
 
 ```
 $ claudel --repetitions --mode contemporain dioptre4.txt
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique : 0.05235
+score de densité phonétique : 0.05239
   ...
 -- rimes et rimes internes : 9 formes, brut 15.763 --
   [rime ɛʁ] valeur 2, 5 occ., total 6.958
@@ -362,9 +361,9 @@ score de densité phonétique : 0.05235
     v1@29 "lestes" -> v7@161 "stèle" : valeur 4 d=132 prox=0.036 mot×1.0 contrib=0.145
     v7@161 "stèle" -> v8@180 "célestes" : valeur 4 d=19 prox=0.563 mot×1.0 contrib=2.251
     ...
--- insistances (assonances, allitérations) : 10 unités, brut 18.883 (top 10) --
-  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.40, poids 1.06, total 5.348 : suivie virevoltantes virevoltantes
-  [insistance voyelle ɔ̃] ×3 sur 12 syll. (v16), surprise 1.89, poids 1.22, total 3.147 : d’ombres ton nom
+-- insistances (assonances, allitérations) : 10 unités, brut 18.967 (top 10) --
+  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.40, poids 1.06, total 5.347 : suivie virevoltantes virevoltantes
+  [insistance voyelle ɔ̃] ×3 sur 12 syll. (v16), surprise 1.89, poids 1.22, total 3.152 : d’ombres ton nom
   ...
 -- motifs rythmiques : brut 25.000 ; signatures : [3, 4, 2] [4, 2, 4] [3, 4] ... --
   [vers régulier 2+2+2] v8, régularité 4, total 4.000
@@ -372,7 +371,7 @@ score de densité phonétique : 0.05235
   ...
 -- apport par vers (densité) --
   v0    +0.0004  rim 0.70 éch 0.01 ins 0.00 ryt 0.00  étrangères à ton nom, miroir
-  v1    +0.0020  rim 0.00 éch 0.41 ins 1.15 ryt 1.00  les alouettes lestes qui mélangent
+  v1    +0.0020  rim 0.00 éch 0.41 ins 1.16 ryt 1.00  les alouettes lestes qui mélangent
   ...
 ```
 
@@ -381,7 +380,7 @@ score de densité phonétique : 0.05235
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
 | Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/), ≥ 2 phones ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7 du vers de 14, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot fonctionnel ignorée, sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
-| Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** (sauf en fin de vers) et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
+| Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots fonctionnels** (sauf en fin de vers ; toujours, pour une inversion) et e caducs (« alouet-tes ») ignorées | 0.5 (contemporain : 1.0) |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
 | Motifs rythmiques | `:motifs_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |
 
@@ -471,17 +470,22 @@ plutôt que des vers. Aux corpus de calibration de les écarter.
 lib/claudel.rb                              point d'entrée (require "claudel")
 lib/claudel/phonemes.rb                     Claudel::Phonemes  — syllabes IPA -> phones
 lib/claudel/unites.rb, inversions.rb        Claudel::Unites     — unités de répétition (Unite) ; les seules inversées
+lib/claudel/racines.rb, chaines.rb          mots de même racine ; saturation d'une chaîne d'échos
+lib/claudel/positions.rb                    Claudel::Positions — positions remarquables d'un vers
 lib/claudel/insistance.rb, insistance/*.rb  Claudel::Insistance — insistances, normes des sons
 lib/claudel/rime.rb                         Claudel::Rime      — forme d'une rime ou d'un écho
 lib/claudel/portee.rb                       Claudel::Portee    — poèmes hors de portée (HorsDePortee)
 lib/claudel/criteres.rb                     Claudel::Criteres  — registre des critères
 lib/claudel/reglages.rb                     Claudel::Reglages  — réglages connus, vérifiés (ReglageInvalide)
-lib/claudel/criteres/rimes.rb               rimes et rimes internes
+lib/claudel/criteres/rimes.rb, rimes_pauvres.rb  rimes et rimes internes ; rimes pauvres de fin de vers
 lib/claudel/criteres/echos.rb               échos de syllabes et inversions
 lib/claudel/criteres/insistances.rb         assonances et allitérations
-lib/claudel/criteres/motifs_rythmiques.rb motifs rythmiques
+lib/claudel/criteres/motifs_rythmiques.rb   motifs rythmiques
 lib/claudel/calibration.rb, forme_calibration.rb  Claudel::Calibration — densités centrées-réduites ; forme d’un fichier lu
+lib/claudel/ajustement_longueur.rb, classes_metre.rb  rythme rapporté à la longueur des vers ; normes par classe de mètre
 lib/claudel/score.rb, par_vers.rb           Claudel.score -> ResultatScore (apport de chaque vers compris)
+lib/claudel/parallele.rb, cache_analyses.rb  calcul d'un corpus sur plusieurs processus ; analyses gardées sur disque
+lib/claudel/version.rb                      Claudel::VERSION
 lib/claudel/cli.rb                          Claudel.lancer (via bin/claudel), mis en œuvre par Claudel::CLI
 data/*.json                                 calibrations d'exemple (provenance : data/README.md)
 script/split_corpus.rb                      découpe un corpus en unités pour --calibrer
@@ -490,14 +494,15 @@ script/normes_sons.rb                       normes des sons d'un ou plusieurs co
 
 L'API tient en peu de noms : `Claudel.analyser`, `Claudel.score` et
 `Claudel.lancer` ; `Claudel::Calibration` (`ajuster`, `charger`, `reference`
-et ses méthodes d'instance) ; `Claudel::Reglages.verifier` ;
-`Claudel::Portee.verifier` ; `Claudel::CacheAnalyses` ; `Claudel::Parallele.map` ;
-`Claudel::Phonemes` ; `Claudel::Unites.mot_fonctionnel?` ; le registre
-`Claudel::Criteres` (`tous`, `[]`, `enregistrer`, `fusionner_reglages`) et le
-protocole d'un critère (`cle`, `poids_par_defaut`, `score_brut`, `expliquer`) ;
-`Claudel::Insistance::Normes` (`comptes`, `construire_depuis_comptes`,
-`reglages_de`) ; et les objets rendus (`ResultatScore`, `Repetition`, `Unite`,
-`Criteres::Rimes::Repetition` et `OccurrencePosition`,
+et ses méthodes d'instance) ; `Claudel::Reglages` (`verifier`, `par_defaut`) ;
+`Claudel::Portee.verifier` ; `Claudel::CacheAnalyses` ; `Claudel::Parallele`
+(`map`, `coeurs`) ; `Claudel::Phonemes` ; `Claudel::Unites.mot_fonctionnel?` ;
+le registre `Claudel::Criteres` (`tous`, `[]`, `enregistrer`,
+`fusionner_reglages`) et le protocole d'un critère (`cle`, `poids_par_defaut`, `score_brut`, la constante
+`DEFAUTS`, un Hash de ses réglages, vide s'il n'en a pas, et, facultatif,
+`expliquer`) ; `Claudel::Insistance::Normes` (`comptes`,
+`construire_depuis_comptes`, `reglages_de`) ; et les objets rendus (`ResultatScore`, `Repetition`, `Unite`,
+`Criteres::Rimes::Repetition` et `OccurrencePosition`, `Criteres::Echos::Occurrence`,
 `Criteres::MotifsRythmiques::Motif`, `Insistance::Cas`). Le reste est privé,
 ou caché de la documentation générée quand il doit rester appelable d'un
 module du gem à l'autre ; `spec/surface_spec.rb` en tient la liste.
@@ -505,8 +510,8 @@ module du gem à l'autre ; `spec/surface_spec.rb` en tient la liste.
 Un poème est un `Array<Scansion::Accents::Analyse>` (voir
 `Claudel.analyser`). Les unités de répétition portent leur position **absolue
 en phones** dans le poème et le mot d'origine. Un phone vaut 1 phone même sur
-plusieurs codepoints (voyelles nasales, affriquées : marques combinantes
-rattachées au caractère de base).
+plusieurs codepoints (voyelles nasales : la marque combinante est rattachée au
+caractère de base) ; une affriquée en vaut deux (« tch » : /t/ et /ʃ/).
 
 ## Licence
 

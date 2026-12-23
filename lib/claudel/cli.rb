@@ -7,8 +7,11 @@ require_relative '../claudel' unless defined?(Claudel)
 # cli.rb — ligne de commande de claudel (via bin/claudel).
 #
 #   claudel --version | --help
-#   claudel [--mode auto|classique|contemporain] [--registre soutenu|parle] [--nombres prudente|tous] [--diction]
-#           [--repetitions] [--moyenne] [--poids k=w,k=w] [--regler clé=valeur]... <fichier...>
+#   claudel [--mode auto|classique|contemporain] [--registre soutenu|parle]
+#           [--nombres prudente|tous] [--diction] [--repetitions] [--moyenne]
+#           [--poids k=w,k=w] [--regler clé=valeur]...
+#           [--calibration FICHIER|reference] [--calibrer SORTIE.json]
+#           [--jobs N] [--analyses DOSSIER] [--liste FICHIER] <fichier...>
 #
 # Chaque fichier = un poème (un vers par ligne, lignes vides ignorées) ;
 # le rapport affiche le score global de densité phonétique et le détail
@@ -56,8 +59,6 @@ module Claudel
         return sortie_aide if opts[:help]
 
         return rapport_fichiers(opts) unless opts[:diction]
-        return erreur_usage("--diction : cette version de scansion n'a pas d'accents de diction") unless
-          Scansion.respond_to?(:avec_diction)
 
         Scansion.avec_diction { rapport_fichiers(opts) }
       end
@@ -102,8 +103,8 @@ module Claudel
       # --calibrer : score le corpus (sans rapport par fichier) et enregistre
       # moyenne / écart-type de la densité de chaque critère. Réparti sur
       # --jobs processus (défaut : un par cœur) ; même résultat qu'en série.
-      # @return [Integer] code de sortie
       # Un poème hors de portée (HorsDePortee) est écarté, pas un échec.
+      # @return [Integer] code de sortie
       def calibrer(opts)
         tous = scorer_corpus(opts) # sans les poèmes en échec
         results = tous - [:hors_de_portee]
@@ -409,7 +410,7 @@ module Claudel
         end
       end
 
-      # Apport de chaque vers (Claudel.par_vers), avec sa part de chaque critère.
+      # Apport de chaque vers (ResultatScore#par_vers), avec sa part de chaque critère.
       def afficher_par_vers(result, poem)
         unite = result.calibre ? 'σ' : 'densité'
         puts format('-- apport par vers (%<u>s) --', u: unite)

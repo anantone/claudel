@@ -118,7 +118,7 @@ RSpec.describe 'CLI' do
 
   it '--poids change le score affiché' do
     Tempfile.create(['poeme', '.txt']) do |f|
-      f.puts 'Pour qui sont ces serpents qui sifflent sur vos têtes ?' # insistance /s/ : critère 1 > 0
+      f.puts 'Pour qui sont ces serpents qui sifflent sur vos têtes ?' # insistance /s/ : critère :insistances > 0
       f.flush
       run = lambda do |argv|
         old = $stdout

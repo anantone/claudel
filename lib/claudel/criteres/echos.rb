@@ -32,7 +32,7 @@ module Claudel
     #   comptent (deux « sœʁ » identiques sont un écho, pas une inversion).
     #
     # Chaque paire d'occurrences consécutives contribue
-    #     valeur × proximité(d) × pénalité_mot
+    #     valeur × proximité(d) × penalite_mot
     # avec d = distance ABSOLUE en phones, proximité(d) = (d/(d+a))·e^(−d/λ).
     # Les syllabes de mots fonctionnels et les e caducs sont ignorés.
     #
@@ -105,7 +105,7 @@ module Claudel
         end
 
         # Proximité en phones : pénalise la gémination (d = 1), culmine vers
-        # d ≈ 9, puis décroît (notes §2).
+        # d = 8, puis décroît (notes §2).
         # @param distance [Integer]
         # @return [Float]
         # @private

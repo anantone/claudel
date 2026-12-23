@@ -205,10 +205,26 @@ module Claudel
       norm1 == norm2 || longueur_prefixe_commun(norm1, norm2) >= root_min
     end
 
+    # Mots gardés en mémoire par normaliser_mot et par mot_fonctionnel? : les
+    # mêmes mots reviennent d'un vers et d'un poème à l'autre, et chaque
+    # critère les redemande. Au-delà, tout est oublié : un processus qui
+    # dure (un serveur) ne grossit pas sans fin.
+    MEMO_MOTS_MAX = 50_000
+
     # Normalise une surface de mot pour la comparaison (minuscules, sans accents).
+    # @return [String] gelée
     # @private
     def normaliser_mot(word)
-      word.unicode_normalize(:nfd).gsub(/\p{Mn}/, '').downcase
+      memoriser(:normalises, word) { word.unicode_normalize(:nfd).gsub(/\p{Mn}/, '').downcase.freeze }
+    end
+
+    # Ce que le bloc dit de +word+, calculé une fois (voir MEMO_MOTS_MAX).
+    def memoriser(table, word)
+      memo = (@memo ||= {})[table] ||= {}
+      memo.fetch(word) do
+        memo.clear if memo.size >= MEMO_MOTS_MAX
+        memo[word] = yield
+      end
     end
 
     # Longueur du préfixe commun de deux chaînes.
@@ -236,13 +252,15 @@ module Claudel
     def mot_fonctionnel?(word)
       return false if word.nil?
 
-      parts = word.downcase.split(/['’-]/).reject(&:empty?)
-      !parts.empty? && parts.all? do |part|
-        FRAGMENTS_CLITIQUES.include?(part) || Scansion::Accents::MOTS_FONCTIONNELS.key?(part)
+      memoriser(:fonctionnels, word) do
+        parts = word.downcase.split(/['’-]/).reject(&:empty?)
+        !parts.empty? && parts.all? do |part|
+          FRAGMENTS_CLITIQUES.include?(part) || Scansion::Accents::MOTS_FONCTIONNELS.key?(part)
+        end
       end
     end
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-    private_class_method :extraire_vers, :unites_syllabes, :forme_inversion, :longueur_prefixe_commun
+    private_class_method :extraire_vers, :unites_syllabes, :forme_inversion, :longueur_prefixe_commun, :memoriser
   end
 end

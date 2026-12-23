@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.1.1 (2026-12-23)
+
+- **Documentation et commentaires relus contre le code** : README, `data/README.md`, commentaires de `lib/` et des specs. Exemples du README refaits avec les normes des sons de 1.1.0 (score du poème d'exemple 0.05239, était 0.05235), moyenne de 104 poèmes corrigée, fichiers manquants ajoutés aux listes, anciens noms remplacés. Le protocole d'un critère ajouté dit qu'il lui faut une constante `DEFAUTS` : sans elle, un score avec une config lève `NameError`. Aucun score ne change.
+- **Mots normalisés une fois.** `Unites.normaliser_mot` (casse et accents ôtés) et `Unites.mot_fonctionnel?` gardent leur réponse par mot, 50 000 mots au plus (`MEMO_MOTS_MAX`, puis tout est oublié) : les mêmes mots reviennent d'un vers et d'un poème à l'autre, et chaque critère les redemandait à chaque paire d'occurrences. Mêmes scores ; un score est environ 15 % plus court (poème de 68 vers). `normaliser_mot` rend une chaîne gelée.
+- **Tests de présence retirés.** claudel demandait à scansion s'il connaissait les accents de diction, les échos de diction et le régime d'une analyse : toute scansion que le gemspec permet (`~> 5.0`) les connaît. `claudel --diction` n'a donc plus de message « cette version de scansion n'a pas d'accents de diction ». Mêmes scores.
+
 ## 1.1.0 (2026-12-22)
 
 - **Normes par classe de mètre en vers classique.** Une calibration classique garde aussi les statistiques de deux classes de poèmes (`classes` : `courts`, `longs`, chacune `n` et `stats`), selon la longueur médiane des vers : moins de 10 syllabes (odes, chansons), 10 et plus (décasyllabe et alexandrin). `Calibration#centrer_reduire`, `#centile` et `#ecart_type` lisent un poème face à sa classe (`#stats_pour`, `Claudel::ClassesMetre`), et l'apport par vers suit. Sur le corpus classique entier (43 590 poèmes), les vers courts ont plus de rimes et d'insistances, les vers longs plus de rythme ; la corrélation du score avec la longueur des vers passe de −0,17 à −0,07, la part des poèmes de 7-8 syllabes dans les 10 % du haut de 14 % à 7 %, celle des alexandrins de 7 % à 10 % ; les classements bougent peu (corrélation 0,95, aucun poème de plus de 20 centiles). Il faut 30 poèmes au moins par classe. Une calibration sans `classes` se lit comme avant ; `FormeCalibration` les vérifie s'il y en a.

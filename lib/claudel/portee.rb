@@ -12,7 +12,7 @@ module Claudel
   # répété, les mots fonctionnels ignorés, les rimes de fin de mot ne
   # s'appliquent plus. Un poème est refusé quand au moins +NOMBRE_MIN+ mots ont
   # +LETTRES_MIN+ lettres ou plus et font au moins +PART_MIN+ de ses mots. Sur
-  # les corpus du lab (contemporain, vers libre, samples, Malherbə), deux
+  # un large choix de poèmes contemporains, modernes et classiques, deux
   # poèmes passent la barre (70 % et 86 %) ; le suivant est à 31 %
   # (« hyperconsommation » répété), un poème ordinaire sous 5 %.
   module Portee

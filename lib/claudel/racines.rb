@@ -8,8 +8,8 @@ module Claudel
   # jeu de dérivation fait écho par sa racine, pas par le son.
   # @private
   module Racines
-    # Longueurs de préfixe reconnues : 2 à 4 lettres (« dé-armée »,
-    # « sur-passé », « a-r-rosée »), pas une seule (« p-rose » rime avec
+    # Longueurs de préfixe reconnues : 2 à 4 lettres (« dés-armée »,
+    # « sur-passé », « ar-rosée »), pas une seule (« p-rose » rime avec
     # « rose » sans en dériver).
     LONGUEURS_PREFIXE = (2..4)
 

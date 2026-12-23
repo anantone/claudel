@@ -8,11 +8,10 @@ module Claudel
   # sur les mêmes corpus (normes des sons, puis calibrations, puis relevé) :
   # la scansion fait 70 à 90 % du temps, la relire coûte 2 à 7 ms par poème.
   #
-  # La clé est le contenu (vers, mode, registre, lecture des nombres, diction, version
-  # de scansion), pas le nom du fichier. Elle ne voit pas les changements non
-  # publiés du code de scansion : un dossier de cache ne sert donc qu'à une
-  # seule série de calculs (lab/calibration/regenerer_calibrations.rb en crée
-  # un neuf à chaque lancement).
+  # La clé est le contenu (vers, mode, registre, lecture des nombres, diction,
+  # version de scansion), pas le nom du fichier. Elle ne voit pas les
+  # changements non publiés du code de scansion : mieux vaut un dossier neuf
+  # par série de calculs.
   class CacheAnalyses
     attr_reader :dossier
 
@@ -48,7 +47,7 @@ module Claudel
       lecture = nombres || Scansion::Nombres.lecture
       parts << lecture.to_s unless lecture == :prudente
       # de même les accents de diction (Scansion.avec_diction), absents par défaut
-      parts << 'diction' if Scansion.respond_to?(:diction?) && Scansion.diction?
+      parts << 'diction' if Scansion.diction?
       Digest::SHA256.hexdigest(Marshal.dump(parts))
     end
   end

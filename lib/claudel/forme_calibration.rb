@@ -9,11 +9,12 @@ module Claudel
   # Attendu : +n+ entier positif ; +stats+ non vide, chaque critère avec une
   # +moyenne+ finie, un +ecart_type+ fini, positif ou nul, et s'il y en a, 101
   # +centiles+ croissants ; +centiles_score+ absent, ou 101 nombres
-  # croissants ; +reglages+ absent ou un objet ; +ajustement_longueur+ d’un
+  # croissants ; +reglages+ absent ou un objet ; +ajustement_longueur+ d'un
   # critère absent, ou { pente, log_moyen } finis ; +classes+ absent, ou deux
-  # classes +courts+ et +longs+, chacune { n, stats } de même forme. Un critère que la calibration
-  # ignore n'est pas une faute ici : Calibration#centrer_reduire le dit au
-  # score (un critère ajouté peut venir avec sa propre calibration).
+  # classes +courts+ et +longs+, chacune { n, stats } de même forme. Un critère
+  # que la calibration ignore n'est pas une faute ici :
+  # Calibration#centrer_reduire le dit au score (un critère ajouté peut venir
+  # avec sa propre calibration).
   # @private
   module FormeCalibration
     module_function

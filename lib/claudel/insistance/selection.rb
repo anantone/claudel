@@ -2,7 +2,7 @@
 
 module Claudel
   module Insistance
-    # Choix des insistances candidates (voir insistance.rb, étape 4) : par surprise
+    # Choix des insistances candidates (voir insistance.rb, étape 3) : par surprise
     # décroissante, sans chevauchement pour un même son. Une candidate qui
     # chevauche une insistance déjà prise de ce son (fenêtres voisines) s'y fond
     # si la réunion est au moins aussi surprenante, et sinon tombe : une

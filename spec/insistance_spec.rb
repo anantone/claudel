@@ -73,7 +73,7 @@ RSpec.describe Claudel::Insistance do
                         'et le chat dort près de la fenêtre ouverte'])).to be_empty
     # trois liaisons en /z/ (« nous‿avons‿acheté », « légumes‿au ») et « acheté
     # et des légumes » : un peu, face à une norme de poèmes ; bien moins que
-    # Racine (2.2). Une norme de prose ordinaire serait plus juste (à faire).
+    # Racine (2.8). Une norme de prose ordinaire serait plus juste (à faire).
     racine = insistances(['Pour qui sont ces serpents qui sifflent sur vos têtes ?']).sum(&:total)
     prose = insistances(['Nous avons acheté du pain et des légumes au marché',
                          'puis nous sommes rentrés déjeuner chez ma sœur']).sum(&:total)

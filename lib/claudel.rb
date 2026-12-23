@@ -13,14 +13,17 @@
 #                 les seules inversées ; racines.rb, chaines.rb : mots de
 #                 même racine, saturation d'une chaîne d'échos
 #   insistance.rb Claudel::Insistance — insistances (assonance, allitération)
-#                 du critère :insistances, et leurs normes de fréquence (data/normes_sons.json)
+#                 du critère :insistances, et leurs normes de fréquence
+#                 (data/normes_sons.json)
 #   positions.rb  Claudel::Positions — positions remarquables d'un vers
 #   criteres.rb   Claudel::Criteres — registre des critères (notes §5)
 #   reglages.rb   Claudel::Reglages — réglages connus, vérifiés (ReglageInvalide)
 #   rime.rb       Claudel::Rime — forme d'une rime ou d'un écho (voyelle et ce qui suit)
 #   criteres/*.rb les critères : Rimes, Echos, Insistances, MotifsRythmiques
 #   calibration.rb Claudel::Calibration — standardisation des densités sur un corpus ;
-#                 forme_calibration.rb, la forme d'un fichier de calibration
+#                 forme_calibration.rb, la forme d'un fichier de calibration ;
+#                 ajustement_longueur.rb, le rythme rapporté à la longueur des
+#                 vers ; classes_metre.rb, les normes par classe de mètre
 #   portee.rb     Claudel::Portee — poèmes hors de portée, refusés (HorsDePortee)
 #   score.rb      Claudel.score — score global de densité phonétique par poème ;
 #                 par_vers.rb, l'apport de chaque vers

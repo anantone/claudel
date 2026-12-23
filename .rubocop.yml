@@ -12,7 +12,7 @@ Metrics/BlockLength:
 
 # le module CLI concentre l'affichage du rapport
 Metrics/ModuleLength:
-  Max: 105 # dont la liste des méthodes privées de chaque module (private_class_method)
+  Max: 110 # dont la liste des méthodes privées de chaque module (private_class_method)
   Exclude:
     - 'lib/claudel/cli.rb'
 Metrics/ClassLength:

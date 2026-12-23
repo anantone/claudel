@@ -29,7 +29,7 @@ module Claudel
       return {} if n.zero? # vers sans syllabes (ex. « _13/11/2008_ » mal phonétisé)
 
       classes = { n - 1 => :fin_de_vers }
-      ajouter_cesure(classes, analysis) unless analysis.respond_to?(:regime) && analysis.regime == :contemporain
+      ajouter_cesure(classes, analysis) unless analysis.regime == :contemporain
       ajouter_fins_de_groupe(classes, analysis)
       classes
     end

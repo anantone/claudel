@@ -6,12 +6,12 @@ require_relative 'unites'
 
 #
 # insistance.rb — assonance et allitération mesurées comme des INSISTANCES LOCALES
-# (choix arrêtés le 2026-11-28 ; proposition et mesures dans des notes de
-# conception qui ne font pas partie du gem).
+# (choix arrêtés le 2026-11-28, d'après des notes de conception qui ne font pas
+# partie du gem).
 #
-# Le critère 1 comptait chaque phone répété dans tout le poème : il mesurait
-# l'éventail des sons employés (82 % des écarts entre poèmes venaient de
-# l'inventaire seul) plutôt que l'effet ponctuel d'un son rapproché.
+# Le premier critère de sons du gem comptait chaque phone répété dans tout le
+# poème : il mesurait l'éventail des sons employés (82 % des écarts entre
+# poèmes venaient de l'inventaire seul) plutôt que l'effet ponctuel d'un son rapproché.
 # Une insistance est un son qui revient plus souvent que prévu dans un espace
 # court :
 #
@@ -28,9 +28,10 @@ require_relative 'unites'
 #    la longueur des fenêtres : celles-ci restent en syllabes hors e caducs,
 #    et les e caducs qu'elles enjambent s'ajoutent aux positions de consonne.
 #    Quand l'e tombe, la consonne passe en coda et ne compte plus (« chan-tent »
-#    lu ʃɑ̃t, « pour-pre au » lu puʁpʁ.o). « le », « de », « re- » sont des positions entières.
-#    Une lettre isolée (Insistance.lettre_isolee? : « j j j / u u u ») non plus :
-#    épelée, elle tient à la mise en page plus qu'au son.
+#    lu ʃɑ̃t, « pour-pre au » lu puʁpʁ.o). « le », « de », « re- » sont des
+#    positions entières. Une lettre isolée (Insistance.lettre_isolee? :
+#    « j j j / u u u ») n'est pas une position : épelée, elle tient à la mise
+#    en page plus qu'au son.
 # 2. FENÊTRE : chaque vers, avec +debord+ syllabes de chaque côté, élargie à
 #    +fenetre_min+ syllabes pour les vers courts, prises sur autant de vers
 #    voisins qu'il faut (Baudelaire, vers de 5 et 7 : « senteurs » et
@@ -42,8 +43,8 @@ require_relative 'unites'
 #    syllabes : −log10 P(X >= k), X ~ Binomiale(n, p), où p est la fréquence
 #    du son à cette position dans la norme du corpus (mixte), et elle seule :
 #    un son présent dans tout le poème (sa signature) garde tout son crédit
-#    là où il se resserre (le /l/ de dioptre4). Dans chaque fenêtre, pour chaque son présent 3 fois
-#    au moins, la meilleure suite (au moins +t_min+). Deux suites
+#    là où il se resserre (le /l/ de dioptre4). Dans chaque
+#    fenêtre, pour chaque son présent 3 fois au moins, la meilleure suite (au moins +t_min+). Deux suites
 #    entrelacées ne se diluent pas : les occurrences d'une suite d'au moins
 #    +entrelacs+ ne sont pas des essais pour les autres sons (« les
 #    alouettes lestes » : /l/ et /t/ alternés). Un même son ne compte
@@ -71,8 +72,8 @@ require_relative 'unites'
 #    l'attaque). Le poids d'une insistance est la moyenne de ses occurrences,
 #    rapportée au poids moyen d'une syllabe du poème.
 # Les mots fonctionnels comptent (les /s/ de « ces » et « sur » portent
-# l'allitération de Racine). Familles de sons (labiales, dentales…) : pas
-# encore, voir la proposition.
+# l'allitération de Racine). Les familles de sons (labiales, dentales…)
+# ne sont pas encore prises en compte.
 #
 # Fichiers : insistance/statistiques.rb (surprise binomiale, meilleure suite),
 # insistance/normes.rb (normes du corpus, loi nulle), insistance/fenetres.rb
@@ -179,7 +180,7 @@ module Claudel
         end
       end
 
-      # Normes du corpus (voir Normes.load).
+      # Normes du corpus (voir Normes.charger).
       # @private
       def normes(cfg) = Normes.charger(cfg)
 

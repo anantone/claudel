@@ -4,7 +4,7 @@ require_relative '../criteres'
 
 module Claudel
   module Criteres
-    # Critère 3 — motifs rythmiques (notes §4) : la répétition a une valeur
+    # Motifs rythmiques (notes §4) : la répétition a une valeur
     # en soi. Par vers : Rythme.signature_mesures + Rythme.score (régularité
     # interne) ; une mesure va d'un accent au suivant, le e posttonique
     # ouvrant la suivante (scansion, règle 3.5 e).
@@ -99,7 +99,7 @@ module Claudel
         # motif de vers.
         def ajouter_echos(motifs, poem, fines, cfg, facteur)
           poem.each_with_index do |analysis, i|
-            echo = echo_de(analysis)
+            echo = Scansion::Rythme.echos_diction(analysis)
             next unless echo.positive?
 
             motif = motifs.find { |m| m.type == :vers && m.vers == [i] && m.signature == fines[i] }
@@ -112,17 +112,10 @@ module Claudel
           motif.total += cfg[:bonus_vers] * points * part(motif.signature, cfg[:pas_min])
         end
 
-        def echo_de(analysis)
-          return 0 unless analysis.respond_to?(:diction) && Scansion::Rythme.respond_to?(:echos_diction)
-
-          Scansion::Rythme.echos_diction(analysis)
-        end
-
         # Mesures fines d'un vers : ses accents de diction coupent aussi (une
         # scansion sans eux donne les mesures des groupes).
         def signature_fine(analysis)
-          diction = analysis.respond_to?(:diction) && analysis.diction.to_a.any?
-          diction ? Scansion::Rythme.signature_mesures(analysis, diction: true) : Scansion::Rythme.signature_mesures(analysis)
+          Scansion::Rythme.signature_mesures(analysis, diction: analysis.diction.to_a.any?)
         end
 
         # Motifs d'une lecture (signatures des vers), totaux multipliés par +facteur+.
