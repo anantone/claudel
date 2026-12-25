@@ -7,7 +7,7 @@ require 'rbconfig'
 require 'tmpdir'
 
 # script/normes_sons.rb, lancé comme on le lance : dans un processus à part.
-# Lent (quelques secondes) : la loi nulle est tirée à chaque fois.
+# La loi nulle est tirée à chaque fois : avec peu de fenêtres (--tirages), pour ne pas attendre.
 RSpec.describe 'script/normes_sons.rb' do
   racine = File.expand_path('..', __dir__)
 
@@ -21,7 +21,8 @@ RSpec.describe 'script/normes_sons.rb' do
       sortie = File.join(dir, 'normes.json')
       # la même scansion que les specs (spec_helper.rb)
       inclure = [File.join(racine, 'lib'), (SCANSION_LOCALE if SCANSION_DU_DEPOT)].compact.flat_map { |d| ['-I', d] }
-      commande = [RbConfig.ruby, *inclure, File.join(racine, 'script/normes_sons.rb'), '-o', sortie, '--jobs', '1',
+      commande = [RbConfig.ruby, *inclure, File.join(racine, 'script/normes_sons.rb'), '-o', sortie,
+                  '--jobs', '1', '--tirages', '50',
                   '--corpus', File.join(dir, 'a*.txt'), '--liste', liste]
       out, err, statut = Open3.capture3({ 'LC_ALL' => 'C.UTF-8' }, *commande)
       expect(statut.exitstatus).to eq(1), err

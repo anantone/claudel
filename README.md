@@ -20,7 +20,7 @@ réglages par défaut sont des points de départ : tous se règlent (voir
 ## Prérequis et installation
 
 - Ruby >= 3.3 (essayé sous 3.3, 3.4 et 4.0)
-- le gem **scansion** (`~> 5.0`), qui phonétise par espeak-ng (gem
+- le gem **scansion** (`~> 5.3`), qui phonétise par espeak-ng (gem
   `phonemizer_ffi`) : espeak-ng et sa bibliothèque `libespeak-ng` doivent
   être installés sur le système (`apt install espeak-ng libespeak-ng-dev`,
   `brew install espeak-ng`)
@@ -185,17 +185,17 @@ dioptre4.txt`, voir plus bas) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.483  (plus dense que 83 % du corpus)
+score de densité phonétique (calibré, en écarts-types) : +0.480  (plus dense que 83 % du corpus)
   rimes                    poids  0.5  brut    15.763  densité 0.04650  z +0.46  centile  74
   echos                    poids  1.0  brut    10.913  densité 0.03219  z +2.01  centile  97
-  insistances              poids  0.5  brut    18.967  densité 0.05595  z -0.42  centile  37
+  insistances              poids  0.5  brut    18.965  densité 0.05594  z -0.43  centile  37
   motifs_rythmiques        poids  1.0  brut    28.600  densité 0.08437  z -0.58  centile  27
 ```
 
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.483
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.480
 ```
 
 #### Calibrations d'exemple livrées
@@ -207,9 +207,9 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 | Fichier | Corpus |
 |---|---|
-| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 512 poèmes ou morceaux, 2 712 auteurs |
-| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 943 poèmes ou morceaux, 216 auteurs |
-| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 590 poèmes ou morceaux, 562 auteurs |
+| `calibration.json` | **contemporaine**, la calibration de référence : vers libre d'auteurs nés depuis 1920 (diverses revues en ligne 2012–2026, recueils), 13 514 poèmes ou morceaux, 2 712 auteurs |
+| `calibration_moderne.json` | **moderne** : vers libre d'auteurs nés de 1840 à 1919, 4 929 poèmes ou morceaux, 216 auteurs |
+| `calibration_classique.json` | **classique** : vers mesuré du domaine public (XVIe–XXe s., théâtre compris ; corpus Malherbə, Wikisource), 43 607 poèmes ou morceaux, 562 auteurs |
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
@@ -336,7 +336,7 @@ Exemple (`claudel --mode contemporain dioptre4.txt`) :
 score de densité phonétique : 0.05239
   rimes                    poids  0.5  brut    15.763  densité 0.04650
   echos                    poids  1.0  brut    10.913  densité 0.03219
-  insistances              poids  0.5  brut    18.967  densité 0.05595
+  insistances              poids  0.5  brut    18.965  densité 0.05594
   motifs_rythmiques        poids  1.0  brut    25.000  densité 0.07375
 ```
 
@@ -361,9 +361,9 @@ score de densité phonétique : 0.05239
     v1@29 "lestes" -> v7@161 "stèle" : valeur 4 d=132 prox=0.036 mot×1.0 contrib=0.145
     v7@161 "stèle" -> v8@180 "célestes" : valeur 4 d=19 prox=0.563 mot×1.0 contrib=2.251
     ...
--- insistances (assonances, allitérations) : 10 unités, brut 18.967 (top 10) --
-  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.40, poids 1.06, total 5.347 : suivie virevoltantes virevoltantes
-  [insistance voyelle ɔ̃] ×3 sur 12 syll. (v16), surprise 1.89, poids 1.22, total 3.152 : d’ombres ton nom
+-- insistances (assonances, allitérations) : 10 unités, brut 18.965 (top 10) --
+  [insistance consonne v] ×3 sur 6 syll. (v15), surprise 3.40, poids 1.06, total 5.562 : suivie virevoltantes virevoltantes
+  [insistance voyelle ɛ] ×5 sur 13 syll. (v4), surprise 3.53, poids 1.52, total 3.342 : chair faite sel pierre parallèle
   ...
 -- motifs rythmiques : brut 25.000 ; signatures : [3, 4, 2] [4, 2, 4] [3, 4] ... --
   [vers régulier 2+2+2] v8, régularité 4, total 4.000
@@ -371,7 +371,7 @@ score de densité phonétique : 0.05239
   ...
 -- apport par vers (densité) --
   v0    +0.0004  rim 0.70 éch 0.01 ins 0.00 ryt 0.00  étrangères à ton nom, miroir
-  v1    +0.0020  rim 0.00 éch 0.41 ins 1.16 ryt 1.00  les alouettes lestes qui mélangent
+  v1    +0.0019  rim 0.00 éch 0.41 ins 1.12 ryt 1.00  les alouettes lestes qui mélangent
   ...
 ```
 

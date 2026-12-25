@@ -226,7 +226,7 @@ RSpec.describe Claudel::Calibration do
   # diction (regenerer_calibrations.rb --diction).
   it 'la calibration de référence livrée correspond aux réglages par défaut, accents de diction compris' do
     reference = described_class.reference
-    expect(reference.n).to eq(13_512)
+    expect(reference.n).to eq(13_514)
     expect(reference.stats.keys).to match_array(Claudel::Criteres.tous.map(&:cle))
     expect(Scansion.avec_diction { reference.correspond?({}) }).to be(true) # sinon : régénérer data/calibration.json
     expect(reference.correspond?({})).to be(false)

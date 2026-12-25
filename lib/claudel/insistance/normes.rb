@@ -8,6 +8,13 @@ module Claudel
       CHEMIN = File.expand_path('../../../data/normes_sons.json', __dir__)
       # Longueurs de fenêtre (en syllabes) de la loi nulle.
       LONGUEURS = (3..40)
+      # Fenêtres tirées par longueur pour la loi nulle. Avec 400, ses moyennes
+      # portaient un bruit de 3 % (0,08 sur 2,6 à 12 syllabes), retiré au sort
+      # à chaque changement des normes, si petit soit-il : le critère bougeait
+      # d'autant sans que rien ait changé. Avec 4 000, 1 % ; une table prend
+      # alors 36 s (4 s avant), à la fabrication des normes ou au chargement
+      # pour d'autres réglages que ceux du fichier.
+      TIRAGES = 4000
       # Probabilité d'un son absent de la norme.
       PROBA_RARE = 0.002
 
@@ -34,19 +41,21 @@ module Claudel
         # à poids égaux (corpus mixte, à l'image des calibrations).
         # @param corpora [Array<Array<Array<Scansion::Accents::Analyse>>>]
         # @param reglages [Hash] { t_min:, entrelacs: } (reglages_de)
+        # @param tirages [Integer] fenêtres tirées par longueur pour la loi nulle
         # @return [Hash] prêt pour JSON (avec la loi nulle pour ces réglages)
         # @private
-        def construire(corpora, reglages)
-          construire_depuis_comptes(corpora.map { |poems| poems.map { |poem| comptes(poem) } }, reglages)
+        def construire(corpora, reglages, tirages: TIRAGES)
+          par_poeme = corpora.map { |poems| poems.map { |poem| comptes(poem) } }
+          construire_depuis_comptes(par_poeme, reglages, tirages: tirages)
         end
 
         # Comme +construire+, à partir des comptes de chaque poème (+comptes+) :
         # ce que renvoient les processus de script/normes_sons.rb, plus léger
         # que les analyses.
         # @param corpora [Array<Array<Hash>>] par corpus, les comptes de ses poèmes
-        def construire_depuis_comptes(corpora, reglages)
+        def construire_depuis_comptes(corpora, reglages, tirages: TIRAGES)
           normes = frequences(corpora)
-          null = table_nulle(normes, reglages).transform_values do |loi|
+          null = table_nulle(normes, reglages, tirages: tirages).transform_values do |loi|
             loi.transform_values { |ms| ms.map { |x| x.round(4) } }
           end
           normes.merge(reglages).merge(null: null)
@@ -66,18 +75,18 @@ module Claudel
         # Nombre de positions de +slot+ parmi +emplacements+.
         def nombre_positions(emplacements, slot) = emplacements.count { |e| Insistance.position?(e, slot) }
 
-        # Loi nulle : sur +draws+ fenêtres de L syllabes tirées selon les
+        # Loi nulle : sur +tirages+ fenêtres de L syllabes tirées selon les
         # normes (tirage reproductible), moyenne et écart-type de la meilleure
         # insistance de voyelle, de la meilleure de consonne, et de leur somme
         # (+paire+).
         # @return [Hash{Integer => Hash{Symbol => Array(Float, Float)}}]
         # @private
-        def table_nulle(normes, reglages, draws: 400)
+        def table_nulle(normes, reglages, tirages: TIRAGES)
           rng = Random.new(20_261_128)
           LONGUEURS.to_h do |len|
-            tirages = Array.new(draws) { meilleures_aleatoires(normes, len, reglages, rng) }
-            loi = EMPLACEMENTS.to_h { |slot| [slot, moyenne_ecart_type(tirages.map { |t| t[slot] })] }
-            [len, loi.merge(paire: moyenne_ecart_type(tirages.map { |t| t.values.sum }))]
+            tires = Array.new(tirages) { meilleures_aleatoires(normes, len, reglages, rng) }
+            loi = EMPLACEMENTS.to_h { |slot| [slot, moyenne_ecart_type(tires.map { |t| t[slot] })] }
+            [len, loi.merge(paire: moyenne_ecart_type(tires.map { |t| t.values.sum }))]
           end
         end
 

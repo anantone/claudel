@@ -71,8 +71,10 @@ RSpec.describe Claudel::Insistance::Normes do
     corpora = [[['Les sanglots longs', 'Des violons'], ['Pour qui sont ces serpents']],
                [['De l’automne', 'Blessent mon cœur']]].map { |c| c.map { |l| Claudel.analyser(l) } }
     comptes = corpora.map { |c| c.map { |p| described_class.comptes(p) } }
-    direct = described_class.construire(corpora, t_min: 1.0)
-    expect(described_class.construire_depuis_comptes(comptes, t_min: 1.0)).to eq(direct)
+    reglages = { t_min: 1.0 }
+    # peu de fenêtres : la loi nulle n'est pas l'objet
+    direct = described_class.construire(corpora, reglages, tirages: 50)
+    expect(described_class.construire_depuis_comptes(comptes, reglages, tirages: 50)).to eq(direct)
     expect(direct[:voyelle].values.sum).to be_within(1e-5).of(1.0)
   end
 end

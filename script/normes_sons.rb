@@ -26,7 +26,9 @@
 # --jobs N : processus de calcul (défaut : un par cœur ; même résultat qu'en
 # série). --analyses DOSSIER : cache des analyses de scansion, partagé avec
 # `claudel --calibrer --analyses` (voir Claudel::CacheAnalyses). --diction : avec
-# les accents de diction de scansion, comme `claudel --diction`.
+# les accents de diction de scansion, comme `claudel --diction`. --tirages N :
+# fenêtres tirées par longueur pour la loi nulle (défaut : Normes::TIRAGES ;
+# moins pour un essai, 36 s par table sinon).
 #
 
 # YJIT (compilateur à la volée de Ruby, ≥ 3.3) : l'analyse va 25 % plus vite.
@@ -41,6 +43,7 @@ corpora = []
 jobs = Claudel::Parallele.coeurs
 cache = nil
 diction = false
+tirages = Claudel::Insistance::Normes::TIRAGES
 OptionParser.new do |o|
   o.banner = 'Usage : normes_sons.rb -o SORTIE (--corpus GLOB | --liste FICHIER)…'
   o.on('-o', '--output PATH') { |v| out = v }
@@ -51,6 +54,7 @@ OptionParser.new do |o|
   o.on('--jobs N', Integer) { |v| jobs = v }
   o.on('--analyses DOSSIER') { |v| cache = Claudel::CacheAnalyses.new(v) }
   o.on('--diction') { diction = true }
+  o.on('--tirages N', Integer) { |v| tirages = v }
 end.parse!
 abort 'normes_sons.rb : -o et au moins un --corpus ou --liste requis' if out.nil? || corpora.empty?
 
@@ -73,7 +77,7 @@ echecs = tous.sum { |c| c.count(:echec) }
 comptes = tous.map { |c| c - [:echec] }
 abort 'normes_sons.rb : aucun poème lu' if comptes.all?(&:empty?)
 
-normes = Claudel::Insistance::Normes.construire_depuis_comptes(comptes, reglages)
+normes = Claudel::Insistance::Normes.construire_depuis_comptes(comptes, reglages, tirages: tirages)
 File.write(out, "#{JSON.pretty_generate(normes)}\n")
 puts "== normes des sons : #{comptes.map(&:size).join(' + ')} poèmes -> #{out}"
 puts "  voyelles : #{normes[:voyelle].first(6).map { |s, p| format('%<s>s %<p>.3f', s: s, p: p) }.join(', ')}"
