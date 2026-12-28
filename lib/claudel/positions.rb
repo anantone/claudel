@@ -13,7 +13,8 @@ module Claudel
     module_function
 
     # Classe de chaque position remarquable d'un vers :
-    # fin de vers (toujours), césure (vers classique seulement, à la place que
+    # fin de vers (toujours ; la syllabe d'avant si le vers finit sur un e
+    # caduc prononcé, « vi.lə »), césure (vers classique seulement, à la place que
     # lui donne scansion : 6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7
     # du vers de 14 — et seulement si un groupe rythmique s'y arrête : une
     # césure traversée par un groupe ou tombée dans un mot n'est pas une
@@ -28,10 +29,15 @@ module Claudel
       n = analysis.syllabes.size
       return {} if n.zero? # vers sans syllabes (ex. « _13/11/2008_ » mal phonétisé)
 
-      classes = { n - 1 => :fin_de_vers }
+      classes = { fin_de_vers(analysis, n) => :fin_de_vers }
       ajouter_cesure(classes, analysis) unless analysis.regime == :contemporain
       ajouter_fins_de_groupe(classes, analysis)
       classes
+    end
+
+    # Indice de la dernière syllabe qui n'est pas un e caduc.
+    def fin_de_vers(analysis, taille)
+      taille > 1 && analysis.sons[taille - 1]&.e_caduc ? taille - 2 : taille - 1
     end
 
     def ajouter_cesure(classes, analysis)
@@ -54,6 +60,6 @@ module Claudel
     end
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-    private_class_method :ajouter_cesure, :fin_de_groupe?, :ajouter_fins_de_groupe
+    private_class_method :fin_de_vers, :ajouter_cesure, :fin_de_groupe?, :ajouter_fins_de_groupe
   end
 end

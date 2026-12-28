@@ -19,7 +19,7 @@ module Claudel
     # préfixé : le plus long contient, après un préfixe de 2 à 4 lettres, les
     # +root_min+ premières lettres du plus court (« armée »/« désarmée »,
     # « passé »/« surpassé », « livre »/« délivrant », « code »/« décodé »).
-    # L'élision initiale (« l’ », « d’ ») est ignorée.
+    # L'élision initiale (« l’ », « d’ ») est ignorée (Unites.normaliser_mot).
     def meme_racine?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
 
@@ -27,7 +27,7 @@ module Claudel
     end
 
     def prefixe?(word1, word2, root_min)
-      court, long = [word1, word2].map { |w| Unites.normaliser_mot(w).sub(/\A\p{L}['’]/, '') }.sort_by(&:size)
+      court, long = [word1, word2].map { |w| Unites.normaliser_mot(w) }.sort_by(&:size)
       court.size >= root_min && LONGUEURS_PREFIXE.any? { |n| long[n, root_min] == court[0, root_min] }
     end
 

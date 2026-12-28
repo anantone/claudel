@@ -18,7 +18,8 @@ module Claudel
     # Elle compte au moins phones_min = 2 phones : une voyelle finale seule
     # prend la consonne qui la précède (« blés » et « mêlés » : /le/), si bien
     # qu'une voyelle seule en commun (« ami »/« fini ») n'y suffit pas ; la rime
-    # pauvre de fin de vers est comptée à part (voir plus bas).
+    # pauvre de fin de vers est comptée à part (voir plus bas). Un e caduc
+    # prononcé n'y entre pas : « page » lu /pa.ʒə/ rime en /aʒ/ (rimes_e_dit.rb).
     # Poids par classe de position, selon le régime du vers
     # (Scansion::Accents::Analyse#regime) : en vers classique, fin de vers
     # 1.0, césure 0.7, fin de groupe 0.4 ; en vers contemporain, pas de
@@ -61,21 +62,27 @@ module Claudel
         ignorer_syllabes_fonctionnelles: true, # rime portée par un mot fonctionnel ignorée, sauf en fin de vers
         penalite_mot: 0.1, # même mot ou dérivé (refrain, « contact »/« contact ») -> ×0.1
         longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés
+        facteur_e_dit: 0.7, # même rime, e caduc dit dans un seul des deux mots (« page »/« voyagent »)
+        facteur_echo_e_dit: 0.3, # pareils seulement avec le e dit (« passe »/« pas ») ; nil ou 0 = ignorés
         plateau_rime: 3, # écart (en vers) à poids plein : abba (règle des deux couleurs)
         lambda_rime: 4.0 # décroissance au-delà, en vers, pour une rime de phones_min phones ; nil = aucune
       }.freeze
       # Réglages numériques que nil désactive (voir Claudel::Reglages).
-      DESACTIVABLES = %i[valeur_rime_pauvre lambda_rime].freeze
+      DESACTIVABLES = %i[valeur_rime_pauvre lambda_rime facteur_echo_e_dit].freeze
 
       # Occurrence positionnelle : forme (rime) + classe de position + poids + mot ;
       # +fin_mot+ = phones du mot jusqu'à la fin de la syllabe (richesse de la rime) ;
-      # +voyelle+ = voyelle finale d'une syllabe ouverte (rime pauvre), sinon nil.
+      # +voyelle+ = voyelle finale d'une syllabe ouverte (rime pauvre), sinon nil ;
+      # +fin+ = indice absolu du dernier phone de la forme ; +e_dit+ : le mot a son
+      # e caduc prononcé ; +rime+ : la forme sans ce e ; +ouverte+ : la même
+      # occurrence, sa forme arrêtée à la syllabe (« page » : /pa/), nil sans e dit.
       OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, :fin_mot, :voyelle,
-                                      keyword_init: true)
+                                      :fin, :e_dit, :rime, :ouverte, keyword_init: true)
 
       # Une forme répétée en position : occurrences + paires avec le poids retenu ;
-      # +pauvre+ : rimes pauvres (forme = la voyelle commune).
-      Repetition = Struct.new(:forme, :valeur, :occurrences, :paires, :total, :pauvre, keyword_init: true)
+      # +pauvre+ : rimes pauvres (forme = la voyelle commune) ; +e_dit+ : mots
+      # pareils seulement avec le e dit.
+      Repetition = Struct.new(:forme, :valeur, :occurrences, :paires, :total, :pauvre, :e_dit, keyword_init: true)
 
       # Données d'un vers calculées une fois pour toutes ses positions.
       # +debut_mot+ : pour chaque syllabe, la première syllabe de son mot ;
@@ -107,9 +114,12 @@ module Claudel
           cfg = Criteres.fusionner_reglages(DEFAUTS, config)
           occurrences = occurrences_positionnelles(poem, cfg)
           reps = occurrences.group_by(&:forme).filter_map { |form, list| construire_repetition(form, list, cfg) }
-          reps += rimes_pauvres(occurrences, cfg)
-          reps.sort_by { |rep| [-rep.total, rep.pauvre ? 1 : 0, rep.forme] } # ex aequo : ordre stable
+          reps += rimes_pauvres(occurrences, cfg) + echos_e_dit(occurrences, cfg)
+          reps.sort_by { |rep| [-rep.total, rang(rep), rep.forme] } # ex aequo : ordre stable
         end
+
+        # Ordre des répétitions à égalité : rimes, rimes pauvres, échos au e dit.
+        def rang(rep) = [rep.pauvre, rep.e_dit].index(true)&.succ || 0
 
         # @return [Repetition, nil] nil si la forme n'apparaît qu'une fois
         def construire_repetition(form, list, cfg = DEFAUTS)
@@ -117,9 +127,22 @@ module Claudel
           return nil if sorted.size < 2
 
           value = Phonemes.de_syllabe(form).size.to_f
-          pairs = sorted.each_cons(2).map { |a, b| detail_paire(a, b, valeur_paire(a, b, value), cfg) }
-          Repetition.new(forme: form, valeur: value, occurrences: sorted,
-                         paires: pairs, total: pairs.sum { |p| p[:contribution] })
+          pairs = paires_voisines(sorted, value, cfg)
+          repetition(form, value, sorted, meler_e_dit(pairs, sorted, value, cfg))
+        end
+
+        def repetition(form, value, sorted, pairs, **genre)
+          Repetition.new(forme: form, valeur: value, occurrences: sorted, paires: pairs,
+                         total: pairs.sum { |p| p[:contribution] }, **genre)
+        end
+
+        def paires_voisines(sorted, value, cfg)
+          sorted.each_cons(2).map { |a, b| paire_de_rimes(a, b, value, cfg) }
+        end
+
+        # Paire de même forme, à la valeur des phones qu'elle partage.
+        def paire_de_rimes(occ_a, occ_b, value, cfg)
+          detail_paire(occ_a, occ_b, valeur_paire(occ_a, occ_b, value), cfg)
         end
 
         # Valeur d'une paire : les phones communs à la fin des deux mots, au
@@ -156,74 +179,17 @@ module Claudel
           scale = cfg[:lambda_rime].to_f * value / cfg[:phones_min]
           Math.exp(-excess / scale)
         end
-
-        # Toutes les occurrences positionnelles du poème.
-        # @return [Array<OccurrencePosition>]
-        # @private
-        def occurrences_positionnelles(poem, cfg)
-          offset = 0
-          poem.each_with_index.flat_map do |analysis, indice_vers|
-            occ = positions_vers(analysis, indice_vers, offset, cfg)
-            offset += Phonemes.nombre(analysis)
-            occ
-          end
-        end
-
-        # Occurrences positionnelles d'un vers. Une position dont la forme
-        # n'atteint pas phones_min (syllabe d'un phone en tout début de vers,
-        # sans phone précédent pour compléter) est ignorée.
-        # @return [Array<OccurrencePosition>]
-        def positions_vers(analysis, indice_vers, offset, cfg)
-          verse = contexte_vers(analysis, indice_vers, offset)
-          word_of = Unites.table_mots(analysis)
-          Positions.classes(analysis).filter_map do |syl_idx, klass|
-            word = word_of[syl_idx]
-            next if Unites.syllabe_ignoree?(word, klass, cfg)
-
-            occ = occurrence_a(verse, syl_idx, klass, word, cfg)
-            occ if Phonemes.de_syllabe(occ.forme).size >= cfg[:phones_min]
-          end
-        end
-
-        # @return [ContexteVers]
-        def contexte_vers(analysis, indice_vers, offset)
-          phones_syl = analysis.sons.map(&:phones)
-          ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
-                           debuts: Rime.debuts_syllabes(phones_syl), phones: phones_syl.flatten,
-                           indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),
-                           contemporain: analysis.regime == :contemporain)
-        end
-
-        # Occurrence positionnelle à la syllabe +syl_idx+.
-        # @param verse [ContexteVers]
-        def occurrence_a(verse, syl_idx, klass, word, cfg)
-          debut = verse.debuts[syl_idx]
-          taille = verse.phones_syl[syl_idx].size
-          OccurrencePosition.new(forme: Rime.forme(verse.phones, debut, taille, cfg[:phones_min]),
-                                 classe: klass, poids: poids_position(verse, klass, cfg), vers: verse.indice_vers,
-                                 debut: verse.decalage + debut, mot: word, fin_mot: fin_mot(verse, syl_idx),
-                                 voyelle: Rime.voyelle_finale(verse.phones, debut, taille))
-        end
-
-        # Poids d'une classe de position selon le régime du vers.
-        def poids_position(verse, klass, cfg)
-          (verse.contemporain ? cfg[:poids_positions_contemporain] : cfg[:poids_positions])[klass]
-        end
-
-        # Phones du mot de la syllabe +syl_idx+, de son début à la fin de la syllabe.
-        def fin_mot(verse, syl_idx)
-          premier = verse.debuts[verse.debut_mot.fetch(syl_idx, syl_idx)]
-          verse.phones[premier...(verse.debuts[syl_idx] + verse.phones_syl[syl_idx].size)]
-        end
       end
 
       # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-      private_class_method :construire_repetition, :valeur_paire, :detail_paire, :facteur_mot, :positions_vers,
-                           :contexte_vers, :occurrence_a, :poids_position, :fin_mot
+      private_class_method :rang, :construire_repetition, :repetition, :paires_voisines, :paire_de_rimes,
+                           :valeur_paire, :detail_paire, :facteur_mot
     end
 
     enregistrer(Rimes)
   end
 end
 
+require_relative 'rimes_positions'
 require_relative 'rimes_pauvres'
+require_relative 'rimes_e_dit'

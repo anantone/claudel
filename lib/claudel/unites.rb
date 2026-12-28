@@ -194,14 +194,14 @@ module Claudel
     end
 
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
-    # normalisation : casse et diacritiques ignorées, « aimer »/« aimés »)
+    # normalisation : casse, diacritiques et élision ignorées, « aimer »/« aimés »,
+    # « l'amour »/« amour » ; voir normaliser_mot)
     # — pénalité de mot des rimes et des insistances (Racines.meme_racine? pour les échos).
     # @private
     def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
 
-      norm1 = normaliser_mot(word1)
-      norm2 = normaliser_mot(word2)
+      norm1, norm2 = [word1, word2].map { |w| normaliser_mot(w) }
       norm1 == norm2 || longueur_prefixe_commun(norm1, norm2) >= root_min
     end
 
@@ -211,11 +211,18 @@ module Claudel
     # dure (un serveur) ne grossit pas sans fin.
     MEMO_MOTS_MAX = 50_000
 
-    # Normalise une surface de mot pour la comparaison (minuscules, sans accents).
+    # Ce que normaliser_mot retire : les accents, et les mots élidés en tête d'un
+    # token (scansion garde « l'amour » d'un seul tenant), un ou plusieurs
+    # (« d'l'eau », « c'qu'il »), devant voyelle ou h : « m'sieur », « p'tit »,
+    # « presqu'île » et « aujourd'hui » restent entiers.
+    HORS_FORME = /\p{Mn}|\A(?:(?:[cdjlmnst]|(?:jus|lors|puis|quoi)?qu)')+(?=[aeiouyhœæ])/
+
+    # Normalise une surface de mot pour la comparaison : minuscules, sans
+    # accents, apostrophe droite, sans l'élision (« L’Été » -> « ete »).
     # @return [String] gelée
     # @private
     def normaliser_mot(word)
-      memoriser(:normalises, word) { word.unicode_normalize(:nfd).gsub(/\p{Mn}/, '').downcase.freeze }
+      memoriser(:normalises, word) { word.unicode_normalize(:nfd).downcase.tr('’', "'").gsub(HORS_FORME, '').freeze }
     end
 
     # Ce que le bloc dit de +word+, calculé une fois (voir MEMO_MOTS_MAX).

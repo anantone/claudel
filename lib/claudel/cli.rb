@@ -482,19 +482,25 @@ module Claudel
 
       def bloc_positionnel(rep)
         head = format('  [%<label>s %<forme>s] valeur %<valeur>d, %<count>d occ., total %<total>.3f',
-                      label: rep.pauvre ? 'rime pauvre' : 'rime', forme: rep.forme, valeur: rep.valeur,
+                      label: etiquette_rime(rep), forme: rep.forme, valeur: rep.valeur,
                       count: rep.occurrences.size, total: rep.total)
         ([head] + rep.paires.map { |pair| paire_positionnelle(pair) }).join("\n")
+      end
+
+      def etiquette_rime(rep)
+        return 'rime pauvre' if rep.pauvre
+
+        rep.e_dit ? 'écho au e dit' : 'rime'
       end
 
       def paire_positionnelle(pair)
         from = pair[:premiere]
         to = pair[:seconde]
         format('    v%<v1>d %<k1>s -> v%<v2>d %<k2>s : ' \
-               'poids min %<w>.1f, Δv=%<dv>d prox=%<p>.3f mot×%<f>.1f, contrib=%<c>.3f',
+               'poids min %<w>.1f, Δv=%<dv>d prox=%<p>.3f mot×%<f>.1f%<e>s, contrib=%<c>.3f',
                v1: from.vers, k1: from.classe, v2: to.vers, k2: to.classe,
                w: pair[:poids], dv: pair[:ecart_vers], p: pair[:proximite], f: pair.fetch(:facteur_mot, 1.0),
-               c: pair[:contribution])
+               e: pair[:facteur_e] ? format(' e×%.1f', pair[:facteur_e]) : '', c: pair[:contribution])
       end
     end
   end

@@ -143,8 +143,8 @@ module Claudel
       # @private
       def sons_de(emplacement, slot) = slot == :voyelle ? [emplacement.v].compact : emplacement.consonnes.keys
 
-      # @return [Boolean] même mot, aux accents, à la casse et au pluriel près
-      # (« maman » / « Mamans »), pas un dérivé (« pourpre » / « pourprée »).
+      # @return [Boolean] même mot, aux accents, à la casse, à l'élision et au pluriel
+      # près (« maman » / « Mamans », « l'ami » / « amis »), pas un dérivé (« pourpre » / « pourprée »).
       # @private
       def meme_mot?(mot1, mot2)
         return false if mot1.nil? || mot2.nil?
@@ -152,7 +152,7 @@ module Claudel
         forme_mot(mot1) == forme_mot(mot2)
       end
 
-      # Forme d'un mot pour meme_mot? : sans accents, casse ni marque du pluriel.
+      # Forme d'un mot pour meme_mot? : sans accents, casse, élision ni marque du pluriel.
       # @return [String]
       # @private
       def forme_mot(mot) = Unites.normaliser_mot(mot).sub(/[sx]\z/, '')

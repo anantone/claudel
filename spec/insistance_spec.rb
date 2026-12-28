@@ -164,6 +164,7 @@ RSpec.describe Claudel::Insistance do
     expect(m&.occurrences.to_a.map(&:mot).count { |w| w.downcase.start_with?('maman') }).to be <= 2
     expect(described_class.meme_mot?('maman', 'Mamans')).to be(true)
     expect(described_class.forme_mot('Mamans')).to eq('maman')
+    expect(described_class.meme_mot?('l’ami', 'amis')).to be(true)
     expect(described_class.forme_mot('Été')).to eq('ete')
     expect(described_class.meme_mot?('pourpre', 'pourprée')).to be(false)
   end

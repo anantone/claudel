@@ -146,6 +146,28 @@ RSpec.describe Claudel::Unites do
     expect(described_class.identique_ou_derive?(nil, 'a', 4)).to be(false)
   end
 
+  it 'compare les mots sans leur élision, apostrophe droite ou courbe' do
+    [['l’amour', 'amour'], ["d'amour", 'l’Amour'], ["l'été", 'l’été'], ['jusqu’ici', 'ici'],
+     ['d’l’eau', 'l’eau']].each do |a, b|
+      expect(described_class.identique_ou_derive?(a, b, 4)).to be(true), "#{a} / #{b}"
+    end
+    [['l’arbre', 'l’argent'], ['qu’ici', 'qu’ils'], ['s’efface', 's’effectue']].each do |a, b|
+      expect(described_class.identique_ou_derive?(a, b, 4)).to be(false), "#{a} / #{b}"
+    end
+  end
+
+  it 'ne retire que l’élision devant voyelle ou h' do
+    { 'l’Été' => 'ete', 'l’herbe' => 'herbe', 'l’œil' => 'œil', 'c’qu’il' => 'il', 'm’sieur' => "m'sieur",
+      'presqu’île' => "presqu'ile", 'aujourd’hui' => "aujourd'hui", 'l’' => "l'" }.each do |mot, forme|
+      expect(described_class.normaliser_mot(mot)).to eq(forme)
+    end
+  end
+
+  it 'ne compte presque pas une rime d’un mot avec lui-même élidé (« l’amour » / « amour »)' do
+    rimes = ->(fin) { Claudel.score(['Il a perdu l’amour', "Elle rêve #{fin}"]).criteres[:rimes][:brut] }
+    expect(rimes.call('d’amour')).to be < rimes.call('toujours') / 3
+  end
+
   it 'détecte les mots fonctionnels (listes scansion + fragments clitiques)' do
     expect(described_class.mot_fonctionnel?('de')).to be(true)
     expect(described_class.mot_fonctionnel?('n’est')).to be(true)
@@ -156,7 +178,73 @@ RSpec.describe Claudel::Unites do
   end
 end
 
+RSpec.describe Claudel::Rime do
+  it 'garde le w de « oi » dans la rime (« soir » : /waʁ/, « regard » : /aʁ/)' do
+    expect(described_class.forme(%w[s w a ʁ], 0, 4, 2)).to eq('waʁ')
+    expect(described_class.forme(%w[g a ʁ], 0, 3, 2)).to eq('aʁ')
+    expect(described_class.forme(%w[f j ɛ ʁ], 0, 4, 2)).to eq('ɛʁ') # « fière » rime avec « père »
+    expect(described_class.voyelle_finale(%w[ʁ w a], 0, 3)).to eq('wa')
+    expect(described_class.voyelle_finale(%w[ʒ a], 0, 2)).to eq('a')
+  end
+
+  it 'ne fait pas rimer « soir » et « regard », ni « roi » et « déjà »' do
+    formes = lambda do |fin1, fin2|
+      poeme = Claudel.analyser(["Il marche vers #{fin1}", "Elle cherche #{fin2}"])
+      fins = [fin1, fin2].map { |fin| fin[/\S+\z/] }
+      Claudel::Criteres::Rimes.expliquer(poeme).select { |r| (fins - r.occurrences.map(&:mot)).empty? }
+    end
+    expect(formes.call('le soir', 'un miroir')).not_to be_empty
+    expect(formes.call('le soir', 'un regard')).to be_empty
+    expect(formes.call('le roi', 'le combat')).to be_empty
+    expect(formes.call('le bras', 'le combat')).not_to be_empty
+  end
+end
+
 RSpec.describe Claudel::Criteres::Rimes do
+  describe 'e caduc prononcé' do
+    # Les vers et leurs lectures imposées ; contributions des paires des deux mots.
+    def paires(vers, lectures, mots, config = {})
+      poeme = Claudel.analyser(vers, mode: :contemporain, transcriptions: lectures)
+      reps = described_class.expliquer(poeme, config).select { |rep| (mots - rep.occurrences.map(&:mot)).empty? }
+      reps.map { |rep| [rep.forme, rep.e_dit || false, rep.total.round(3)] }
+    end
+
+    let(:page) { ['la page bleue', 'un nuage'] }
+
+    it 'compare « page » (pa.ʒə) et « nuage » sans le e, à ×0.7' do
+      expect(paires(page, { 0 => 'la-ˈpa-ʒə |-ˈblø', 1 => 'œ̃-ˈnɥaʒ' }, %w[page nuage])).to eq([['aʒ', false, 0.98]])
+      expect(paires(page, { 0 => 'la-ˈpaʒ |-ˈblø', 1 => 'œ̃-ˈnɥaʒ' }, %w[page nuage])).to eq([['aʒ', false, 1.4]])
+    end
+
+    it 'compte en entier quand les deux e sont dits, en fin de vers aussi' do
+      lectures = { 0 => 'la-ˈpa-ʒə |-ˈblø', 1 => 'œ̃-ˈnɥa-ʒə' }
+      expect(paires(page, lectures, %w[page nuage])).to eq([['aʒ', false, 1.4]])
+      expect(paires(['la ville', 'une salle'], { 0 => 'la-ˈvi-lə', 1 => 'yn-ˈsa-lə' }, %w[ville salle])).to be_empty
+    end
+
+    it 'tient « passe » (pa.sə) et « pas » pour un écho, à ×0.3' do
+      vers = ['ça passe vite', 'il compte ses pas']
+      lectures = { 0 => 'sa-ˈpa-sə |-ˈvit', 1 => 'il-ˈkɔ̃t |-se-ˈpa' }
+      expect(paires(vers, lectures, %w[passe pas])).to eq([['pa', true, 0.42]])
+      expect(paires(vers, lectures, %w[passe pas], facteur_echo_e_dit: nil)).to be_empty
+    end
+
+    it 'ne défait pas une rime pleine quand un mot au e dit s’intercale' do
+      vers = ['un nuage', 'la page bleue', 'un visage']
+      lectures = { 0 => 'œ̃-ˈnɥaʒ', 1 => 'la-ˈpa-ʒə |-ˈblø', 2 => 'œ̃-vi-ˈzaʒ' }
+      rime = described_class.expliquer(Claudel.analyser(vers, mode: :contemporain, transcriptions: lectures)).first
+      liens = rime.paires.map { |p| [p[:premiere].mot, p[:seconde].mot, p[:contribution].round(2)] }
+      expect(liens).to eq([['nuage', 'page', 0.98], ['nuage', 'visage', 2.0]])
+    end
+
+    it 'donne la fin de la rime, consonne du e comprise' do
+      poeme = Claudel.analyser(page, mode: :contemporain, transcriptions: { 0 => 'la-ˈpa-ʒə |-ˈblø', 1 => 'œ̃-ˈnɥaʒ' })
+      rime = described_class.expliquer(poeme).find { |r| r.forme == 'aʒ' }
+      phones = poeme.flat_map { |a| a.sons.flat_map(&:phones) }
+      expect(rime.occurrences.map { |o| phones[(o.fin - 1)..o.fin].join }).to all(eq('aʒ'))
+    end
+  end
+
   describe 'proximité en vers (règle des deux couleurs, puis rime distante)' do
     # Une rime de 3 phones par lettre du schéma ; vers de 3 syllabes (trop
     # courts pour une césure), premières syllabes toutes distinctes -> seules les fins
