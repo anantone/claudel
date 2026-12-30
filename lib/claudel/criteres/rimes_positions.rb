@@ -23,33 +23,36 @@ module Claudel
         # sans phone précédent pour compléter) est ignorée.
         # @return [Array<OccurrencePosition>]
         def positions_vers(analysis, indice_vers, offset, cfg)
-          verse = contexte_vers(analysis, indice_vers, offset)
+          classes = Positions.classes(analysis)
+          niveaux = NiveauxMots.du_vers(analysis, classes, cfg)
+          verse = contexte_vers(analysis, indice_vers, offset, niveaux)
           word_of = Unites.table_mots(analysis)
-          Positions.classes(analysis).filter_map do |syl_idx, klass|
-            word = word_of[syl_idx]
-            next if Unites.syllabe_ignoree?(word, klass, cfg)
+          classes.filter_map do |syl_idx, klass|
+            next unless niveaux[syl_idx].positive?
 
-            occ = occurrence_a(verse, syl_idx, klass, word, cfg)
+            occ = occurrence_a(verse, syl_idx, klass, word_of[syl_idx], cfg)
             occ if Phonemes.de_syllabe(occ.forme).size >= cfg[:phones_min]
           end
         end
 
         # @return [ContexteVers]
-        def contexte_vers(analysis, indice_vers, offset)
+        def contexte_vers(analysis, indice_vers, offset, niveaux)
           phones_syl = analysis.sons.map(&:phones)
           ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
                            debuts: Rime.debuts_syllabes(phones_syl), phones: phones_syl.flatten,
                            indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),
-                           contemporain: analysis.regime == :contemporain)
+                           contemporain: analysis.regime == :contemporain, niveaux: niveaux)
         end
 
         # Occurrence positionnelle à la syllabe +syl_idx+, le e dit de son mot
-        # laissé de côté.
+        # laissé de côté ; son poids est celui de la position, réduit au niveau
+        # du mot.
         # @param verse [ContexteVers]
         def occurrence_a(verse, syl_idx, klass, word, cfg)
           attaque = attaque_e_dit(verse, syl_idx)
           sons = sons_rime(verse, syl_idx, attaque, cfg)
-          occ = OccurrencePosition.new(classe: klass, poids: poids_position(verse, klass, cfg), mot: word,
+          occ = OccurrencePosition.new(classe: klass, mot: word, niveau: verse.niveaux[syl_idx],
+                                       poids: poids_position(verse, syl_idx, klass, cfg),
                                        vers: verse.indice_vers, debut: verse.decalage + verse.debuts[syl_idx],
                                        e_dit: attaque.positive?, rime: sons[:forme], **sons)
           occ.e_dit ? avec_ouverte(occ, sons_rime(verse, syl_idx, 0, cfg)) : occ
@@ -65,9 +68,11 @@ module Claudel
             voyelle: Rime.voyelle_finale(verse.phones, debut, taille) }
         end
 
-        # Poids d'une classe de position selon le régime du vers.
-        def poids_position(verse, klass, cfg)
-          (verse.contemporain ? cfg[:poids_positions_contemporain] : cfg[:poids_positions])[klass]
+        # Poids d'une classe de position selon le régime du vers, réduit au
+        # niveau du mot.
+        def poids_position(verse, syl_idx, klass, cfg)
+          poids = (verse.contemporain ? cfg[:poids_positions_contemporain] : cfg[:poids_positions])[klass]
+          poids * verse.niveaux[syl_idx]
         end
 
         # Phones du mot de la syllabe +syl_idx+, de son début à la fin de la

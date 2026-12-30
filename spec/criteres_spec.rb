@@ -84,15 +84,36 @@ RSpec.describe Claudel::Criteres::Echos do
     end
 
     it 'ne compte que les paires consécutives qui changent de sens' do
-      inv = inversions([fake_analysis(%w[sœʁ sœʁ ʁœs ʁœs sœʁ], %w[a b c e f])]).first
+      inv = inversions([fake_analysis(%w[sœʁ sœʁ ʁœs ʁœs sœʁ], %w[ba be bi bo bu])]).first
       expect(inv.paires.map { |p| [p[:premiere].lecture, p[:seconde].lecture] }).to eq([%w[sœʁ ʁœs], %w[ʁœs sœʁ]])
     end
   end
 
-  it 'ignore les syllabes de mots fonctionnels' do
-    poem = [vers(%w[de ko de mi lu], %w[de ko de mi lu])]
-    expect(described_class.expliquer(poem).map(&:forme)).not_to include('de')
-    expect(described_class.expliquer(poem, ignorer_syllabes_fonctionnelles: false).map(&:forme)).to include('de')
+  describe 'mots grammaticaux (niveaux_mots)' do
+    def echo(poem, forme, **config) = described_class.expliquer(poem, config).find { |r| r.forme == forme }
+
+    it 'compte 0,2 un écho porté par un mot grammatical, ou l’ignore si on le demande' do
+      poem = [vers(%w[de ko de mi lu], %w[de ko de mi lu])]
+      paire = echo(poem, 'de').paires.first
+      expect(paire[:niveau]).to eq(0.2)
+      plein = paire.values_at(:valeur, :proximite, :facteur_mot).reduce(:*)
+      expect(paire[:contribution]).to be_within(1e-12).of(plein * 0.2)
+      expect(echo(poem, 'de', ignorer_syllabes_fonctionnelles: true)).to be_nil
+      expect(echo(poem, 'de', niveaux_mots: { faible: 0 })).to be_nil
+    end
+
+    it 'compte en plein « pas » nom, et 0,7 « pas » de la négation' do
+      nom = [vers(%w[se pa lu kɔ̃ pa mi], %w[ses pas lu com repas mi])]
+      negation = [vers(%w[nə pa lu kɔ̃ pa mi], %w[ne pas lu com repas mi])]
+      expect(echo(nom, 'pa').paires.first[:niveau]).to eq(1.0)
+      expect(echo(negation, 'pa').paires.first[:niveau]).to eq(0.7)
+    end
+
+    it 'laisse entier l’écho de deux mots pleins qu’un mot faible sépare' do
+      sans = [vers(%w[ʃa lɑ̃ mi ko su lɑ̃ tu fo], %w[cha lent mi ko su talent tu fo])]
+      avec = [vers(%w[ʃa lɑ̃ mi dɑ̃ su lɑ̃ tu fo], %w[cha lent mi dans su talent tu fo])]
+      expect(echo(avec, 'lɑ̃').total).to be_within(1e-12).of(echo(sans, 'lɑ̃').total)
+    end
   end
 
   it 'proximité pénalise le trop proche et décroît au loin' do
@@ -381,13 +402,14 @@ RSpec.describe Claudel::Criteres::Rimes do
     expect(fin.first.poids).to eq(1.0)
   end
 
-  it 'ignore une rime portée par un mot fonctionnel, sauf en fin de vers' do
+  it 'compte moins une rime portée par un mot fonctionnel, sauf en fin de vers' do
     # dans le vers : « le » en fin de groupe (accent de mot), fins de vers différentes
     dedans = [fake_analysis(%w[lø pa], %w[le pa], accents_mots: [0]),
               fake_analysis(%w[lø ʁo], %w[le ro], accents_mots: [0])]
-    expect(described_class.score_brut(dedans, penalite_mot: 1.0)).to eq(0.0) # 'lø' porté par « le » : ignoré
-    sans = described_class.score_brut(dedans, ignorer_syllabes_fonctionnelles: false, penalite_mot: 1.0)
-    expect(sans).to be > 0.0
+    # 'lø' porté par « le » : 2 phones × poids 0.4 × niveau 0.2
+    expect(described_class.score_brut(dedans, penalite_mot: 1.0)).to be_within(1e-12).of(0.16)
+    ignore = described_class.score_brut(dedans, ignorer_syllabes_fonctionnelles: true, penalite_mot: 1.0)
+    expect(ignore).to eq(0.0)
 
     # en fin de vers, toujours accentuée : « comme » rime avec « pomme »
     fin = [fake_analysis(%w[la pɔm], %w[la pomme]), fake_analysis(%w[tu kɔm], %w[tout comme])]

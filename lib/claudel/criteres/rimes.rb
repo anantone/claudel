@@ -4,6 +4,8 @@ require_relative '../phonemes'
 require_relative '../unites'
 require_relative '../positions'
 require_relative '../rime'
+require_relative '../niveaux_mots'
+require_relative '../chaines'
 require_relative '../criteres'
 
 module Claudel
@@ -35,7 +37,9 @@ module Claudel
     # groupe, une voyelle commune est trop souvent le hasard. Même valeur dans
     # les deux régimes : une rime pauvre reste une rime pauvre. Un mot qui rime
     # avec lui-même ou un dérivé (refrain, vers répété) vaut ×penalite_mot,
-    # comme au critère :echos : ce n'est pas une rime, c'est une reprise.
+    # comme au critère :echos : ce n'est pas une rime, c'est une reprise. Une
+    # rime portée par un mot grammatical compte moins (NiveauxMots) : le poids
+    # de sa position est multiplié par le niveau du mot.
     #
     # Proximité en vers (notes §3) — règle classique « des deux couleurs »
     # (Cornulier, Art poëtique, 1995, p. 267) : une terminaison n'est jamais
@@ -59,7 +63,8 @@ module Claudel
         poids_positions_contemporain: { fin_de_vers: 1.0, groupe: 0.7 },
         phones_min: 2,
         valeur_rime_pauvre: 1.0, # rime de la seule voyelle, en fin de vers ; nil ou 0 = ignorée
-        ignorer_syllabes_fonctionnelles: true, # rime portée par un mot fonctionnel ignorée, sauf en fin de vers
+        niveaux_mots: NiveauxMots::DEFAUTS, # rime portée par un mot grammatical : comptée moins
+        ignorer_syllabes_fonctionnelles: false, # true : ignorée, sauf en fin de vers (claudel 1.3)
         penalite_mot: 0.1, # même mot ou dérivé (refrain, « contact »/« contact ») -> ×0.1
         longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés
         facteur_e_dit: 0.7, # même rime, e caduc dit dans un seul des deux mots (« page »/« voyagent »)
@@ -75,9 +80,10 @@ module Claudel
       # +voyelle+ = voyelle finale d'une syllabe ouverte (rime pauvre), sinon nil ;
       # +fin+ = indice absolu du dernier phone de la forme ; +e_dit+ : le mot a son
       # e caduc prononcé ; +rime+ : la forme sans ce e ; +ouverte+ : la même
-      # occurrence, sa forme arrêtée à la syllabe (« page » : /pa/), nil sans e dit.
+      # occurrence, sa forme arrêtée à la syllabe (« page » : /pa/), nil sans e dit ;
+      # +niveau+ : ce que vaut le mot (NiveauxMots), déjà compté dans +poids+.
       OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, :fin_mot, :voyelle,
-                                      :fin, :e_dit, :rime, :ouverte, keyword_init: true)
+                                      :fin, :e_dit, :rime, :ouverte, :niveau, keyword_init: true)
 
       # Une forme répétée en position : occurrences + paires avec le poids retenu ;
       # +pauvre+ : rimes pauvres (forme = la voyelle commune) ; +e_dit+ : mots
@@ -86,10 +92,11 @@ module Claudel
 
       # Données d'un vers calculées une fois pour toutes ses positions.
       # +debut_mot+ : pour chaque syllabe, la première syllabe de son mot ;
-      # +contemporain+ : le vers est analysé en régime contemporain.
+      # +contemporain+ : le vers est analysé en régime contemporain ; +niveaux+ :
+      # NiveauxMots.du_vers.
       # @private
       ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage, :debut_mot,
-                                :contemporain, keyword_init: true)
+                                :contemporain, :niveaux, keyword_init: true)
 
       class << self
         def cle = NOM
@@ -127,8 +134,10 @@ module Claudel
           return nil if sorted.size < 2
 
           value = Phonemes.de_syllabe(form).size.to_f
-          pairs = paires_voisines(sorted, value, cfg)
-          repetition(form, value, sorted, meler_e_dit(pairs, sorted, value, cfg))
+          pairs = NiveauxMots.paires(sorted) do |liste|
+            meler_e_dit(paires_voisines(liste, value, cfg), liste, value, cfg)
+          end
+          repetition(form, value, sorted, pairs)
         end
 
         def repetition(form, value, sorted, pairs, **genre)

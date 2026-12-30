@@ -62,7 +62,7 @@ surface = {
   Claudel::Unites => {
     api: %i[mot_fonctionnel?],
     internes: %i[debuts_mots echange_autour_voyelle extraire identique_ou_derive? inversion_prolongee
-                 lectures_inversion normaliser_mot occurrences syllabe_ignoree? table_mots unite_inversion
+                 lectures_inversion normaliser_mot occurrences table_mots unite_inversion
                  unites_du_son]
   },
   Claudel::Parallele => {
@@ -81,7 +81,16 @@ surface = {
     internes: %i[meme_racine?]
   },
   Claudel::Chaines => {
-    internes: %i[saturer]
+    internes: %i[plus_forts_liens saturer saturer_par_niveau]
+  },
+  Claudel::NiveauxMots => {
+    internes: %i[du_vers paires]
+  },
+  Claudel::MotOuNom => {
+    internes: %i[jetons nom? parmi?]
+  },
+  Claudel::MotOuNom::Tout => {
+    internes: %i[nom?]
   },
   Claudel::Rime => {
     internes: %i[debuts_syllabes forme suffixe_commun voyelle_finale]

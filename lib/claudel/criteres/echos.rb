@@ -7,6 +7,7 @@ require_relative '../positions'
 require_relative '../rime'
 require_relative '../racines'
 require_relative '../chaines'
+require_relative '../niveaux_mots'
 require_relative '../criteres'
 
 module Claudel
@@ -32,9 +33,13 @@ module Claudel
     #   comptent (deux « sœʁ » identiques sont un écho, pas une inversion).
     #
     # Chaque paire d'occurrences consécutives contribue
-    #     valeur × proximité(d) × penalite_mot
+    #     valeur × proximité(d) × penalite_mot × niveau
     # avec d = distance ABSOLUE en phones, proximité(d) = (d/(d+a))·e^(−d/λ).
-    # Les syllabes de mots fonctionnels et les e caducs sont ignorés.
+    # Les e caducs sont ignorés.
+    #
+    # Niveau (NiveauxMots) : le plus faible des deux mots ; un mot grammatical
+    # se dit et fait écho, mais moins (« la », « dans » : 0.2). Un mot faible ne
+    # défait ni ne sature l'écho de deux mots pleins qui l'entourent.
     #
     # Pénalité de mot : même mot, dérivé ou mot préfixé (Racines.meme_racine? :
     # « armée »/« désarmée ») ; ces échos viennent de la racine, pas du son.
@@ -51,21 +56,23 @@ module Claudel
         penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
         longueur_racine_min: 4, # préfixe commun >= 4, ou mot préfixé -> mots dérivés
         saturation: 0.5, # k-ième paire d'une chaîne de même forme -> ×k^(−saturation) ; 0 = aucune
-        ignorer_syllabes_fonctionnelles: true
+        niveaux_mots: NiveauxMots::DEFAUTS, # écho porté par un mot grammatical : compté moins
+        ignorer_syllabes_fonctionnelles: false # true : ignoré, sauf en fin de vers (claudel 1.3)
       }.freeze
 
       # Occurrence d'un écho de syllabe. +debut+, +fin+ : indices absolus en
       # phones ; +fin_mot+ : phones du mot jusqu'à la fin de la syllabe ;
       # +en_position+ : la syllabe est une fin de vers, une césure ou une fin
-      # de groupe.
-      Occurrence = Struct.new(:forme, :vers, :debut, :fin, :mot, :fin_mot, :en_position, keyword_init: true)
+      # de groupe ; +niveau+ : ce que vaut le mot (NiveauxMots).
+      Occurrence = Struct.new(:forme, :vers, :debut, :fin, :mot, :fin_mot, :en_position, :niveau,
+                              keyword_init: true)
 
       # Données d'un vers calculées une fois pour toutes ses syllabes :
       # +debuts+ = indice (local, en phones) du début de chaque syllabe, plus
       # la fin du vers ; +debut_mot+ = première syllabe du mot de chaque syllabe.
       # @private
       Contexte = Struct.new(:sons, :phones, :debuts, :mots, :debut_mot, :positions, :vers, :decalage,
-                            keyword_init: true) do
+                            :niveaux, keyword_init: true) do
         def e_caduc?(idx) = sons[idx].e_caduc
 
         # Forme d'écho de la syllabe +idx+ (voir Claudel::Rime).
@@ -73,6 +80,11 @@ module Claudel
 
         # Phones du mot de la syllabe +idx+, de son début à la fin de la syllabe.
         def fin_mot(idx) = phones[debuts[debut_mot.fetch(idx, idx)]...debuts[idx + 1]]
+
+        # Ce que l'occurrence tient de son mot et de sa place.
+        def du_mot(idx)
+          { mot: mots[idx], fin_mot: fin_mot(idx), en_position: positions.key?(idx), niveau: niveaux[idx] }
+        end
 
         # Indices absolus (en phones) du premier et du dernier phone de la syllabe.
         def etendue(idx) = [decalage + debuts[idx], decalage + debuts[idx + 1] - 1]
@@ -120,13 +132,13 @@ module Claudel
         end
 
         # Occurrences d'écho de toutes les syllabes du poème (sauf e caducs,
-        # mots fonctionnels, et formes sous phones_min).
+        # mots de niveau 0, et formes sous phones_min).
         # @return [Array<Occurrence>]
         # @private
         def occurrences(poem, cfg)
           offset = 0
           poem.each_with_index.flat_map do |analysis, vers|
-            ctx = contexte(analysis, vers, offset)
+            ctx = contexte(analysis, vers, offset, cfg)
             offset += ctx.phones.size
             ctx.sons.each_index.filter_map { |i| occurrence(ctx, i, cfg) }
           end
@@ -134,62 +146,43 @@ module Claudel
 
         private
 
-        def contexte(analysis, vers, offset)
+        def contexte(analysis, vers, offset, cfg)
           sons = analysis.sons
+          positions = Positions.classes(analysis)
           debuts = sons.each_with_object([0]) { |son, acc| acc << (acc.last + son.phones.size) }
           Contexte.new(sons: sons, phones: sons.flat_map(&:phones), debuts: debuts,
                        mots: Unites.table_mots(analysis), debut_mot: Unites.debuts_mots(analysis),
-                       positions: Positions.classes(analysis), vers: vers, decalage: offset)
+                       positions: positions, vers: vers, decalage: offset,
+                       niveaux: NiveauxMots.du_vers(analysis, positions, cfg))
         end
 
         # @return [Occurrence, nil]
         def occurrence(ctx, idx, cfg)
-          return nil if ctx.e_caduc?(idx) || ignoree?(ctx, idx, cfg)
+          return nil if ctx.e_caduc?(idx) || !ctx.niveaux[idx].positive?
 
           forme = ctx.forme(idx, cfg[:phones_min])
           return nil if trop_courte?(forme, cfg)
 
           debut, fin = ctx.etendue(idx)
-          Occurrence.new(forme: forme, vers: ctx.vers, debut: debut, fin: fin, mot: ctx.mots[idx],
-                         fin_mot: ctx.fin_mot(idx), en_position: ctx.positions.key?(idx))
+          Occurrence.new(forme: forme, vers: ctx.vers, debut: debut, fin: fin, **ctx.du_mot(idx))
         end
-
-        # Mot fonctionnel hors fin de vers (Unites.syllabe_ignoree?).
-        def ignoree?(ctx, idx, cfg) = Unites.syllabe_ignoree?(ctx.mots[idx], ctx.positions[idx], cfg)
 
         def trop_courte?(forme, cfg) = Phonemes.de_syllabe(forme).size < cfg[:phones_min]
 
         # @return [Repetition, nil]
         def repetition_echo(form, sorted, cfg)
-          pairs = sorted.each_cons(2).reject { |a, b| a.en_position && b.en_position }
-          return nil if pairs.empty?
-
           value = Phonemes.de_syllabe(form).size.to_f
-          details = Chaines.saturer(pairs.map { |a, b| detail_paire(a, b, valeur_echo(a, b, value), cfg) }, cfg)
-          repetition(:syllabe, form, value, sorted, details)
+          pairs = NiveauxMots.paires(sorted) do |liste|
+            liste.each_cons(2).reject { |a, b| a.en_position && b.en_position }
+                 .map { |a, b| detail_paire(a, b, valeur_echo(a, b, value), cfg) }
+          end
+          repetition(:syllabe, form, value, sorted, Chaines.saturer_par_niveau(pairs, cfg)) if pairs.any?
         end
 
         # Valeur d'un écho : les phones communs à la fin des deux mots, au
         # moins ceux de la forme (écho riche > écho suffisant).
         def valeur_echo(occ_a, occ_b, value)
           [value, Rime.suffixe_commun(occ_a.fin_mot, occ_b.fin_mot)].max
-        end
-
-        # Inversions (Unites, type :inversee) : valeur = longueur en phones.
-        # @return [Array<Repetition>]
-        def inversions(poem, cfg)
-          Inversions.du_poeme(poem).group_by(&:forme).filter_map do |form, units|
-            gardees = units.sort_by(&:debut).reject { |u| Unites.syllabe_ignoree?(u.mot, nil, cfg) }
-            repetition_inversion(form, gardees, cfg)
-          end
-        end
-
-        def repetition_inversion(form, units, cfg)
-          pairs = units.each_cons(2).reject { |a, b| a.lecture == b.lecture }
-          return nil if pairs.empty?
-
-          value = Phonemes.de_syllabe(Unites.lectures_inversion(form).first).size.to_f
-          repetition(:inversee, form, value, units, pairs.map { |a, b| detail_paire(a, b, value, cfg) })
         end
 
         def repetition(type, form, value, occurrences, details)
@@ -201,8 +194,9 @@ module Claudel
           distance = occ_b.debut - occ_a.debut
           prox = proximite(distance, cfg)
           wfactor = facteur_mot(occ_a.mot, occ_b.mot, cfg)
+          niveau = [occ_a.niveau, occ_b.niveau].min
           { premiere: occ_a, seconde: occ_b, valeur: value, distance: distance, proximite: prox,
-            facteur_mot: wfactor, contribution: value * prox * wfactor }
+            facteur_mot: wfactor, niveau: niveau, contribution: value * prox * wfactor * niveau }
         end
       end
 
@@ -213,3 +207,5 @@ module Claudel
     enregistrer(Echos)
   end
 end
+
+require_relative 'echos_inversions'

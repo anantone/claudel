@@ -29,7 +29,9 @@ module Claudel
         def repetition_e_dit(form, list, cfg)
           sorted = list.sort_by { |o| [o.vers, o.debut] }
           value = Phonemes.de_syllabe(form).size.to_f
-          pairs = sorted.each_cons(2).filter_map { |a, b| paire_e_dit(a, b, value, cfg) }
+          pairs = NiveauxMots.paires(sorted) do |liste|
+            liste.each_cons(2).filter_map { |a, b| paire_e_dit(a, b, value, cfg) }
+          end
           repetition(form, value, sorted, pairs, e_dit: true) if pairs.any?
         end
 
@@ -69,27 +71,8 @@ module Claudel
           return voisines if mixtes.empty?
 
           pures = sorted.partition(&:e_dit).flat_map { |sorte| paires_voisines(sorte, value, cfg) }
-          plus_forts_liens(pures + mixtes.map { |p| attenuer(p, cfg[:facteur_e_dit]) })
+          Chaines.plus_forts_liens(pures + mixtes.map { |p| attenuer(p, cfg[:facteur_e_dit]) })
         end
-
-        # Les paires les plus fortes qui relient les mots sans boucle.
-        def plus_forts_liens(pairs)
-          chaines = Hash.new { |h, occ| h[occ] = [occ] }.compare_by_identity
-          fortes = pairs.sort_by { |p| [-p[:contribution], *bornes(p)] }
-          fortes.select { |p| lien_nouveau?(chaines, p[:premiere], p[:seconde]) }.sort_by { |p| bornes(p) }
-        end
-
-        # Réunit les chaînes des deux mots ; faux s'ils sont déjà reliés.
-        def lien_nouveau?(chaines, occ_a, occ_b)
-          une = chaines[occ_a]
-          autre = chaines[occ_b]
-          return false if une.equal?(autre)
-
-          une.concat(autre).each { |occ| chaines[occ] = une }
-          true
-        end
-
-        def bornes(pair) = [pair[:premiere].debut, pair[:seconde].debut]
 
         # Note le facteur dans +:facteur_e+ et l'applique à la contribution.
         def attenuer(pair, facteur)
@@ -99,7 +82,7 @@ module Claudel
 
       # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
       private_class_method :echos_e_dit, :repetition_e_dit, :paire_e_dit, :attaque_e_dit, :avec_ouverte,
-                           :meler_e_dit, :plus_forts_liens, :lien_nouveau?, :bornes, :attenuer
+                           :meler_e_dit, :attenuer
     end
   end
 end

@@ -11,7 +11,9 @@
 #   unites.rb     Claudel::Unites — unités de répétition (phone, syllabe,
 #                 syllabe inversée) extraites d'un poème ; inversions.rb,
 #                 les seules inversées ; racines.rb, chaines.rb : mots de
-#                 même racine, saturation d'une chaîne d'échos
+#                 même racine, saturation d'une chaîne d'échos ;
+#                 niveaux_mots.rb, mot_ou_nom.rb : ce que vaut un mot
+#                 grammatical, et « pas », « or », « tout »… nom ou non
 #   insistance.rb Claudel::Insistance — insistances (assonance, allitération)
 #                 du critère :insistances, et leurs normes de fréquence
 #                 (data/normes_sons.json)
@@ -43,6 +45,7 @@ require_relative 'claudel/phonemes'
 require_relative 'claudel/unites'
 require_relative 'claudel/racines'
 require_relative 'claudel/chaines'
+require_relative 'claudel/niveaux_mots'
 require_relative 'claudel/positions'
 require_relative 'claudel/criteres'
 require_relative 'claudel/reglages'

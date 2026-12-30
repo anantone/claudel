@@ -41,7 +41,8 @@ module Claudel
   # - +mot+   : surface du token (mot) contenant l'occurrence (nil si ponctuation)
   # - +lecture+ : pour :inversee, la syllabe telle qu'elle se lit à cet
   #   endroit (l'un des deux sens de +forme+) ; nil pour les autres types
-  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, keyword_init: true)
+  # - +niveau+ : ce que vaut son mot (NiveauxMots), mis par le critère :echos
+  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, :niveau, keyword_init: true)
 
   # Extraction des unités de répétition d'un poème (voir en-tête).
   module Unites
@@ -243,15 +244,6 @@ module Claudel
     # Fragments clitiques (miroir de la liste privée de scansion) : en français,
     # une partie d'une lettre ne peut être qu'un clitique (l', n', d'…).
     FRAGMENTS_CLITIQUES = %w[c d j l m n s t].freeze
-
-    # Syllabe ignorée par les rimes et les échos (ignorer_syllabes_fonctionnelles) :
-    # celle d'un mot fonctionnel, sauf en fin de vers, toujours accentuée
-    # (« ou tout comme » rime avec « la pomme », « avec » avec « bec »).
-    # @param classe [Symbol, nil] classe de position (Positions.classes)
-    # @private
-    def syllabe_ignoree?(word, classe, cfg)
-      cfg[:ignorer_syllabes_fonctionnelles] && classe != :fin_de_vers && mot_fonctionnel?(word)
-    end
 
     # @return [Boolean] mot fonctionnel : toutes ses parties sont dans
     # Scansion::Accents::MOTS_FONCTIONNELS ou un fragment clitique
