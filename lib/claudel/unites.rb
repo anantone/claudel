@@ -46,7 +46,10 @@ module Claudel
   # - +lecture+ : pour :inversee, la syllabe telle qu'elle se lit à cet
   #   endroit (l'un des deux sens de +forme+) ; nil pour les autres types
   # - +niveau+ : ce que vaut son mot (NiveauxMots), mis par le critère :echos
-  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, :niveau, :partie, keyword_init: true)
+  # - +debut_forme+ : première syllabe (indice dans le vers) du verbe à pronoms
+  #   dont +partie+ est un morceau ; nil pour tout autre mot (PartiesMots.meme_forme?)
+  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, :niveau, :partie, :debut_forme,
+                     keyword_init: true)
 
   # Extraction des unités de répétition d'un poème (voir en-tête).
   module Unites

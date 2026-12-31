@@ -66,9 +66,10 @@ module Claudel
       # phones ; +fin_mot+ : phones du mot jusqu'à la fin de la syllabe ;
       # +en_position+ : la syllabe est une fin de vers, une césure ou une fin
       # de groupe ; +niveau+ : ce que vaut le mot (NiveauxMots) ; +partie+ : le
-      # mot comparé (PartiesMots).
+      # mot comparé, +debut_forme+ : première syllabe de son verbe à pronoms,
+      # nil pour tout autre mot (PartiesMots).
       Occurrence = Struct.new(:forme, :vers, :debut, :fin, :mot, :fin_mot, :en_position, :niveau, :partie,
-                              keyword_init: true)
+                              :debut_forme, keyword_init: true)
 
       # Données d'un vers calculées une fois pour toutes ses syllabes :
       # +debuts+ = indice (local, en phones) du début de chaque syllabe, plus
@@ -88,7 +89,8 @@ module Claudel
         # Ce que l'occurrence tient de son mot et de sa place.
         def du_mot(idx)
           { mot: mots[idx], partie: parties[idx], fin_mot: fin_mot(idx), en_position: positions.key?(idx),
-            niveau: niveaux[idx] }
+            niveau: niveaux[idx],
+            debut_forme: PartiesMots.debut_forme(mots[idx], parties[idx], debut_mot.fetch(idx, idx)) }
         end
 
         # Indices absolus (en phones) du premier et du dernier phone de la syllabe.
@@ -195,7 +197,7 @@ module Claudel
         def detail_paire(occ_a, occ_b, value, cfg)
           distance = occ_b.debut - occ_a.debut
           prox = proximite(distance, cfg)
-          wfactor = Racines.facteur(occ_a.partie, occ_b.partie, cfg)
+          wfactor = PartiesMots.meme_forme?(occ_a, occ_b) ? 0.0 : Racines.facteur(occ_a.partie, occ_b.partie, cfg)
           niveau = [occ_a.niveau, occ_b.niveau].min
           { premiere: occ_a, seconde: occ_b, valeur: value, distance: distance, proximite: prox,
             facteur_mot: wfactor, niveau: niveau, contribution: value * prox * wfactor * niveau }

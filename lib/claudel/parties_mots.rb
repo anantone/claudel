@@ -9,7 +9,9 @@ module Claudel
   # partie où s'écrit sa voyelle, le verbe ou l'un des pronoms (« voulez-vous » :
   # « voulez », « voulez », « vous » ; « aura-t-il » : « aura », « aura », « il »).
   # Ainsi « vous » rime avec lui-même dans « voulez-vous », et « aura-t-il » ne
-  # passe pas pour le même mot que « fera-t-il ». Les autres mots à trait
+  # passe pas pour le même mot que « fera-t-il ». Entre deux parties d'un même
+  # verbe à pronoms rien ne compte (meme_forme? : « crois » et « moi » d'un
+  # seul « Crois-moi »). Les autres mots à trait
   # d'union restent entiers (« peut-être », « là-bas », « lui-même »), comme tout
   # mot dont scansion ne donne pas les lettres (Analyse#graphies).
   #
@@ -45,13 +47,34 @@ module Claudel
       table
     end
 
-    # Donne sa partie à chaque unité d'un vers.
+    # Donne sa partie à chaque unité d'un vers, et le début de sa forme (debut_forme).
     # @param par_syllabe [Array<Array<#partie=>>>] les unités de chaque syllabe du vers
     # @param mots [Hash{Integer => String}] Unites.table_mots(analysis)
     # @return [Array] ces unités, à la suite
     def noter(par_syllabe, analysis, mots)
       parties = du_vers(analysis, mots)
-      par_syllabe.each_with_index.flat_map { |unites, i| unites.each { |u| u.partie = parties[i] } }
+      debuts = parties.equal?(mots) ? {} : Unites.debuts_mots(analysis)
+      par_syllabe.each_with_index.flat_map do |unites, i|
+        forme = debut_forme(mots[i], parties[i], debuts.fetch(i, i))
+        unites.each do |u|
+          u.partie = parties[i]
+          u.debut_forme = forme
+        end
+      end
+    end
+
+    # @return [Integer, nil] première syllabe du verbe à pronoms dont +partie+
+    #   est un morceau ; nil pour tout autre mot
+    def debut_forme(mot, partie, debut) = partie.equal?(mot) ? nil : debut
+
+    # @return [Boolean] les deux occurrences sont deux parties d'un seul verbe
+    # à pronoms (« crois » et « moi » d'un même « Crois-moi ») : la langue les
+    # donne ensemble, leur rime ou leur écho ne compte pas. Deux syllabes de
+    # la même partie (« vou-lez ») se comparent comme celles de tout mot.
+    # @param occ_a, occ_b [#vers, #debut_forme, #partie]
+    def meme_forme?(occ_a, occ_b)
+      !occ_a.debut_forme.nil? && occ_a.debut_forme == occ_b.debut_forme && occ_a.vers == occ_b.vers &&
+        occ_a.partie != occ_b.partie
     end
 
     # Parties d'un token fait d'un verbe et de pronoms : [[décalage, partie], ...]

@@ -84,7 +84,7 @@ surface = {
     internes: %i[plus_forts_liens saturer saturer_par_niveau]
   },
   Claudel::PartiesMots => {
-    internes: %i[du_vers noter]
+    internes: %i[du_vers noter debut_forme meme_forme?]
   },
   Claudel::NiveauxMots => {
     internes: %i[du_vers paires]

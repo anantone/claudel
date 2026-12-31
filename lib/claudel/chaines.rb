@@ -18,16 +18,22 @@ module Claudel
     # @return [Array<Hash>] +details+
     def saturer(details, cfg)
       exposant = cfg[:saturation].to_f
-      rupture = 2 * cfg[:proximite_lambda].to_f
       return details unless exposant.positive?
 
       rang = 0
       details.each do |pair|
-        rang = pair[:distance] > rupture ? 1 : rang + 1
-        pair[:saturation] = rang**-exposant
+        rang = rang_suivant(rang, pair, cfg)
+        pair[:saturation] = pair[:contribution].zero? ? 1.0 : rang**-exposant
         pair[:contribution] *= pair[:saturation]
       end
-      details
+    end
+
+    # Rang de +pair+ dans sa chaîne, après +rang+ paires. Une paire qui ne
+    # vaut rien (deux parties d'un même verbe à pronoms) n'en prend pas.
+    def rang_suivant(rang, pair, cfg)
+      return rang if pair[:contribution].zero?
+
+      pair[:distance] > 2 * cfg[:proximite_lambda].to_f ? 1 : rang + 1
     end
 
     # Même calcul quand les paires n'ont pas toutes le même niveau
@@ -70,6 +76,6 @@ module Claudel
     def bornes(pair) = [pair[:premiere].debut, pair[:seconde].debut]
 
     # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-    private_class_method :saturees_au_niveau, :lien_nouveau?, :bornes
+    private_class_method :rang_suivant, :saturees_au_niveau, :lien_nouveau?, :bornes
   end
 end

@@ -80,7 +80,8 @@ module Claudel
       DESACTIVABLES = %i[valeur_rime_pauvre lambda_rime facteur_echo_e_dit].freeze
 
       # Occurrence positionnelle : forme (rime) + classe de position + poids + mot ;
-      # +partie+ = le mot comparé (PartiesMots) ;
+      # +partie+ = le mot comparé, +debut_forme+ = première syllabe de son verbe
+      # à pronoms, nil pour tout autre mot (PartiesMots) ;
       # +fin_mot+ = phones du mot jusqu'à la fin de la syllabe (richesse de la rime) ;
       # +voyelle+ = voyelle finale d'une syllabe ouverte (rime pauvre), sinon nil ;
       # +fin+ = indice absolu du dernier phone de la forme ; +e_dit+ : le mot a son
@@ -88,7 +89,8 @@ module Claudel
       # occurrence, sa forme arrêtée à la syllabe (« page » : /pa/), nil sans e dit ;
       # +niveau+ : ce que vaut le mot (NiveauxMots), déjà compté dans +poids+.
       OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, :fin_mot, :voyelle,
-                                      :fin, :e_dit, :rime, :ouverte, :niveau, :partie, keyword_init: true)
+                                      :fin, :e_dit, :rime, :ouverte, :niveau, :partie, :debut_forme,
+                                      keyword_init: true)
 
       # Une forme répétée en position : occurrences + paires avec le poids retenu ;
       # +pauvre+ : rimes pauvres (forme = la voyelle commune) ; +e_dit+ : mots
@@ -103,7 +105,10 @@ module Claudel
       ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage, :debut_mot,
                                 :contemporain, :niveaux, :mots, :parties, keyword_init: true) do
         # Ce que l'occurrence de la syllabe +idx+ tient de son mot.
-        def du_mot(idx) = { mot: mots[idx], partie: parties[idx], niveau: niveaux[idx] }
+        def du_mot(idx)
+          { mot: mots[idx], partie: parties[idx], niveau: niveaux[idx],
+            debut_forme: PartiesMots.debut_forme(mots[idx], parties[idx], debut_mot.fetch(idx, idx)) }
+        end
       end
 
       class << self
@@ -174,7 +179,7 @@ module Claudel
           weight = [occ_a.poids, occ_b.poids].min
           distance = occ_b.vers - occ_a.vers
           prox = proximite_vers(distance, value, cfg)
-          wfactor = Racines.facteur(occ_a.partie, occ_b.partie, cfg)
+          wfactor = PartiesMots.meme_forme?(occ_a, occ_b) ? 0.0 : Racines.facteur(occ_a.partie, occ_b.partie, cfg)
           { premiere: occ_a, seconde: occ_b, poids: weight, ecart_vers: distance, proximite: prox,
             facteur_mot: wfactor, contribution: value * weight * prox * wfactor }
         end

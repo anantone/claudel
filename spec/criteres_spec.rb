@@ -262,6 +262,33 @@ RSpec.describe Claudel::Unites do
       paires = echos.flat_map(&:paires).map { |p| [p[:premiere].partie, p[:seconde].partie, p[:facteur_mot]] }
       expect(paires).to include(['Aura', 'fera', 1.0], ['il', 'il', 0.1])
     end
+
+    def paires_echos(vers)
+      Claudel::Criteres::Echos.expliquer(Claudel.analyser(vers)).flat_map(&:paires)
+                              .map { |p| [p[:premiere].partie, p[:seconde].partie, p[:facteur_mot], p[:contribution]] }
+    end
+
+    it 'ne compte pas l’écho de deux parties d’un même verbe à pronoms (« Crois-moi »)' do
+      expect(paires_echos(['Crois-moi, dit la voix'])).to include(['Crois', 'moi', 0.0, 0.0])
+    end
+
+    it 'compte l’écho d’une partie avec la même partie d’une autre forme, sans rang perdu' do
+      poeme = Claudel.analyser(['Crois-moi, je sais, crois-moi'])
+      paires = Claudel::Criteres::Echos.expliquer(poeme).flat_map(&:paires)
+      lues = paires.map { |p| [p[:premiere].partie, p[:seconde].partie, p[:facteur_mot], p[:saturation]] }
+      # la paire du milieu est la première de sa chaîne : celles qui ne comptent pas n'ont pas de rang
+      expect(lues).to eq([['Crois', 'moi', 0.0, 1.0], ['moi', 'crois', 1.0, 1.0], ['crois', 'moi', 0.0, 1.0]])
+    end
+
+    it 'reconnaît deux parties d’une même forme, pour les rimes comme pour les échos (meme_forme?)' do
+      occ = Struct.new(:vers, :debut_forme, :partie)
+      meme = ->(a, b) { Claudel::PartiesMots.meme_forme?(occ.new(*a), occ.new(*b)) }
+      expect(meme.call([0, 2, 'Crois'], [0, 2, 'moi'])).to be(true)
+      expect(meme.call([0, 2, 'voulez'], [0, 2, 'voulez'])).to be(false) # deux syllabes du verbe : un mot
+      expect(meme.call([0, 2, 'Crois'], [1, 2, 'moi'])).to be(false) # autre vers
+      expect(meme.call([0, 2, 'Crois'], [0, 5, 'moi'])).to be(false) # autre forme du même vers
+      expect(meme.call([0, nil, 'peut-être'], [0, nil, 'peut-être'])).to be(false) # mot entier
+    end
   end
 
   it 'compare les mots sans leur élision, apostrophe droite ou courbe' do
