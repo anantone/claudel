@@ -217,7 +217,7 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.67) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.66) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
 Depuis la 0.9.1, les trois sont faites avec les accents de diction de
@@ -347,7 +347,7 @@ score de densité phonétique : 0.05706
 ```
 $ claudel --moyenne mes_poemes/*.txt
 ...
-== moyenne : 104 fichiers, score 0.06151 (médiane 0.05573, min 0.02858, max 0.28493)
+== moyenne : 104 fichiers, score 0.06150 (médiane 0.05573, min 0.02858, max 0.28493)
 ```
 
 ```

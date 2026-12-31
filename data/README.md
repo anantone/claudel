@@ -34,8 +34,10 @@ leur somme (4 000 fenêtres tirées selon les normes, tirage reproductible),
 pour les `t_min` et `entrelacs` par défaut ; avec d'autres, elle est
 recalculée au chargement.
 
-Faites le 2026-12-30 avec scansion 5.3.2 et la version de claudel qui suit
-la 1.4.0 (« Non publié » du CHANGELOG), avec les accents de diction
+Faites le 2026-12-30 avec scansion 5.3.2 et claudel 1.5.0, à deux retouches
+près, venues le lendemain, qui déplacent les moyennes de 0,3 % au plus
+(préfixe à trait d'union, deux parties d'une même forme : voir le CHANGELOG),
+avec les accents de diction
 (`--diction`) : un score à comparer avec elles se fait
 avec `--diction` aussi. Elles valent pour la version de scansion
 et les réglages par défaut des critères avec lesquels elles ont été faites (le
@@ -89,9 +91,9 @@ Même poème, trois calibrations (score calibré, en écarts-types) :
 | | contemporaine (référence) | moderne | classique |
 |---|---|---|---|
 | *dioptre4* (poème contemporain) | +0.68 | +0.65 | +0.58 |
-| *Phèdre*, bloc 10 | +0.36 | +0.15 | −0.25 |
+| *Phèdre*, bloc 10 | +0.32 | +0.10 | −0.32 |
 | *Châtiments*, poème 1 | +1.03 | +0.81 | +0.77 |
-| *Les Châtiments* entiers | +0.67 | +0.43 | +0.24 |
+| *Les Châtiments* entiers | +0.66 | +0.43 | +0.24 |
 
 La calibration classique lit chaque poème face à sa classe de mètre, vers
 courts (moins de 10 syllabes de longueur médiane, 12 307 unités) ou longs
