@@ -126,7 +126,8 @@ Récapitulatif des réglages et de leur rôle :
 | `insistances: { valeur:, debord:, fenetre_min:, pas_min:, t_min:, z0:, entrelacs:, poids_richesse:, poids_accent:, poids_initiale:, penalite_mot_fonctionnel:, normes: }` | `4.0 / 3 / 20 / 8 / 1.0 / 0.5 / 2.0 / 0.25 / 0.5 / 0.5 / false / nil` | critère `:insistances` (voir plus bas) : poids d'un point de surprise ; fenêtre = vers + `debord` syllabes de chaque voisin, au moins `fenetre_min`, prises sur autant de vers qu'il faut ; la fenêtre d'un vers de moins de `pas_min` syllabes ne compte qu'en partie (syllabes / `pas_min`), pour que le score ne dépende pas de la coupe en vers ; surprise minimale d'une insistance ; écarts-types de la loi nulle retranchés ; surprise d'une suite dont les occurrences ne sont pas des essais pour un autre son (insistances entrelacées) ; poids ajouté à une occurrence par partie de syllabe partagée avec une autre (richesse) ; bonus d'une occurrence accentuée / en début de mot ; pénalité de mot répété aussi pour les mots grammaticaux (par défaut, « qui … qui » n'est pas pénalisé) ; fichier de normes (défaut `data/normes_sons.json` ; `script/normes_sons.rb` en fait un sur vos corpus) ; `valeur: 0` désactive les insistances |
 | `proximite_a`, `proximite_lambda` | 2.0, 40.0 | courbe de proximité des échos `proximité(d) = (d/(d+a))·e^(−d/λ)` en phones |
 | `saturation` | 0.5 | échos : la k-ième paire d'une chaîne proche de même forme vaut ×k^(−saturation) (un préfixe répété devient un procédé) ; 0 = aucune |
-| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | pénalité si même mot / mot dérivé (préfixe commun ≥ 4, élision ôtée : « l'amour »/« amour » ; aux échos, aussi un mot préfixé : « armée »/« désarmée ») ; vaut aussi pour les rimes (un mot qui rime avec lui-même est une reprise, pas une rime) et, pour `penalite_mot`, aux insistances |
+| `penalite_mot`, `longueur_racine_min` | 0.1, 4 | rimes, échos, insistances : pénalité si même mot ou mot dérivé (les `longueur_racine_min` premières lettres en commun, élision ôtée : « l'amour »/« amour », « aimer »/« aimés ») : un mot qui rime avec lui-même est une reprise, pas une rime. Un mot grammatical et un mot lexical ne sont jamais le même mot (« dans »/« danse », « mais »/« maison », « la »/« là »). Dans un verbe suivi de pronoms, chaque syllabe se compare par la partie où elle s'écrit : « vous » rime avec lui-même dans « voulez-vous », et « aura-t-il » n'est pas le même mot que « fera-t-il » ; « peut-être », « là-bas », « lui-même » restent entiers |
+| `penalite_compose` | 0.7 | rimes et échos : un mot et son composé (« raison »/« déraison », « armée »/« désarmée », « porte »/« apporte ») : l'effet est voulu, mais il tient à la racine autant qu'au son. Composé : un préfixe d'une liste (`Claudel::Racines::PREFIXES` : dé-, re-, en-, in-, sur-, entre-…), ou « a », « ra » et une consonne doublée, puis les `longueur_racine_min` premières lettres de l'autre mot ; le préfixe peut être suivi d'un trait d'union (« jour »/« demi-jour », « bois »/« sous-bois ») ; entre deux mots lexicaux seulement. La liste ne distingue pas un composé d'une rencontre (« vent »/« souvent », « main »/« demain »). Tout autre couple compte en entier (« raison »/« floraison », « jour »/« toujours ») ; 1.0 = pas de niveau intermédiaire |
 | `niveaux_mots: { leger:, faible:, pas_fin_de_vers: }` | 0.7 / 0.2 / 0.7 | rimes et échos : ce que vaut un mot grammatical, qui se dit et fait écho, mais moins qu'un nom. `leger` : « pas » de la négation, « tout », « toute », « tous », « toutes » ; `faible` : les autres (« la », « dans », « qui »…). « pas », « rien », « tout », « or », « son », « vers » valent 1 quand ils sont noms ou pronoms (« ses pas », « tout est dit »), ce qu'une règle lit sur les mots voisins du vers. En fin de vers, toujours accentuée, tous valent 1 (« tout comme » rime avec « pomme »), sauf « pas » de la négation (`pas_fin_de_vers`) ; les inversions ne regardent pas la fin de vers. Une paire vaut le plus faible de ses deux mots ; un mot faible entre deux mots pleins ne défait pas leur écho |
 | `ignorer_syllabes_fonctionnelles` | false | true : ces mots ne comptent pas du tout hors de la fin de vers, et `niveaux_mots` est sans effet (le calcul de claudel 1.3) |
 | `poids_positions: { fin_de_vers:, cesure:, groupe: }` | 1.0 / 0.7 / 0.4 | poids des positions en vers classique (rimes) |
@@ -165,7 +166,7 @@ positif ou nul ; `calibration` est une `Claudel::Calibration`.
 
 Les densités brutes des critères n'ont pas la même échelle ni la même
 dispersion : sur le corpus contemporain de référence, les rimes tournent
-autour de 0.036 (écart-type 0.021), les échos de 0.018 (0.009), les insistances de
+autour de 0.036 (écart-type 0.020), les échos de 0.019 (0.009), les insistances de
 0.097 (0.097) et le rythme de 0.091 (0.022). Sans calibration, un poids de 1.0
 ne veut donc pas dire la même chose d'un critère à l'autre.
 
@@ -188,9 +189,9 @@ dioptre4.txt`, voir plus bas) :
 
 ```
 == dioptre4.txt (17 vers, 339 phones)
-score de densité phonétique (calibré, en écarts-types) : +0.692  (plus dense que 90 % du corpus)
-  rimes                    poids  0.5  brut    22.251  densité 0.06564  z +1.45  centile  93
-  echos                    poids  1.0  brut    12.418  densité 0.03663  z +2.15  centile  97
+score de densité phonétique (calibré, en écarts-types) : +0.678  (plus dense que 90 % du corpus)
+  rimes                    poids  0.5  brut    22.251  densité 0.06564  z +1.49  centile  93
+  echos                    poids  1.0  brut    12.418  densité 0.03663  z +2.09  centile  97
   insistances              poids  0.5  brut    18.967  densité 0.05595  z -0.42  centile  37
   motifs_rythmiques        poids  1.0  brut    28.600  densité 0.08437  z -0.58  centile  27
 ```
@@ -198,7 +199,7 @@ score de densité phonétique (calibré, en écarts-types) : +0.692  (plus dense
 ```ruby
 calibration = Claudel::Calibration.ajuster(corpus.map { |lines| Claudel.score(lines) })
 calibration.sauvegarder('cal.json') # ... Claudel::Calibration.charger('cal.json')
-Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.692
+Scansion.avec_diction { Claudel.score(lines, config: { calibration: Claudel::Calibration.reference }).score } # => +0.678
 ```
 
 #### Calibrations d'exemple livrées
@@ -216,7 +217,7 @@ origine et la façon dont elles ont été faites sont décrites dans
 
 Les z se lisent par rapport à la norme du corpus choisi : face à la poésie
 contemporaine, un recueil rimé et mesuré ressort nettement positif sans que ce
-soit une anomalie (*Les Châtiments* : +0.66) ; pour comparer des poèmes
+soit une anomalie (*Les Châtiments* : +0.67) ; pour comparer des poèmes
 classiques entre eux, prenez la calibration classique.
 
 Depuis la 0.9.1, les trois sont faites avec les accents de diction de
@@ -346,7 +347,7 @@ score de densité phonétique : 0.05706
 ```
 $ claudel --moyenne mes_poemes/*.txt
 ...
-== moyenne : 104 fichiers, score 0.06139 (médiane 0.05588, min 0.02858, max 0.28493)
+== moyenne : 104 fichiers, score 0.06151 (médiane 0.05573, min 0.02858, max 0.28493)
 ```
 
 ```
@@ -382,8 +383,8 @@ score de densité phonétique : 0.05706
 
 | Critère | Id | Idée | Poids par défaut |
 |---|---|---|---|
-| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/) et le w de « oi » (« soir »/« miroir » : /waʁ/, qui ne rime pas avec « regard »), ≥ 2 phones ; un e caduc prononcé n'y entre pas (« page » dit /pa.ʒə/ : /aʒ/), et la paire vaut ×0.7 si un seul des deux mots a le sien, ×0.3 si les deux mots ne sont pareils qu'avec lui (« passe »/« pas ») ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ×0.1 ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7 du vers de 14, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot grammatical affaiblie (`niveaux_mots` : ×0.7 ou ×0.2), sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
-| Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé ; syllabes de **mots grammaticaux** affaiblies (`niveaux_mots` : ×0.7 ou ×0.2 ; pas en fin de vers, sauf pour une inversion), e caducs (« alouet-tes ») ignorés | 0.5 (contemporain : 1.0) |
+| Rimes et rimes internes | `:rimes` | échos **en position** : la voyelle de la syllabe et ce qui la suit, sans l'attaque (« âtre »/« grisâtres » : /atʁ/), avec la consonne d'appui d'une voyelle finale (« blés »/« mêlés » : /le/) et le w de « oi » (« soir »/« miroir » : /waʁ/, qui ne rime pas avec « regard »), ≥ 2 phones ; un e caduc prononcé n'y entre pas (« page » dit /pa.ʒə/ : /aʒ/), et la paire vaut ×0.7 si un seul des deux mots a le sien, ×0.3 si les deux mots ne sont pareils qu'avec lui (« passe »/« pas ») ; une paire vaut les phones communs à la fin des deux mots (léonine 4+ > riche 3 > suffisante 2) ; en fin de vers, une rime pauvre (voyelle seule : « aimé »/« pensé ») vaut 1 ; un mot qui rime avec lui-même ou un dérivé ×0.1, avec son composé ×0.7 (« raison »/« déraison ») ; fin de vers 1.0 ; en vers classique, césure 0.7 (6//6 de l'alexandrin, 4//4 de l'octosyllabe, 7//7 du vers de 14, si un groupe rythmique s'y arrête) et fins de groupe ˈ/ˌ 0.4 ; en vers contemporain, pas de césure et fins de groupe 0.7 ; rime portée par un mot grammatical affaiblie (`niveaux_mots` : ×0.7 ou ×0.2), sauf en fin de vers (« ou tout comme »/« la pomme », « or »/« mort ») ; poids plein jusqu'à 3 vers d'écart (plates, croisées, embrassées, sonnet, ballade), décroissance au-delà, plus lente pour une rime épaisse | 1.0 (contemporain : 0.5) |
+| Échos de syllabes | `:echos` | les mêmes échos **hors position**, n'importe où dans le poème (une paire dont les deux syllabes sont en position est une rime, comptée par `:rimes`) ; et les **syllabes inversées**, consonnes échangées de part et d'autre de la voyelle, chaque groupe gardant son ordre (« mire » … « rime » : miʁ/ʁim ; « stèle » … « leste » : stɛl/lɛst, la syllabe gardant les consonnes de l'e caduc qui la suit), qui valent leur longueur comme un écho de même longueur ; k occurrences = k−1 paires, pondérées par la distance absolue en phones `proximité(d) = (d/(d+2))·e^(−d/40)` ; pénalité ×0.1 si même mot ou dérivé, ×0.7 pour un mot et son composé (« armée »/« désarmée ») ; syllabes de **mots grammaticaux** affaiblies (`niveaux_mots` : ×0.7 ou ×0.2 ; pas en fin de vers, sauf pour une inversion), e caducs (« alouet-tes ») ignorés | 0.5 (contemporain : 1.0) |
 | Assonances et allitérations | `:insistances` | **insistances** (voir ci-dessous) : un son, voyelle ou consonne d'attaque, qui revient plus que prévu dans la fenêtre d'un vers ; un son isolé répété ne compte pas | 0.5 |
 | Motifs rythmiques | `:motifs_rythmiques` | score de régularité `Rythme.score` par vers + récurrence de la signature dominante entre vers ; signature = tailles des mesures, d'un accent de groupe au suivant (`Rythme.signature_mesures`) ; un vers court (moins de 6 syllabes) ne compte qu'en partie | 1.0 |
 
@@ -473,7 +474,8 @@ plutôt que des vers. Aux corpus de calibration de les écarter.
 lib/claudel.rb                              point d'entrée (require "claudel")
 lib/claudel/phonemes.rb                     Claudel::Phonemes  — syllabes IPA -> phones
 lib/claudel/unites.rb, inversions.rb        Claudel::Unites     — unités de répétition (Unite) ; les seules inversées
-lib/claudel/racines.rb, chaines.rb          mots de même racine ; saturation d'une chaîne d'échos
+lib/claudel/racines.rb, chaines.rb          même mot, mot composé, autre mot ; saturation d'une chaîne d'échos
+lib/claudel/parties_mots.rb                 le mot de chaque syllabe d'un verbe suivi de pronoms (« voulez-vous »)
 lib/claudel/niveaux_mots.rb                 ce que vaut un mot grammatical dans les rimes et les échos
 lib/claudel/mot_ou_nom.rb, mot_ou_nom/tout.rb  « pas », « tout », « or »… : nom ou mot grammatical
 lib/claudel/positions.rb                    Claudel::Positions — positions remarquables d'un vers

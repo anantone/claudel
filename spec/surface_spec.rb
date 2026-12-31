@@ -78,10 +78,13 @@ surface = {
     internes: %i[charger construire table_nulle]
   },
   Claudel::Racines => {
-    internes: %i[meme_racine?]
+    internes: %i[compose? facteur]
   },
   Claudel::Chaines => {
     internes: %i[plus_forts_liens saturer saturer_par_niveau]
+  },
+  Claudel::PartiesMots => {
+    internes: %i[du_vers noter]
   },
   Claudel::NiveauxMots => {
     internes: %i[du_vers paires]

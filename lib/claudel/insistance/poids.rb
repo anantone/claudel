@@ -53,7 +53,7 @@ module Claudel
       def penalite_mot(vus, nombre, emplacement)
         propre = vus.fetch(emplacement.id_mot, ABSENT)
         facteurs = nombre.filter_map do |mot, n|
-          facteur_paire(mot, emplacement.mot) if n > (mot == propre ? 1 : 0) # un AUTRE mot le porte
+          facteur_paire(mot, emplacement.partie) if n > (mot == propre ? 1 : 0) # un AUTRE mot le porte
         end
         facteurs.min || 1.0
       end
@@ -64,8 +64,8 @@ module Claudel
         return unless ancien.equal?(ABSENT) || ancien.nil?
 
         nombre[ancien] -= 1 unless ancien.equal?(ABSENT)
-        vus[emplacement.id_mot] = emplacement.mot
-        nombre[emplacement.mot] += 1
+        vus[emplacement.id_mot] = emplacement.partie
+        nombre[emplacement.partie] += 1
       end
 
       # Facteur de mot répété, calculé une fois par paire de mots.

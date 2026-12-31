@@ -41,8 +41,9 @@ module Claudel
     # se dit et fait écho, mais moins (« la », « dans » : 0.2). Un mot faible ne
     # défait ni ne sature l'écho de deux mots pleins qui l'entourent.
     #
-    # Pénalité de mot : même mot, dérivé ou mot préfixé (Racines.meme_racine? :
-    # « armée »/« désarmée ») ; ces échos viennent de la racine, pas du son.
+    # Pénalité de mot (Racines.facteur) : même mot ou dérivé, ×penalite_mot ;
+    # un mot et son composé (« armée »/« désarmée »), ×penalite_compose : ces
+    # échos viennent de la racine autant que du son.
     # Saturation (Chaines.saturer) : la k-ième paire d'une chaîne proche de
     # même forme vaut ×k^(−saturation) ; la chaîne se rompt au-delà de
     # 2·lambda phones : une forme qui revient de loin en loin ne sature pas.
@@ -54,7 +55,8 @@ module Claudel
         proximite_a: 2.0, # proximité(d) = (d/(d+a)) · e^(−d/lambda)
         proximite_lambda: 40.0,
         penalite_mot: 0.1, # même mot ou dérivé -> ×0.1
-        longueur_racine_min: 4, # préfixe commun >= 4, ou mot préfixé -> mots dérivés
+        penalite_compose: 0.7, # un mot et son composé (« armée »/« désarmée ») -> ×0.7
+        longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés ; autant de lettres après un préfixe -> composé
         saturation: 0.5, # k-ième paire d'une chaîne de même forme -> ×k^(−saturation) ; 0 = aucune
         niveaux_mots: NiveauxMots::DEFAUTS, # écho porté par un mot grammatical : compté moins
         ignorer_syllabes_fonctionnelles: false # true : ignoré, sauf en fin de vers (claudel 1.3)
@@ -63,16 +65,18 @@ module Claudel
       # Occurrence d'un écho de syllabe. +debut+, +fin+ : indices absolus en
       # phones ; +fin_mot+ : phones du mot jusqu'à la fin de la syllabe ;
       # +en_position+ : la syllabe est une fin de vers, une césure ou une fin
-      # de groupe ; +niveau+ : ce que vaut le mot (NiveauxMots).
-      Occurrence = Struct.new(:forme, :vers, :debut, :fin, :mot, :fin_mot, :en_position, :niveau,
+      # de groupe ; +niveau+ : ce que vaut le mot (NiveauxMots) ; +partie+ : le
+      # mot comparé (PartiesMots).
+      Occurrence = Struct.new(:forme, :vers, :debut, :fin, :mot, :fin_mot, :en_position, :niveau, :partie,
                               keyword_init: true)
 
       # Données d'un vers calculées une fois pour toutes ses syllabes :
       # +debuts+ = indice (local, en phones) du début de chaque syllabe, plus
-      # la fin du vers ; +debut_mot+ = première syllabe du mot de chaque syllabe.
+      # la fin du vers ; +debut_mot+ = première syllabe du mot de chaque syllabe ;
+      # +mots+, +parties+ : Unites.table_mots, PartiesMots.du_vers.
       # @private
       Contexte = Struct.new(:sons, :phones, :debuts, :mots, :debut_mot, :positions, :vers, :decalage,
-                            :niveaux, keyword_init: true) do
+                            :niveaux, :parties, keyword_init: true) do
         def e_caduc?(idx) = sons[idx].e_caduc
 
         # Forme d'écho de la syllabe +idx+ (voir Claudel::Rime).
@@ -83,7 +87,8 @@ module Claudel
 
         # Ce que l'occurrence tient de son mot et de sa place.
         def du_mot(idx)
-          { mot: mots[idx], fin_mot: fin_mot(idx), en_position: positions.key?(idx), niveau: niveaux[idx] }
+          { mot: mots[idx], partie: parties[idx], fin_mot: fin_mot(idx), en_position: positions.key?(idx),
+            niveau: niveaux[idx] }
         end
 
         # Indices absolus (en phones) du premier et du dernier phone de la syllabe.
@@ -126,11 +131,6 @@ module Claudel
           (d / (d + cfg[:proximite_a].to_f)) * Math.exp(-d / cfg[:proximite_lambda].to_f)
         end
 
-        # 1.0, ou penalite_mot si même mot ou mot dérivé.
-        def facteur_mot(word1, word2, cfg)
-          Racines.meme_racine?(word1, word2, cfg[:longueur_racine_min]) ? cfg[:penalite_mot] : 1.0
-        end
-
         # Occurrences d'écho de toutes les syllabes du poème (sauf e caducs,
         # mots de niveau 0, et formes sous phones_min).
         # @return [Array<Occurrence>]
@@ -150,8 +150,10 @@ module Claudel
           sons = analysis.sons
           positions = Positions.classes(analysis)
           debuts = sons.each_with_object([0]) { |son, acc| acc << (acc.last + son.phones.size) }
+          mots = Unites.table_mots(analysis)
           Contexte.new(sons: sons, phones: sons.flat_map(&:phones), debuts: debuts,
-                       mots: Unites.table_mots(analysis), debut_mot: Unites.debuts_mots(analysis),
+                       mots: mots, parties: PartiesMots.du_vers(analysis, mots),
+                       debut_mot: Unites.debuts_mots(analysis),
                        positions: positions, vers: vers, decalage: offset,
                        niveaux: NiveauxMots.du_vers(analysis, positions, cfg))
         end
@@ -193,15 +195,12 @@ module Claudel
         def detail_paire(occ_a, occ_b, value, cfg)
           distance = occ_b.debut - occ_a.debut
           prox = proximite(distance, cfg)
-          wfactor = facteur_mot(occ_a.mot, occ_b.mot, cfg)
+          wfactor = Racines.facteur(occ_a.partie, occ_b.partie, cfg)
           niveau = [occ_a.niveau, occ_b.niveau].min
           { premiere: occ_a, seconde: occ_b, valeur: value, distance: distance, proximite: prox,
             facteur_mot: wfactor, niveau: niveau, contribution: value * prox * wfactor * niveau }
         end
       end
-
-      # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
-      private_class_method :facteur_mot
     end
 
     enregistrer(Echos)

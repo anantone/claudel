@@ -5,6 +5,7 @@ require_relative '../unites'
 require_relative '../positions'
 require_relative '../rime'
 require_relative '../niveaux_mots'
+require_relative '../racines'
 require_relative '../chaines'
 require_relative '../criteres'
 
@@ -29,17 +30,19 @@ module Claudel
     # Une paire de positions de même forme contribue
     # valeur × min(poids des deux positions) × proximité en vers, où la valeur
     # est le nombre de phones communs à la fin des deux mots, au moins ceux de
-    # la forme : une rime riche (« chanté »/« enchanté » : /ʃɑ̃te/) vaut plus
-    # qu'une rime suffisante (« chanté »/« porté » : /te/). En fin de vers, deux
+    # la forme : une rime riche (« raison »/« floraison » : /ʁɛzɔ̃/) vaut plus
+    # qu'une rime suffisante (« raison »/« poison » : /zɔ̃/). En fin de vers, deux
     # syllabes ouvertes qui ne partagent que leur voyelle font une rime
     # pauvre (« aimé »/« pensé », « ami »/« fini ») : valeur_rime_pauvre (1.0,
     # un phone ; nil ou 0 : ignorées). Seulement en fin de vers : aux fins de
     # groupe, une voyelle commune est trop souvent le hasard. Même valeur dans
     # les deux régimes : une rime pauvre reste une rime pauvre. Un mot qui rime
     # avec lui-même ou un dérivé (refrain, vers répété) vaut ×penalite_mot,
-    # comme au critère :echos : ce n'est pas une rime, c'est une reprise. Une
-    # rime portée par un mot grammatical compte moins (NiveauxMots) : le poids
-    # de sa position est multiplié par le niveau du mot.
+    # comme au critère :echos : ce n'est pas une rime, c'est une reprise ; un
+    # mot qui rime avec son composé (« raison »/« déraison ») vaut
+    # ×penalite_compose (Racines.facteur). Une rime portée par un mot
+    # grammatical compte moins (NiveauxMots) : le poids de sa position est
+    # multiplié par le niveau du mot.
     #
     # Proximité en vers (notes §3) — règle classique « des deux couleurs »
     # (Cornulier, Art poëtique, 1995, p. 267) : une terminaison n'est jamais
@@ -66,7 +69,8 @@ module Claudel
         niveaux_mots: NiveauxMots::DEFAUTS, # rime portée par un mot grammatical : comptée moins
         ignorer_syllabes_fonctionnelles: false, # true : ignorée, sauf en fin de vers (claudel 1.3)
         penalite_mot: 0.1, # même mot ou dérivé (refrain, « contact »/« contact ») -> ×0.1
-        longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés
+        penalite_compose: 0.7, # un mot et son composé (« raison »/« déraison ») -> ×0.7
+        longueur_racine_min: 4, # préfixe commun >= 4 -> mots dérivés ; autant de lettres après un préfixe -> composé
         facteur_e_dit: 0.7, # même rime, e caduc dit dans un seul des deux mots (« page »/« voyagent »)
         facteur_echo_e_dit: 0.3, # pareils seulement avec le e dit (« passe »/« pas ») ; nil ou 0 = ignorés
         plateau_rime: 3, # écart (en vers) à poids plein : abba (règle des deux couleurs)
@@ -76,6 +80,7 @@ module Claudel
       DESACTIVABLES = %i[valeur_rime_pauvre lambda_rime facteur_echo_e_dit].freeze
 
       # Occurrence positionnelle : forme (rime) + classe de position + poids + mot ;
+      # +partie+ = le mot comparé (PartiesMots) ;
       # +fin_mot+ = phones du mot jusqu'à la fin de la syllabe (richesse de la rime) ;
       # +voyelle+ = voyelle finale d'une syllabe ouverte (rime pauvre), sinon nil ;
       # +fin+ = indice absolu du dernier phone de la forme ; +e_dit+ : le mot a son
@@ -83,7 +88,7 @@ module Claudel
       # occurrence, sa forme arrêtée à la syllabe (« page » : /pa/), nil sans e dit ;
       # +niveau+ : ce que vaut le mot (NiveauxMots), déjà compté dans +poids+.
       OccurrencePosition = Struct.new(:forme, :classe, :poids, :vers, :debut, :mot, :fin_mot, :voyelle,
-                                      :fin, :e_dit, :rime, :ouverte, :niveau, keyword_init: true)
+                                      :fin, :e_dit, :rime, :ouverte, :niveau, :partie, keyword_init: true)
 
       # Une forme répétée en position : occurrences + paires avec le poids retenu ;
       # +pauvre+ : rimes pauvres (forme = la voyelle commune) ; +e_dit+ : mots
@@ -93,10 +98,13 @@ module Claudel
       # Données d'un vers calculées une fois pour toutes ses positions.
       # +debut_mot+ : pour chaque syllabe, la première syllabe de son mot ;
       # +contemporain+ : le vers est analysé en régime contemporain ; +niveaux+ :
-      # NiveauxMots.du_vers.
+      # NiveauxMots.du_vers ; +mots+, +parties+ : Unites.table_mots, PartiesMots.du_vers.
       # @private
       ContexteVers = Struct.new(:syllabes, :phones_syl, :debuts, :phones, :indice_vers, :decalage, :debut_mot,
-                                :contemporain, :niveaux, keyword_init: true)
+                                :contemporain, :niveaux, :mots, :parties, keyword_init: true) do
+        # Ce que l'occurrence de la syllabe +idx+ tient de son mot.
+        def du_mot(idx) = { mot: mots[idx], partie: parties[idx], niveau: niveaux[idx] }
+      end
 
       class << self
         def cle = NOM
@@ -166,14 +174,9 @@ module Claudel
           weight = [occ_a.poids, occ_b.poids].min
           distance = occ_b.vers - occ_a.vers
           prox = proximite_vers(distance, value, cfg)
-          wfactor = facteur_mot(occ_a.mot, occ_b.mot, cfg)
+          wfactor = Racines.facteur(occ_a.partie, occ_b.partie, cfg)
           { premiere: occ_a, seconde: occ_b, poids: weight, ecart_vers: distance, proximite: prox,
             facteur_mot: wfactor, contribution: value * weight * prox * wfactor }
-        end
-
-        # 1.0, ou penalite_mot si même mot ou mot dérivé.
-        def facteur_mot(word1, word2, cfg = DEFAUTS)
-          Unites.identique_ou_derive?(word1, word2, cfg[:longueur_racine_min]) ? cfg[:penalite_mot] : 1.0
         end
 
         # 1.0 jusqu'à plateau_rime vers d'écart, puis décroissance d'autant
@@ -192,7 +195,7 @@ module Claudel
 
       # Méthodes internes à ce module : aucune n'est appelée d'ailleurs (voir spec/surface_spec.rb).
       private_class_method :rang, :construire_repetition, :repetition, :paires_voisines, :paire_de_rimes,
-                           :valeur_paire, :detail_paire, :facteur_mot
+                           :valeur_paire, :detail_paire
     end
 
     enregistrer(Rimes)

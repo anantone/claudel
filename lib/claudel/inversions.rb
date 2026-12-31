@@ -25,11 +25,12 @@ module Claudel
     def du_vers(analysis, indice_vers, offset)
       mots = Unites.table_mots(analysis)
       sons = analysis.sons
-      sons.each_with_index.flat_map do |son, i|
+      par_syllabe = sons.each_with_index.map do |son, i|
         debut = offset
         offset += son.phones.size
         son.e_caduc ? [] : du_son(son, sons[i + 1], indice_vers, debut, mots[i])
       end
+      PartiesMots.noter(par_syllabe, analysis, mots)
     end
 
     # La syllabe inversée et sa lecture prolongée (voir Unites.unites_du_son).

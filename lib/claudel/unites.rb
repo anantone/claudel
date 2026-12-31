@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'phonemes'
+require_relative 'parties_mots'
 
 #
 # unites.rb — unités de répétition phonétique (notes §1) extraites d'un poème.
@@ -39,10 +40,13 @@ module Claudel
   # - +vers+  : index du vers dans le poème
   # - +debut+, +fin+ : indices ABSOLUS (en phones) du premier/dernier phone
   # - +mot+   : surface du token (mot) contenant l'occurrence (nil si ponctuation)
+  # - +partie+ : le mot que compare la pénalité de mot : +mot+, ou, dans un verbe
+  #   suivi de pronoms (« voulez-vous »), la partie où s'écrit la voyelle de la
+  #   syllabe (PartiesMots)
   # - +lecture+ : pour :inversee, la syllabe telle qu'elle se lit à cet
   #   endroit (l'un des deux sens de +forme+) ; nil pour les autres types
   # - +niveau+ : ce que vaut son mot (NiveauxMots), mis par le critère :echos
-  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, :niveau, keyword_init: true)
+  Unite = Struct.new(:type, :forme, :vers, :debut, :fin, :mot, :lecture, :niveau, :partie, keyword_init: true)
 
   # Extraction des unités de répétition d'un poème (voir en-tête).
   module Unites
@@ -83,11 +87,12 @@ module Claudel
       word_of = table_mots(analysis)
       sons = analysis.sons
       pos = offset
-      sons.each_with_index.flat_map do |son, syl_idx|
+      par_syllabe = sons.each_with_index.map do |son, syl_idx|
         found = unites_du_son(son, sons[syl_idx + 1], indice_vers, pos, word_of[syl_idx])
         pos += son.phones.size
         found
       end
+      PartiesMots.noter(par_syllabe, analysis, word_of)
     end
 
     # Unités portées par une syllabe : chacun de ses phones, la syllabe
@@ -196,11 +201,15 @@ module Claudel
 
     # @return [Boolean] même mot, ou préfixe commun >= +root_min+ (après
     # normalisation : casse, diacritiques et élision ignorées, « aimer »/« aimés »,
-    # « l'amour »/« amour » ; voir normaliser_mot)
-    # — pénalité de mot des rimes et des insistances (Racines.meme_racine? pour les échos).
+    # « l'amour »/« amour » ; voir normaliser_mot). Un mot grammatical et un
+    # mot lexical ne sont jamais le même mot (mot_fonctionnel? : « dans » et
+    # « danse », « mais » et « maison », « la » et « là »).
+    # — pénalité de mot des rimes, des échos et des insistances (Racines.facteur
+    # pour les deux premiers, qui comptent aussi le mot composé).
     # @private
     def identique_ou_derive?(word1, word2, root_min)
       return false if word1.nil? || word2.nil?
+      return false if mot_fonctionnel?(word1) != mot_fonctionnel?(word2)
 
       norm1, norm2 = [word1, word2].map { |w| normaliser_mot(w) }
       norm1 == norm2 || longueur_prefixe_commun(norm1, norm2) >= root_min

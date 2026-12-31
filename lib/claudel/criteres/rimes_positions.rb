@@ -26,11 +26,10 @@ module Claudel
           classes = Positions.classes(analysis)
           niveaux = NiveauxMots.du_vers(analysis, classes, cfg)
           verse = contexte_vers(analysis, indice_vers, offset, niveaux)
-          word_of = Unites.table_mots(analysis)
           classes.filter_map do |syl_idx, klass|
             next unless niveaux[syl_idx].positive?
 
-            occ = occurrence_a(verse, syl_idx, klass, word_of[syl_idx], cfg)
+            occ = occurrence_a(verse, syl_idx, klass, cfg)
             occ if Phonemes.de_syllabe(occ.forme).size >= cfg[:phones_min]
           end
         end
@@ -38,20 +37,22 @@ module Claudel
         # @return [ContexteVers]
         def contexte_vers(analysis, indice_vers, offset, niveaux)
           phones_syl = analysis.sons.map(&:phones)
+          mots = Unites.table_mots(analysis)
           ContexteVers.new(syllabes: analysis.syllabes, phones_syl: phones_syl,
                            debuts: Rime.debuts_syllabes(phones_syl), phones: phones_syl.flatten,
                            indice_vers: indice_vers, decalage: offset, debut_mot: Unites.debuts_mots(analysis),
-                           contemporain: analysis.regime == :contemporain, niveaux: niveaux)
+                           contemporain: analysis.regime == :contemporain, niveaux: niveaux,
+                           mots: mots, parties: PartiesMots.du_vers(analysis, mots))
         end
 
         # Occurrence positionnelle à la syllabe +syl_idx+, le e dit de son mot
         # laissé de côté ; son poids est celui de la position, réduit au niveau
         # du mot.
         # @param verse [ContexteVers]
-        def occurrence_a(verse, syl_idx, klass, word, cfg)
+        def occurrence_a(verse, syl_idx, klass, cfg)
           attaque = attaque_e_dit(verse, syl_idx)
           sons = sons_rime(verse, syl_idx, attaque, cfg)
-          occ = OccurrencePosition.new(classe: klass, mot: word, niveau: verse.niveaux[syl_idx],
+          occ = OccurrencePosition.new(classe: klass, **verse.du_mot(syl_idx),
                                        poids: poids_position(verse, syl_idx, klass, cfg),
                                        vers: verse.indice_vers, debut: verse.decalage + verse.debuts[syl_idx],
                                        e_dit: attaque.positive?, rime: sons[:forme], **sons)

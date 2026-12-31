@@ -49,8 +49,8 @@ module Claudel
         nombre = Hash.new(0) # forme => mots (id_mot) déjà vus sous cette forme
         positions.reject do |i|
           e = @emplacements[i]
-          autres = autres_mots(vus, nombre, e.id_mot, forme_de(e.mot))
-          autres.positive? && autres >= permis(e.mot, strict)
+          autres = autres_mots(vus, nombre, e.id_mot, forme_de(e.partie))
+          autres.positive? && autres >= permis(e.partie, strict)
         end
       end
 
@@ -67,7 +67,7 @@ module Claudel
 
       # @return [Boolean] les positions +idx+ sont toutes dans des mots
       # grammaticaux (comme Insistance.mots_fonctionnels?, mémoïsé par mot)
-      def mots_fonctionnels?(idx) = idx.all? { |i| fonctionnel?(@emplacements[i].mot) }
+      def mots_fonctionnels?(idx) = idx.all? { |i| fonctionnel?(@emplacements[i].partie) }
 
       # Retours permis d'un mot dans une fenêtre : aucun, sauf pour un mot
       # grammatical, permis une fois (« qui … qui ») ; au-delà, il martèle

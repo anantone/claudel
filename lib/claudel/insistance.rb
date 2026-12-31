@@ -94,12 +94,14 @@ module Claudel
     # Position d'une syllabe : son de la voyelle (+v+) et son indice absolu en
     # phones, ses consonnes (+consonnes+ : { son => indice absolu }, celles de
     # l'attaque), son +attaque+ et sa +coda+ (phones avant et après la voyelle, pour
-    # la richesse), accent, début de mot, mot, et +id_mot+ ([vers, première
-    # syllabe du mot]) : deux syllabes d'un même mot (les deux /t/ de
-    # « traîtres ») ne sont pas un mot répété.
+    # la richesse), accent, début de mot, mot (la surface), +partie+ (le mot
+    # comparé à ceux des autres positions : PartiesMots), et +id_mot+
+    # ([vers, première syllabe du mot], plus la partie quand ce n'est pas le
+    # mot entier) : deux syllabes d'un même mot (les deux /t/ de « traîtres »)
+    # ne sont pas un mot répété.
     # +e_caduc+ : position de consonne seulement (voir l'en-tête, 1).
     Emplacement = Struct.new(:vers, :v, :debut_v, :consonnes, :attaque, :coda, :accent, :initiale, :mot, :id_mot,
-                             :e_caduc, keyword_init: true)
+                             :e_caduc, :partie, keyword_init: true)
 
     # Positions : voyelle (assonance) et consonne (allitération).
     EMPLACEMENTS = %i[voyelle consonne].freeze
@@ -160,7 +162,7 @@ module Claudel
       # @return [Boolean] les positions +idx+ sont toutes dans des mots
       # grammaticaux (Unites.mot_fonctionnel?)
       # @private
-      def mots_fonctionnels?(emplacements, idx) = idx.all? { |i| Unites.mot_fonctionnel?(emplacements[i].mot) }
+      def mots_fonctionnels?(emplacements, idx) = idx.all? { |i| Unites.mot_fonctionnel?(emplacements[i].partie) }
 
       # Cas d'une candidate retenue (Analyse), occurrences en Unite :phone
       # (position absolue du phone).
@@ -176,7 +178,8 @@ module Claudel
         cand[:idx].map do |i|
           e = emplacements[i]
           debut = cand[:emplacement] == :voyelle ? e.debut_v : e.consonnes.fetch(cand[:snd])
-          Unite.new(type: :phone, forme: cand[:snd], vers: e.vers, debut: debut, fin: debut, mot: e.mot)
+          Unite.new(type: :phone, forme: cand[:snd], vers: e.vers, debut: debut, fin: debut, mot: e.mot,
+                    partie: e.partie)
         end
       end
 
@@ -210,13 +213,20 @@ module Claudel
         end
       end
 
-      # Indice de syllabe -> { vers:, accent:, mot:, id_mot: }.
+      # Indice de syllabe -> { vers:, accent:, mot:, partie:, id_mot: }.
       def attributs_syllabe(analysis, verse)
         accented = syllabes_accentuees(analysis)
         words = Unites.table_mots(analysis)
+        parties = PartiesMots.du_vers(analysis, words)
         debuts = Unites.debuts_mots(analysis)
-        ->(i) { { vers: verse, accent: accented.include?(i), mot: words[i], id_mot: [verse, debuts.fetch(i, i)] } }
+        lambda do |i|
+          { vers: verse, accent: accented.include?(i), mot: words[i], partie: parties[i],
+            id_mot: id_mot(verse, debuts.fetch(i, i), words[i], parties[i]) }
+        end
       end
+
+      # Dans un verbe suivi de pronoms (« dis-tu »), chaque partie est un mot.
+      def id_mot(verse, debut, mot, partie) = partie.equal?(mot) ? [verse, debut] : [verse, debut, partie]
 
       # Syllabes accentuées (accent de groupe ˈ ou de mot ˌ).
       def syllabes_accentuees(analysis) = analysis.accents | analysis.accents_mots.to_a

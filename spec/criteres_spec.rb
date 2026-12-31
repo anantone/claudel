@@ -144,18 +144,62 @@ RSpec.describe Claudel::Criteres::Insistances do
 end
 
 RSpec.describe Claudel::Racines do
-  it 'reconnaît un mot préfixé de même racine (jeu de dérivation), pas une rime' do
-    expect(Claudel::Racines.meme_racine?('armée', 'désarmée', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('passé', 'surpassé', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('Livre', 'délivrant', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('rosée', 'Arrosée', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('portée', 'Emportée', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('code', 'décodé', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('aimer', 'aimés', 4)).to be(true)
-    expect(Claudel::Racines.meme_racine?('rose', 'prose', 4)).to be(false) # une lettre : pas un préfixe
-    expect(Claudel::Racines.meme_racine?('séant', 'l’océan', 4)).to be(false)
-    expect(Claudel::Racines.meme_racine?('ancrée', 'encrée', 4)).to be(false) # homophones, pas dérivés
-    expect(Claudel::Racines.meme_racine?(nil, 'a', 4)).to be(false)
+  def compose?(mot1, mot2) = described_class.compose?(mot1, mot2, 4)
+
+  it 'reconnaît un mot et son composé : un préfixe, puis le début de l’autre mot' do
+    [%w[armée désarmée], %w[passé surpassé], %w[Livre délivrant], %w[portée Emportée], %w[code décodé],
+     %w[raison déraison], %w[chanté enchanté], %w[tenir entretenir], %w[ouvert entrouvert],
+     %w[heure bonheur], %w[heure malheur], %w[soir Bonsoir],
+     ['l’armée', 'désarmée']].each do |a, b|
+      expect(compose?(a, b)).to be(true), "#{a} / #{b}"
+      expect(compose?(b, a)).to be(true), "#{b} / #{a}"
+    end
+  end
+
+  it 'reconnaît « a » et « ra » suivis d’une consonne doublée (« ap-porte », « rap-porte »)' do
+    [%w[porte apporte], %w[porte rapporte], %w[rosée Arrosée], %w[tendre attendre]].each do |a, b|
+      expect(compose?(a, b)).to be(true), "#{a} / #{b}"
+    end
+    expect(compose?('mener', 'amener')).to be(false) # une lettre, consonne simple
+    expect(compose?('peler', 'appeler')).to be(true) # une rencontre : la liste ne sait pas la voir
+  end
+
+  it 'reconnaît le préfixe suivi d’un trait d’union (« demi-jour », « sous-bois »)' do
+    [%w[jour demi-jour], %w[bois Sous-bois], %w[voix mi-voix], %w[aimée bien-aimée], %w[poison contre-poison],
+     %w[temps entre-temps], %w[inventeurs ré-inventeurs]].each do |a, b|
+      expect(compose?(a, b)).to be(true), "#{a} / #{b}"
+      expect(compose?(b, a)).to be(true), "#{b} / #{a}"
+    end
+  end
+
+  it 'ne prend pas pour un préfixe le premier mot d’un autre mot à trait d’union' do
+    [%w[bas là-bas], %w[ciel arc-en-ciel], %w[champ sur-le-champ], %w[midi après-midi], %w[fleur chou-fleur],
+     %w[tendu sous-entendu]].each do |a, b|
+      expect(compose?(a, b)).to be(false), "#{a} / #{b}"
+    end
+  end
+
+  it 'ne prend pas pour un composé un mot qui en contient un autre sans préfixe' do
+    [%w[rose prose], %w[raison floraison], %w[jour toujours], %w[temps printemps], %w[séant l’océan],
+     %w[ancrée encrée], %w[aimer aimés], %w[rose déposé]].each do |a, b|
+      expect(compose?(a, b)).to be(false), "#{a} / #{b}"
+    end
+    expect(compose?(nil, 'a')).to be(false)
+    expect(compose?('or', 'encor')).to be(false) # racine plus courte que longueur_racine_min
+  end
+
+  it 'ne cherche un composé qu’entre deux mots lexicaux' do
+    expect(compose?('mais', 'jamais')).to be(false)
+    expect(compose?('tout', 'surtout')).to be(false)
+  end
+
+  it 'donne à une paire l’un de trois facteurs : même mot, composé, autre' do
+    cfg = { penalite_mot: 0.1, penalite_compose: 0.7, longueur_racine_min: 4 }
+    { %w[raison raisons] => 0.1, %w[raison déraison] => 0.7, %w[raison floraison] => 1.0,
+      %w[dans Dans] => 0.1, %w[dans danse] => 1.0, %w[mais jamais] => 1.0 }.each do |(a, b), facteur|
+      expect(described_class.facteur(a, b, cfg)).to eq(facteur), "#{a} / #{b}"
+    end
+    expect(described_class.facteur('raison', 'déraison', cfg.merge(penalite_compose: 1.0))).to eq(1.0)
   end
 end
 
@@ -165,6 +209,59 @@ RSpec.describe Claudel::Unites do
     expect(described_class.identique_ou_derive?('maison', 'maisons', 4)).to be(true)
     expect(described_class.identique_ou_derive?('chat', 'chien', 4)).to be(false)
     expect(described_class.identique_ou_derive?(nil, 'a', 4)).to be(false)
+  end
+
+  it 'ne tient jamais un mot grammatical et un mot lexical pour le même mot' do
+    [%w[dans danse], %w[mais maison], %w[comme commence], %w[la là], %w[sur sûr], %w[pour pourpre]].each do |a, b|
+      expect(described_class.identique_ou_derive?(a, b, 4)).to be(false), "#{a} / #{b}"
+      expect(described_class.identique_ou_derive?(b, a, 4)).to be(false), "#{b} / #{a}"
+    end
+    # deux mots grammaticaux, deux mots lexicaux : comme avant
+    [%w[dans Dans], %w[quelque quelques], %w[danse dansait], %w[maison maisons]].each do |a, b|
+      expect(described_class.identique_ou_derive?(a, b, 4)).to be(true), "#{a} / #{b}"
+    end
+  end
+
+  describe 'verbe suivi de pronoms (PartiesMots)' do
+    def parties(vers)
+      analyse = Claudel.analyser([vers]).first
+      table = Claudel::PartiesMots.du_vers(analyse)
+      analyse.syllabes.each_index.map { |i| table[i] }.chunk_while { |a, b| a.equal?(b) }.map(&:first)
+    end
+
+    it 'donne à chaque syllabe la partie où s’écrit sa voyelle' do
+      expect(parties('Aura-t-il vu')).to eq(%w[Aura il vu])
+      expect(parties('Dis-le-moi')).to eq(%w[Dis le moi])
+      expect(parties('que voulez-vous')).to eq(%w[que voulez vous])
+      expect(parties('Qu’a-t-elle dit')).to eq(%w[Qu’a elle dit])
+      expect(parties('Allez-vous-en')).to eq(%w[Allez vous en])
+      expect(parties("Va-t'en donc")).to eq(%w[Va t'en donc])
+    end
+
+    it 'laisse entiers les autres mots à trait d’union' do
+      expect(parties('lui-même là-bas')).to eq(%w[lui-même là-bas])
+      expect(parties('peut-être celle-là')).to eq(%w[peut-être celle-là])
+    end
+
+    it 'laisse le mot entier sans les lettres de scansion (Analyse#graphies)' do
+      sans = analysis_words(%w[vu le vu], [['voulez-vous', 0, 2]])
+      expect(Claudel::PartiesMots.du_vers(sans).values.uniq).to eq(%w[voulez-vous])
+    end
+
+    it 'garde la surface entière dans +mot+ (rapports), la partie dans +partie+' do
+      poeme = Claudel.analyser(['Il ne pense qu’à vous', 'Dites, que voulez-vous'])
+      paire = Claudel::Criteres::Rimes.expliquer(poeme).find { |r| r.forme == 'vu' }.paires.first
+      expect([paire[:premiere].mot, paire[:seconde].mot]).to eq(%w[vous voulez-vous])
+      expect([paire[:premiere].partie, paire[:seconde].partie]).to eq(%w[vous vous])
+      expect(paire[:facteur_mot]).to eq(0.1) # « vous » rime avec lui-même
+    end
+
+    it 'ne tient pas « aura-t-il » et « fera-t-il » pour un même mot' do
+      poeme = Claudel.analyser(['Aura-t-il froid, fera-t-il beau'])
+      echos = Claudel::Criteres::Echos.expliquer(poeme)
+      paires = echos.flat_map(&:paires).map { |p| [p[:premiere].partie, p[:seconde].partie, p[:facteur_mot]] }
+      expect(paires).to include(['Aura', 'fera', 1.0], ['il', 'il', 0.1])
+    end
   end
 
   it 'compare les mots sans leur élision, apostrophe droite ou courbe' do
@@ -321,9 +418,9 @@ RSpec.describe Claudel::Criteres::Rimes do
   end
 
   describe 'rime : de la voyelle à la fin, sans l’attaque' do
-    rime = lambda do |syl1, mots1, syl2, mots2|
+    rime = lambda do |syl1, mots1, syl2, mots2, config = {}|
       poem = [analysis_words(syl1, mots1), analysis_words(syl2, mots2)]
-      described_class.expliquer(poem).find { |r| r.occurrences.all? { |o| o.classe == :fin_de_vers } }
+      described_class.expliquer(poem, config).find { |r| r.occurrences.all? { |o| o.classe == :fin_de_vers } }
     end
 
     it 'fait rimer « grisâtres » et « âtre » (attaques z / rien)' do
@@ -369,11 +466,21 @@ RSpec.describe Claudel::Criteres::Rimes do
       expect(pauvre.occurrences.map(&:classe)).to all(eq(:fin_de_vers))
     end
 
-    it 'donne plus à une rime riche : « enchanté » / « chanté » (/ʃɑ̃te/) plutôt que « porté » (/te/)' do
-      riche = rime.call(%w[ɑ̃ ʃɑ̃ te], [['enchanté', 0, 2]], %w[ʃɑ̃ te], [['chanté', 0, 1]])
-      suffisante = rime.call(%w[pɔʁ te], [['porté', 0, 1]], %w[ʃɑ̃ te], [['chanté', 0, 1]])
+    it 'donne plus à une rime riche : « floraison » / « raison » (/ʁɛzɔ̃/) plutôt que « poison » (/zɔ̃/)' do
+      riche = rime.call(%w[flɔ ʁɛ zɔ̃], [['floraison', 0, 2]], %w[ʁɛ zɔ̃], [['raison', 0, 1]])
+      suffisante = rime.call(%w[pwa zɔ̃], [['poison', 0, 1]], %w[ʁɛ zɔ̃], [['raison', 0, 1]])
       expect(riche.paires.first[:contribution]).to be_within(1e-9).of(4.0)
       expect(suffisante.paires.first[:contribution]).to be_within(1e-9).of(2.0)
+    end
+
+    it 'compte ×0,7 un mot et son composé : « enchanté » / « chanté », « déraison » / « raison »' do
+      compose = rime.call(%w[ɑ̃ ʃɑ̃ te], [['enchanté', 0, 2]], %w[ʃɑ̃ te], [['chanté', 0, 1]])
+      expect(compose.paires.first[:facteur_mot]).to eq(0.7)
+      expect(compose.paires.first[:contribution]).to be_within(1e-9).of(2.8) # /ʃɑ̃te/ : 4 × 0,7
+      autre = rime.call(%w[de ʁɛ zɔ̃], [['déraison', 0, 2]], %w[ʁɛ zɔ̃], [['raison', 0, 1]])
+      expect(autre.paires.first[:contribution]).to be_within(1e-9).of(2.8)
+      plein = rime.call(%w[de ʁɛ zɔ̃], [['déraison', 0, 2]], %w[ʁɛ zɔ̃], [['raison', 0, 1]], penalite_compose: 1.0)
+      expect(plein.paires.first[:contribution]).to be_within(1e-9).of(4.0)
     end
   end
 

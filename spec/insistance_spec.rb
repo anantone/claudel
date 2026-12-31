@@ -206,6 +206,16 @@ RSpec.describe Claudel::Insistance do
     expect(null[16][:consonne][0]).to be < null[16][:paire][0]
   end
 
+  it 'tient chaque partie d’un verbe suivi de pronoms pour un mot (« dis-moi »)' do
+    slots = described_class.emplacements(Claudel.analyser(['Dis-moi, dis-moi donc']))
+    expect(slots.map(&:mot)).to eq(%w[Dis-moi Dis-moi dis-moi dis-moi donc])
+    expect(slots.map(&:partie)).to eq(%w[Dis moi dis moi donc])
+    expect(slots.map(&:id_mot).uniq.size).to eq(5)
+    # le second « moi » répète le premier : ni occurrence ni essai dans la fenêtre
+    fenetres = Claudel::Insistance::Fenetres.new(slots, Claudel::Criteres::Insistances::DEFAUTS[:insistances])
+    expect(fenetres.sans_mots_repetes([0, 1, 2, 3, 4])).to eq([0, 1, 4])
+  end
+
   describe 'pénalité de mot répété dans une insistance (critère :insistances)' do
     let(:criterion) { Claudel::Criteres::Insistances }
     let(:racine) { Claudel.analyser(['Pour qui sont ces serpents qui sifflent sur vos têtes ?']) }
