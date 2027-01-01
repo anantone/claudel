@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 1.5.0 (2026-12-31)
+## 1.5.0 (2027-01-01)
 
 Le test du « même mot » (pénalité `penalite_mot` des rimes, des échos et des insistances) change sur trois points.
 
