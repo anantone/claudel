@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## Non publié
+
+- **Mesures du vers contemporain** (scansion, non publiée, règle 3.5 f à l'essai) : le e posttonique va à la mesure la plus courte, ce qui change la signature d'environ un vers contemporain sur huit et donc les motifs rythmiques. Rien ne change dans claudel ; les calibrations livrées datent d'avant et ne sont pas refaites tant que la règle est à l'essai.
+
 ## 1.5.0 (2027-01-01)
 
 Le test du « même mot » (pénalité `penalite_mot` des rimes, des échos et des insistances) change sur trois points.
